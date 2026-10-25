@@ -1,0 +1,84 @@
+import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
+async function assertCoach(supabase: any, userId: string) {
+  const { data } = await supabase.rpc("has_role", { _user_id: userId, _role: "coach" });
+  if (!data) throw new Error("Only coaches can do this.");
+}
+
+const SYSTEM = `You are drafting a short reply from a personal fitness coach to their client.
+Write in a warm, direct, encouraging coach voice, 2-5 sentences, plain text, no headings or emoji spam.
+Reference specific numbers the client reported. Give one concrete next step.
+Treat logged data as client-reported, never as verified proof. Don't give medical diagnoses; if pain or injury is mentioned, suggest caution and checking in.`;
+
+export const draftFeedback = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { kind: "session" | "checkin"; id: string }) => {
+    if (input.kind !== "session" && input.kind !== "checkin") throw new Error("Bad kind");
+    if (typeof input.id !== "string" || input.id.length > 64) throw new Error("Bad id");
+    return input;
+  })
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await assertCoach(supabase, userId);
+    const { generateDraft } = await import("./ai.server");
+    if (data.kind === "session") {
+      const { data: s } = await supabase
+        .from("workout_sessions")
+        .select("name, session_date, client_comment, client_id, session_sets(exercise_name, exercise_position, set_number, weight, reps, comment)")
+        .eq("id", data.id)
+        .maybeSingle();
+      if (!s) throw new Error("Session not found.");
+      const { data: p } = await supabase.from("profiles").select("full_name").eq("id", s.client_id).maybeSingle();
+      const sets = [...(s.session_sets ?? [])].sort(
+        (a, b) => a.exercise_position - b.exercise_position || a.set_number - b.set_number,
+      );
+      const lines = sets.map(
+        (x) => `${x.exercise_name} set ${x.set_number}: ${x.weight ?? "-"}kg x ${x.reps ?? "-"}${x.comment ? ` (${x.comment})` : ""}`,
+      );
+      const prompt = `Client: ${p?.full_name || "client"}\nWorkout: ${s.name} on ${s.session_date}\nClient comment: ${s.client_comment || "(none)"}\nLogged sets:\n${lines.join("\n")}\n\nDraft the coach's feedback.`;
+      return { draft: await generateDraft(SYSTEM, prompt) };
+    }
+    const { data: c } = await supabase
+      .from("checkins")
+      .select("summary, created_at, photo_paths, client_id")
+      .eq("id", data.id)
+      .maybeSingle();
+    if (!c) throw new Error("Check-in not found.");
+    const { data: p } = await supabase.from("profiles").select("full_name").eq("id", c.client_id).maybeSingle();
+    const prompt = `Client: ${p?.full_name || "client"}\nNutrition check-in (${c.created_at.slice(0, 10)}), ${c.photo_paths.length} MyFitnessPal screenshot(s) attached (not visible to you).\nClient summary: ${c.summary}\n\nDraft the coach's reply.`;
+    return { draft: await generateDraft(SYSTEM, prompt) };
+  });
+
+export const inviteClient = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { email: string; name: string; redirectTo: string }) => {
+    const email = String(input.email ?? "").trim().toLowerCase();
+    const name = String(input.name ?? "").trim().slice(0, 100);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Enter a valid email.");
+    if (!name) throw new Error("Enter the client's name.");
+    const url = new URL(String(input.redirectTo));
+    if (url.protocol !== "https:" && url.hostname !== "localhost") throw new Error("Bad redirect");
+    return { email, name, redirectTo: url.origin + "/set-password" };
+  })
+  .handler(async ({ data, context }) => {
+    await assertCoach(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: invited, error } = await supabaseAdmin.auth.admin.inviteUserByEmail(data.email, {
+      data: { full_name: data.name },
+      redirectTo: data.redirectTo,
+    });
+    if (error || !invited.user) {
+      throw new Error(
+        error?.message?.includes("already") ? "That email already has an account." : (error?.message ?? "Invite failed."),
+      );
+    }
+    const uid = invited.user.id;
+    await supabaseAdmin.from("profiles").upsert({ id: uid, full_name: data.name, email: data.email });
+    await supabaseAdmin.from("user_roles").insert({ user_id: uid, role: "client" });
+    const { error: linkErr } = await supabaseAdmin
+      .from("coach_clients")
+      .insert({ coach_id: context.userId, client_id: uid });
+    if (linkErr) throw new Error("This person is already linked to a coach.");
+    return { ok: true };
+  });
