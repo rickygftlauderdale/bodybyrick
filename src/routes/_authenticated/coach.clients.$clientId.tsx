@@ -1,0 +1,136 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { toast } from "sonner";
+import { ArrowLeft, ChevronRight, Trash2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { AppShell, Empty, Loading, Section, pageHead } from "@/components/AppShell";
+import { CheckinCard } from "@/components/CheckinCard";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { checkinDue, fmtDate, todayISO } from "@/lib/me";
+
+export const Route = createFileRoute("/_authenticated/coach/clients/$clientId")({
+  head: () => pageHead("Client"),
+  component: ClientDetail,
+});
+
+function ClientDetail() {
+  const { clientId } = Route.useParams();
+  const qc = useQueryClient();
+  const { data, isLoading } = useQuery({
+    queryKey: ["client", clientId],
+    queryFn: async () => {
+      const [p, link, a, s, c, t] = await Promise.all([
+        supabase.from("profiles").select("full_name, email").eq("id", clientId).single(),
+        supabase.from("coach_clients").select("checkin_interval_weeks").eq("client_id", clientId).single(),
+        supabase.from("assignments").select("id, scheduled_date, status, note, workout_templates(name)").eq("client_id", clientId).eq("status", "assigned").order("scheduled_date"),
+        supabase.from("workout_sessions").select("id, name, session_date, status, coach_feedback, session_sets(weight, reps)").eq("client_id", clientId).order("session_date", { ascending: false }),
+        supabase.from("checkins").select("*").eq("client_id", clientId).order("created_at", { ascending: false }),
+        supabase.from("workout_templates").select("id, name").order("name"),
+      ]);
+      return { profile: p.data, interval: link.data?.checkin_interval_weeks ?? 1, assignments: a.data ?? [], sessions: s.data ?? [], checkins: c.data ?? [], templates: t.data ?? [] };
+    },
+  });
+  const [tpl, setTpl] = useState("");
+  const [date, setDate] = useState(todayISO());
+  const [note, setNote] = useState("");
+  const refresh = () => qc.invalidateQueries({ queryKey: ["client", clientId] });
+
+  const back = (
+    <Link to="/coach" className="grid h-10 w-10 place-items-center rounded-full hover:bg-secondary" aria-label="Back"><ArrowLeft className="h-5 w-5" /></Link>
+  );
+  if (isLoading || !data) return <AppShell title="Client" back={back}><Loading /></AppShell>;
+  const due = checkinDue(data.checkins[0]?.created_at ?? null, data.interval);
+
+  async function assign(e: React.FormEvent) {
+    e.preventDefault();
+    if (!tpl) return void toast.error("Pick a template");
+    const { error } = await supabase.from("assignments").insert({ client_id: clientId, template_id: tpl, scheduled_date: date, note });
+    if (error) return void toast.error(error.message);
+    toast.success("Workout assigned");
+    setNote("");
+    refresh();
+    qc.invalidateQueries({ queryKey: ["coach-dashboard"] });
+  }
+
+  return (
+    <AppShell title={data.profile?.full_name || "Client"} back={back}>
+      <div className="mb-6 flex flex-wrap items-center gap-2 text-sm">
+        <span className="text-muted-foreground">{data.profile?.email}</span>
+        <div className="ml-auto flex items-center gap-2">
+          <span className="text-muted-foreground">Check-in</span>
+          <Select
+            value={String(data.interval)}
+            onValueChange={async (v) => {
+              await supabase.from("coach_clients").update({ checkin_interval_weeks: Number(v) }).eq("client_id", clientId);
+              refresh();
+            }}
+          >
+            <SelectTrigger className="h-9 w-32"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="1">Weekly</SelectItem>
+              <SelectItem value="2">Every 2 weeks</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      <Section title="Assign a workout">
+        <form onSubmit={assign} className="grid gap-2 rounded-xl border bg-card p-3 sm:grid-cols-[1fr_auto]">
+          <Select value={tpl} onValueChange={setTpl}>
+            <SelectTrigger><SelectValue placeholder="Choose template" /></SelectTrigger>
+            <SelectContent>{data.templates.map((t) => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}</SelectContent>
+          </Select>
+          <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          <Input className="sm:col-span-2" placeholder="Note for this session (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
+          <Button type="submit" className="sm:col-span-2">Assign</Button>
+        </form>
+        {data.assignments.length > 0 && (
+          <ul className="mt-3 divide-y rounded-xl border bg-card">
+            {data.assignments.map((a) => (
+              <li key={a.id} className="flex items-center gap-2 p-3 text-sm">
+                <div className="flex-1"><span className="font-semibold">{a.workout_templates?.name}</span> · {fmtDate(a.scheduled_date)}</div>
+                {a.scheduled_date < todayISO() && <Badge variant="destructive">Overdue</Badge>}
+                <Button size="icon" variant="ghost" aria-label="Remove assignment"
+                  onClick={async () => { await supabase.from("assignments").delete().eq("id", a.id); refresh(); }}><Trash2 /></Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+
+      <div className="grid gap-6 md:grid-cols-2">
+        <Section title="Workout history" className="mb-0">
+          {data.sessions.length === 0 ? <Empty>No sessions yet.</Empty> : (
+            <ul className="divide-y overflow-hidden rounded-xl border bg-card">
+              {data.sessions.map((s) => {
+                const vol = s.session_sets.reduce((t, x) => t + (Number(x.weight) || 0) * (x.reps || 0), 0);
+                return (
+                  <li key={s.id}>
+                    <Link to="/coach/sessions/$sessionId" params={{ sessionId: s.id }} className="flex items-center gap-2 p-3">
+                      <div className="flex-1">
+                        <div className="font-semibold">{s.name}</div>
+                        <div className="text-xs text-muted-foreground">{fmtDate(s.session_date)} · {Math.round(vol).toLocaleString()} kg volume</div>
+                      </div>
+                      {s.status === "in_progress" ? <Badge variant="outline">In progress</Badge> : !s.coach_feedback ? <Badge>Review</Badge> : null}
+                      <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Section>
+        <Section title="Nutrition check-ins" className="mb-0"
+          action={due.due ? <Badge variant="outline">Due now</Badge> : <span className="text-xs text-muted-foreground">Next {fmtDate(due.dueDate.toISOString())}</span>}>
+          {data.checkins.length === 0 ? <Empty>No check-ins yet.</Empty> : (
+            <div className="space-y-3">{data.checkins.map((c) => <CheckinCard key={c.id} checkin={c} coachMode />)}</div>
+          )}
+        </Section>
+      </div>
+    </AppShell>
+  );
+}

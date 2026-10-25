@@ -31,7 +31,7 @@ function Notifications() {
       qc.invalidateQueries({ queryKey: ["unread"] });
       qc.invalidateQueries({ queryKey: ["notifications"] });
     }
-    if (n.link) navigate({ to: n.link });
+    if (n.link) navigate({ to: n.link as any });
   }
 
   return (
