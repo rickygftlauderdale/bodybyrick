@@ -1,24 +1,65 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Button } from "@/components/ui/button";
+import { Dumbbell, ClipboardCheck, MessageSquareText, Salad } from "lucide-react";
 
-// No head() here: the home route inherits title/description/og/twitter from
-// __root.tsx, and ships no og:image so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "Liftbook — Coaching app for workouts & check-ins" },
+      {
+        name: "description",
+        content: "Assign workout plans, log sets from your phone, and review nutrition check-ins with your coach.",
+      },
+      { property: "og:title", content: "Liftbook — Coaching app for workouts & check-ins" },
+      {
+        property: "og:description",
+        content: "Assign workout plans, log sets from your phone, and review nutrition check-ins with your coach.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: Index,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
+const features = [
+  { icon: Dumbbell, title: "Plans", text: "Reusable templates with sets, reps and coaching cues." },
+  { icon: ClipboardCheck, title: "Quick logging", text: "Weight and reps per set, built for thumbs." },
+  { icon: Salad, title: "Check-ins", text: "MyFitnessPal screenshots plus a short summary." },
+  { icon: MessageSquareText, title: "Feedback", text: "Coach replies, with AI-drafted starting points." },
+];
+
 function Index() {
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
+    <main className="min-h-screen bg-ink text-ink-foreground">
+      <div className="mx-auto flex min-h-screen max-w-xl flex-col px-6 pb-10 pt-12">
+        <div className="flex items-center gap-2">
+          <div className="grid h-9 w-9 place-items-center rounded-lg bg-volt text-ink">
+            <Dumbbell className="h-5 w-5" />
+          </div>
+          <span className="font-display text-2xl font-bold uppercase">Liftbook</span>
+        </div>
+        <h1 className="mt-16 text-6xl font-extrabold leading-[0.9]">
+          Train.<br />Log.<br /><span className="text-volt">Get coached.</span>
+        </h1>
+        <p className="mt-6 max-w-sm text-lg opacity-80">
+          One place for your plan, your sets and your weekly check-in.
+        </p>
+        <div className="mt-8 flex gap-3">
+          <Button asChild variant="volt" size="lg">
+            <Link to="/auth">Sign in</Link>
+          </Button>
+        </div>
+        <div className="mt-auto grid grid-cols-2 gap-3 pt-14">
+          {features.map((f) => (
+            <div key={f.title} className="rounded-xl border border-ink-foreground/15 p-4">
+              <f.icon className="h-5 w-5 text-volt" />
+              <div className="mt-2 font-display text-lg font-bold uppercase">{f.title}</div>
+              <p className="text-sm opacity-70">{f.text}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </main>
   );
 }
