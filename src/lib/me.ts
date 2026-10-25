@@ -1,0 +1,54 @@
+import { queryOptions, useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+
+export type Me = {
+  id: string;
+  email: string;
+  name: string;
+  role: "coach" | "client" | null;
+};
+
+export const meQuery = queryOptions({
+  queryKey: ["me"],
+  queryFn: async (): Promise<Me | null> => {
+    const { data } = await supabase.auth.getUser();
+    const user = data.user;
+    if (!user) return null;
+    const [{ data: roles }, { data: profile }] = await Promise.all([
+      supabase.from("user_roles").select("role").eq("user_id", user.id),
+      supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle(),
+    ]);
+    const role = roles?.some((r) => r.role === "coach")
+      ? "coach"
+      : roles?.some((r) => r.role === "client")
+        ? "client"
+        : null;
+    return { id: user.id, email: user.email ?? "", name: profile?.full_name || user.email || "", role };
+  },
+  staleTime: 60_000,
+});
+
+export function useMe() {
+  return useQuery(meQuery);
+}
+
+export const todayISO = () => {
+  const d = new Date();
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+};
+
+export const fmtDate = (iso: string | null | undefined) =>
+  iso
+    ? new Date(iso.length === 10 ? iso + "T12:00:00" : iso).toLocaleDateString(undefined, {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+      })
+    : "";
+
+/** Next check-in due date given the last check-in time and interval in weeks. */
+export function checkinDue(lastCreatedAt: string | null, intervalWeeks: number, now = new Date()) {
+  if (!lastCreatedAt) return { due: true, dueDate: now };
+  const dueDate = new Date(new Date(lastCreatedAt).getTime() + intervalWeeks * 7 * 86400000);
+  return { due: dueDate.getTime() <= now.getTime(), dueDate };
+}

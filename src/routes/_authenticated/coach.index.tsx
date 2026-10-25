@@ -1,0 +1,199 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
+import { ChevronRight, UserPlus } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { AppShell, Empty, Loading, Section, pageHead } from "@/components/AppShell";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { inviteClient } from "@/lib/coach.functions";
+import { checkinDue, fmtDate, todayISO, useMe } from "@/lib/me";
+
+export const Route = createFileRoute("/_authenticated/coach/")({
+  head: () => pageHead("Coach dashboard"),
+  component: CoachDashboard,
+});
+
+function useDashboard(coachId?: string) {
+  return useQuery({
+    queryKey: ["coach-dashboard", coachId],
+    enabled: !!coachId,
+    queryFn: async () => {
+      const [links, assignments, sessions, checkins] = await Promise.all([
+        supabase.from("coach_clients").select("client_id, checkin_interval_weeks").eq("coach_id", coachId!),
+        supabase
+          .from("assignments")
+          .select("id, client_id, scheduled_date, status, workout_templates(name)")
+          .eq("coach_id", coachId!)
+          .eq("status", "assigned")
+          .order("scheduled_date"),
+        supabase
+          .from("workout_sessions")
+          .select("id, client_id, name, session_date, status, coach_feedback, submitted_at")
+          .eq("status", "submitted")
+          .order("submitted_at", { ascending: false })
+          .limit(30),
+        supabase.from("checkins").select("id, client_id, created_at, coach_reply").order("created_at", { ascending: false }),
+      ]);
+      const ids = (links.data ?? []).map((l) => l.client_id);
+      const { data: profiles } = ids.length
+        ? await supabase.from("profiles").select("id, full_name, email").in("id", ids)
+        : { data: [] };
+      const names = Object.fromEntries((profiles ?? []).map((p) => [p.id, p.full_name || p.email]));
+      return { links: links.data ?? [], assignments: assignments.data ?? [], sessions: sessions.data ?? [], checkins: checkins.data ?? [], names };
+    },
+  });
+}
+
+function CoachDashboard() {
+  const { data: me } = useMe();
+  const { data, isLoading } = useDashboard(me?.id);
+  const today = todayISO();
+
+  if (isLoading || !data) return <AppShell title="Dashboard"><Loading /></AppShell>;
+  const { names } = data;
+  const needsFeedback = data.sessions.filter((s) => !s.coach_feedback);
+  const notSubmitted = data.assignments.filter((a) => a.scheduled_date <= today);
+  const upcoming = data.assignments.filter((a) => a.scheduled_date > today);
+  const unreplied = data.checkins.filter((c) => !c.coach_reply);
+
+  return (
+    <AppShell title="Dashboard">
+      <div className="mb-6 grid grid-cols-3 gap-2">
+        <Stat n={needsFeedback.length} label="To review" />
+        <Stat n={notSubmitted.length} label="Not submitted" />
+        <Stat n={unreplied.length} label="Check-ins" />
+      </div>
+      <p className="mb-6 text-xs text-muted-foreground">
+        Submitted sessions are what clients report — use them for coaching, not as proof the workout happened.
+      </p>
+
+      <Section title="Submitted — needs feedback">
+        {needsFeedback.length === 0 ? <Empty>All caught up.</Empty> : (
+          <List>
+            {needsFeedback.map((s) => (
+              <Row key={s.id} to="/coach/sessions/$sessionId" params={{ sessionId: s.id }}
+                title={`${names[s.client_id] ?? "Client"} · ${s.name}`} sub={`Submitted ${fmtDate(s.submitted_at)}`} />
+            ))}
+          </List>
+        )}
+      </Section>
+
+      <Section title="Not yet submitted">
+        {notSubmitted.length === 0 ? <Empty>Nothing outstanding.</Empty> : (
+          <List>
+            {notSubmitted.map((a) => (
+              <Row key={a.id} to="/coach/clients/$clientId" params={{ clientId: a.client_id }}
+                title={`${names[a.client_id] ?? "Client"} · ${a.workout_templates?.name ?? "Workout"}`}
+                sub={fmtDate(a.scheduled_date)}
+                badge={a.scheduled_date < today ? <Badge variant="destructive">Overdue</Badge> : <Badge>Today</Badge>} />
+            ))}
+          </List>
+        )}
+      </Section>
+
+      <Section title="Clients" action={<InviteDialog />}>
+        {data.links.length === 0 ? <Empty>Invite your first client to get started.</Empty> : (
+          <List>
+            {data.links.map((l) => {
+              const last = data.checkins.find((c) => c.client_id === l.client_id);
+              const due = checkinDue(last?.created_at ?? null, l.checkin_interval_weeks);
+              return (
+                <Row key={l.client_id} to="/coach/clients/$clientId" params={{ clientId: l.client_id }}
+                  title={names[l.client_id] ?? "Client"}
+                  sub={`Check-in every ${l.checkin_interval_weeks === 2 ? "2 weeks" : "week"}${last ? ` · last ${fmtDate(last.created_at)}` : ""}`}
+                  badge={due.due ? <Badge variant="outline">Check-in due</Badge> : undefined} />
+              );
+            })}
+          </List>
+        )}
+      </Section>
+
+      <Section title="Upcoming assigned">
+        {upcoming.length === 0 ? <Empty>No upcoming workouts.</Empty> : (
+          <List>
+            {upcoming.map((a) => (
+              <Row key={a.id} to="/coach/clients/$clientId" params={{ clientId: a.client_id }}
+                title={`${names[a.client_id] ?? "Client"} · ${a.workout_templates?.name ?? "Workout"}`} sub={fmtDate(a.scheduled_date)} />
+            ))}
+          </List>
+        )}
+      </Section>
+    </AppShell>
+  );
+}
+
+function Stat({ n, label }: { n: number; label: string }) {
+  return (
+    <div className="rounded-xl bg-ink p-3 text-ink-foreground">
+      <div className="font-display text-4xl font-extrabold text-volt tabular">{n}</div>
+      <div className="text-[11px] font-semibold uppercase tracking-wider opacity-70">{label}</div>
+    </div>
+  );
+}
+
+function List({ children }: { children: React.ReactNode }) {
+  return <ul className="divide-y overflow-hidden rounded-xl border bg-card">{children}</ul>;
+}
+
+function Row(props: { to: any; params: any; title: string; sub?: string; badge?: React.ReactNode }) {
+  return (
+    <li>
+      <Link to={props.to} params={props.params} className="flex items-center gap-3 p-3 active:bg-secondary">
+        <div className="min-w-0 flex-1">
+          <div className="truncate font-semibold">{props.title}</div>
+          {props.sub && <div className="text-xs text-muted-foreground">{props.sub}</div>}
+        </div>
+        {props.badge}
+        <ChevronRight className="h-4 w-4 text-muted-foreground" />
+      </Link>
+    </li>
+  );
+}
+
+function InviteDialog() {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const invite = useServerFn(inviteClient);
+  const qc = useQueryClient();
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button size="sm" variant="volt"><UserPlus /> Invite</Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader><DialogTitle>Invite a client</DialogTitle></DialogHeader>
+        <form
+          className="space-y-3"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setBusy(true);
+            try {
+              await invite({ data: { name, email, redirectTo: window.location.origin } });
+              toast.success(`Invite sent to ${email}`);
+              setOpen(false); setName(""); setEmail("");
+              qc.invalidateQueries({ queryKey: ["coach-dashboard"] });
+            } catch (err) {
+              toast.error(err instanceof Error ? err.message : "Invite failed");
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          <div className="space-y-1.5"><Label>Name</Label><Input value={name} onChange={(e) => setName(e.target.value)} required /></div>
+          <div className="space-y-1.5"><Label>Email</Label><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></div>
+          <p className="text-xs text-muted-foreground">They'll get an email link to set a password and join as your client.</p>
+          <Button type="submit" className="w-full" disabled={busy}>{busy ? "Sending…" : "Send invite"}</Button>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

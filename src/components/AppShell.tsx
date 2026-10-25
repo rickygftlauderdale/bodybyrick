@@ -1,0 +1,119 @@
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+import { Bell, Dumbbell, Home, LayoutList, LogOut, History, Salad } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useMe } from "@/lib/me";
+import { cn } from "@/lib/utils";
+
+export function pageHead(title: string, description = "Liftbook coaching workspace.") {
+  return {
+    meta: [
+      { title: `${title} — Liftbook` },
+      { name: "description", content: description },
+      { property: "og:title", content: `${title} — Liftbook` },
+      { property: "og:description", content: description },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+      { name: "robots", content: "noindex" },
+    ],
+  };
+}
+
+export function AppShell({ title, back, children }: { title: string; back?: ReactNode; children: ReactNode }) {
+  const { data: me } = useMe();
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  const { data: unread = 0 } = useQuery({
+    queryKey: ["unread", me?.id],
+    enabled: !!me,
+    refetchInterval: 30_000,
+    queryFn: async () => {
+      const { count } = await supabase
+        .from("notifications")
+        .select("id", { count: "exact", head: true })
+        .is("read_at", null);
+      return count ?? 0;
+    },
+  });
+
+  async function signOut() {
+    await qc.cancelQueries();
+    qc.clear();
+    await supabase.auth.signOut();
+    navigate({ to: "/auth", replace: true });
+  }
+
+  const nav =
+    me?.role === "coach"
+      ? [
+          { to: "/coach", label: "Dashboard", icon: Home },
+          { to: "/coach/templates", label: "Plans", icon: LayoutList },
+        ]
+      : [
+          { to: "/client", label: "Today", icon: Dumbbell },
+          { to: "/client/history", label: "History", icon: History },
+          { to: "/client/checkins", label: "Check-in", icon: Salad },
+        ];
+
+  return (
+    <div className="min-h-screen pb-24">
+      <header className="sticky top-0 z-20 border-b bg-background/90 backdrop-blur">
+        <div className="mx-auto flex h-14 max-w-3xl items-center gap-2 px-4">
+          {back}
+          <h1 className="truncate text-2xl font-bold">{title}</h1>
+          <div className="ml-auto flex items-center gap-1">
+            <Link to="/notifications" className="relative grid h-10 w-10 place-items-center rounded-full hover:bg-secondary" aria-label="Notifications">
+              <Bell className="h-5 w-5" />
+              {unread > 0 && (
+                <span className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">
+                  {unread}
+                </span>
+              )}
+            </Link>
+            <button onClick={signOut} className="grid h-10 w-10 place-items-center rounded-full hover:bg-secondary" aria-label="Sign out">
+              <LogOut className="h-5 w-5" />
+            </button>
+          </div>
+        </div>
+      </header>
+      <main className="mx-auto max-w-3xl px-4 py-5">{children}</main>
+      <nav className="fixed inset-x-0 bottom-0 z-20 border-t bg-ink pb-[env(safe-area-inset-bottom)] text-ink-foreground">
+        <div className="mx-auto flex max-w-3xl">
+          {nav.map((n) => (
+            <Link
+              key={n.to}
+              to={n.to}
+              activeOptions={{ exact: n.to === "/coach" || n.to === "/client" }}
+              className="flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-semibold uppercase tracking-wider opacity-60"
+              activeProps={{ className: "!opacity-100 text-volt" }}
+            >
+              <n.icon className="h-5 w-5" />
+              {n.label}
+            </Link>
+          ))}
+        </div>
+      </nav>
+    </div>
+  );
+}
+
+export function Section({ title, action, children, className }: { title: string; action?: ReactNode; children: ReactNode; className?: string }) {
+  return (
+    <section className={cn("mb-7", className)}>
+      <div className="mb-2 flex items-center justify-between">
+        <h2 className="text-xl font-bold">{title}</h2>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+export function Empty({ children }: { children: ReactNode }) {
+  return <div className="rounded-xl border border-dashed p-5 text-center text-sm text-muted-foreground">{children}</div>;
+}
+
+export function Loading() {
+  return <div className="py-10 text-center text-sm text-muted-foreground">Loading…</div>;
+}
