@@ -16,6 +16,10 @@ import { Route as SetPasswordRouteImport } from './routes/set-password'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
 import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated/notifications'
 import { Route as AuthenticatedCoachIndexRouteImport } from './routes/_authenticated/coach.index'
+import { Route as AuthenticatedCoachClientsClientIdRouteImport } from './routes/_authenticated/coach.clients.$clientId'
+import { Route as AuthenticatedCoachSessionsSessionIdRouteImport } from './routes/_authenticated/coach.sessions.$sessionId'
+import { Route as AuthenticatedCoachTemplatesIndexRouteImport } from './routes/_authenticated/coach.templates.index'
+import { Route as AuthenticatedCoachTemplatesTemplateIdRouteImport } from './routes/_authenticated/coach.templates.$templateId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -52,6 +56,30 @@ const AuthenticatedCoachIndexRoute = AuthenticatedCoachIndexRouteImport.update({
   path: '/coach/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedCoachClientsClientIdRoute =
+  AuthenticatedCoachClientsClientIdRouteImport.update({
+    id: '/coach/clients/$clientId',
+    path: '/coach/clients/$clientId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedCoachSessionsSessionIdRoute =
+  AuthenticatedCoachSessionsSessionIdRouteImport.update({
+    id: '/coach/sessions/$sessionId',
+    path: '/coach/sessions/$sessionId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedCoachTemplatesIndexRoute =
+  AuthenticatedCoachTemplatesIndexRouteImport.update({
+    id: '/coach/templates/',
+    path: '/coach/templates/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedCoachTemplatesTemplateIdRoute =
+  AuthenticatedCoachTemplatesTemplateIdRouteImport.update({
+    id: '/coach/templates/$templateId',
+    path: '/coach/templates/$templateId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -60,6 +88,10 @@ export interface FileRoutesByFullPath {
   '/app': typeof AuthenticatedAppRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/coach/': typeof AuthenticatedCoachIndexRoute
+  '/coach/clients/$clientId': typeof AuthenticatedCoachClientsClientIdRoute
+  '/coach/sessions/$sessionId': typeof AuthenticatedCoachSessionsSessionIdRoute
+  '/coach/templates/$templateId': typeof AuthenticatedCoachTemplatesTemplateIdRoute
+  '/coach/templates/': typeof AuthenticatedCoachTemplatesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -68,6 +100,10 @@ export interface FileRoutesByTo {
   '/app': typeof AuthenticatedAppRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/coach': typeof AuthenticatedCoachIndexRoute
+  '/coach/clients/$clientId': typeof AuthenticatedCoachClientsClientIdRoute
+  '/coach/sessions/$sessionId': typeof AuthenticatedCoachSessionsSessionIdRoute
+  '/coach/templates/$templateId': typeof AuthenticatedCoachTemplatesTemplateIdRoute
+  '/coach/templates': typeof AuthenticatedCoachTemplatesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -78,13 +114,36 @@ export interface FileRoutesById {
   '/_authenticated/app': typeof AuthenticatedAppRoute
   '/_authenticated/notifications': typeof AuthenticatedNotificationsRoute
   '/_authenticated/coach/': typeof AuthenticatedCoachIndexRoute
+  '/_authenticated/coach/clients/$clientId': typeof AuthenticatedCoachClientsClientIdRoute
+  '/_authenticated/coach/sessions/$sessionId': typeof AuthenticatedCoachSessionsSessionIdRoute
+  '/_authenticated/coach/templates/$templateId': typeof AuthenticatedCoachTemplatesTemplateIdRoute
+  '/_authenticated/coach/templates/': typeof AuthenticatedCoachTemplatesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/auth' | '/set-password' | '/app' | '/notifications' | '/coach/'
+    | '/'
+    | '/auth'
+    | '/set-password'
+    | '/app'
+    | '/notifications'
+    | '/coach/'
+    | '/coach/clients/$clientId'
+    | '/coach/sessions/$sessionId'
+    | '/coach/templates/$templateId'
+    | '/coach/templates/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/set-password' | '/app' | '/notifications' | '/coach'
+  to:
+    | '/'
+    | '/auth'
+    | '/set-password'
+    | '/app'
+    | '/notifications'
+    | '/coach'
+    | '/coach/clients/$clientId'
+    | '/coach/sessions/$sessionId'
+    | '/coach/templates/$templateId'
+    | '/coach/templates'
   id:
     | '__root__'
     | '/'
@@ -94,6 +153,10 @@ export interface FileRouteTypes {
     | '/_authenticated/app'
     | '/_authenticated/notifications'
     | '/_authenticated/coach/'
+    | '/_authenticated/coach/clients/$clientId'
+    | '/_authenticated/coach/sessions/$sessionId'
+    | '/_authenticated/coach/templates/$templateId'
+    | '/_authenticated/coach/templates/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -154,6 +217,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCoachIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/coach/clients/$clientId': {
+      id: '/_authenticated/coach/clients/$clientId'
+      path: '/coach/clients/$clientId'
+      fullPath: '/coach/clients/$clientId'
+      preLoaderRoute: typeof AuthenticatedCoachClientsClientIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/coach/sessions/$sessionId': {
+      id: '/_authenticated/coach/sessions/$sessionId'
+      path: '/coach/sessions/$sessionId'
+      fullPath: '/coach/sessions/$sessionId'
+      preLoaderRoute: typeof AuthenticatedCoachSessionsSessionIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/coach/templates/': {
+      id: '/_authenticated/coach/templates/'
+      path: '/coach/templates'
+      fullPath: '/coach/templates/'
+      preLoaderRoute: typeof AuthenticatedCoachTemplatesIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/coach/templates/$templateId': {
+      id: '/_authenticated/coach/templates/$templateId'
+      path: '/coach/templates/$templateId'
+      fullPath: '/coach/templates/$templateId'
+      preLoaderRoute: typeof AuthenticatedCoachTemplatesTemplateIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
@@ -161,12 +252,23 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAppRoute: typeof AuthenticatedAppRoute
   AuthenticatedNotificationsRoute: typeof AuthenticatedNotificationsRoute
   AuthenticatedCoachIndexRoute: typeof AuthenticatedCoachIndexRoute
+  AuthenticatedCoachClientsClientIdRoute: typeof AuthenticatedCoachClientsClientIdRoute
+  AuthenticatedCoachSessionsSessionIdRoute: typeof AuthenticatedCoachSessionsSessionIdRoute
+  AuthenticatedCoachTemplatesTemplateIdRoute: typeof AuthenticatedCoachTemplatesTemplateIdRoute
+  AuthenticatedCoachTemplatesIndexRoute: typeof AuthenticatedCoachTemplatesIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAppRoute: AuthenticatedAppRoute,
   AuthenticatedNotificationsRoute: AuthenticatedNotificationsRoute,
   AuthenticatedCoachIndexRoute: AuthenticatedCoachIndexRoute,
+  AuthenticatedCoachClientsClientIdRoute:
+    AuthenticatedCoachClientsClientIdRoute,
+  AuthenticatedCoachSessionsSessionIdRoute:
+    AuthenticatedCoachSessionsSessionIdRoute,
+  AuthenticatedCoachTemplatesTemplateIdRoute:
+    AuthenticatedCoachTemplatesTemplateIdRoute,
+  AuthenticatedCoachTemplatesIndexRoute: AuthenticatedCoachTemplatesIndexRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
