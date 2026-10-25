@@ -48,7 +48,7 @@ function EditTemplate() {
       const j = i + d;
       if (j < 0 || j >= xs.length) return xs;
       const c = [...xs];
-      [c[i], c[j]] = [c[j], c[i]];
+      [c[i], c[j]] = [c[j]!, c[i]!];
       return c;
     });
 
@@ -60,7 +60,7 @@ function EditTemplate() {
     const { error: e3 } = rows.length ? await supabase.from("template_exercises").insert(rows) : { error: null };
     setSaving(false);
     const err = error || e2 || e3;
-    if (err) return toast.error(err.message);
+    if (err) return void toast.error(err.message);
     toast.success("Plan saved");
     qc.invalidateQueries({ queryKey: ["templates"] });
     qc.invalidateQueries({ queryKey: ["template", templateId] });

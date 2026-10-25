@@ -38,7 +38,7 @@ function AuthPage() {
     setBusy(true);
     const { error } = await supabase.auth.signInWithPassword({ email: e, password: p });
     setBusy(false);
-    if (error) return toast.error(error.message);
+    if (error) return void toast.error(error.message);
     navigate({ to: "/app" });
   }
 
@@ -53,7 +53,7 @@ function AuthPage() {
         options: { emailRedirectTo: window.location.origin + "/app", data: { full_name: name } },
       });
       setBusy(false);
-      if (error) return toast.error(error.message);
+      if (error) return void toast.error(error.message);
       toast.success("Check your email to confirm your coach account.");
       setMode("signin");
     } else {
@@ -61,7 +61,7 @@ function AuthPage() {
         redirectTo: window.location.origin + "/set-password",
       });
       setBusy(false);
-      if (error) return toast.error(error.message);
+      if (error) return void toast.error(error.message);
       toast.success("Check your email for a reset link.");
       setMode("signin");
     }

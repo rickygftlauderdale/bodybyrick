@@ -37,7 +37,7 @@ function SetPassword() {
     setBusy(true);
     const { error } = await supabase.auth.updateUser({ password });
     setBusy(false);
-    if (error) return toast.error(error.message);
+    if (error) return void toast.error(error.message);
     toast.success("Password saved.");
     navigate({ to: "/app" });
   }

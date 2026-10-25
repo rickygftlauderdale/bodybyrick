@@ -25,7 +25,7 @@ function Templates() {
   async function create(e: React.FormEvent) {
     e.preventDefault();
     const { data: t, error } = await supabase.from("workout_templates").insert({ name }).select("id").single();
-    if (error) return toast.error(error.message);
+    if (error) return void toast.error(error.message);
     navigate({ to: "/coach/templates/$templateId", params: { templateId: t.id } });
   }
 

@@ -82,8 +82,8 @@ function LogWorkout() {
     const c = cells[key(pos, set)];
     if (!c || locked) return;
     const { error } = await supabase.from("session_sets").upsert(rowFor(pos, name, set), { onConflict: "session_id,exercise_position,set_number" });
-    if (error) return toast.error("Couldn't save set: " + error.message);
-    setCells((cs) => ({ ...cs, [key(pos, set)]: { ...cs[key(pos, set)], saved: true } }));
+    if (error) return void toast.error("Couldn't save set: " + error.message);
+    setCells((cs) => ({ ...cs, [key(pos, set)]: { ...c, ...cs[key(pos, set)], saved: true } }));
   }
 
   async function saveAll() {

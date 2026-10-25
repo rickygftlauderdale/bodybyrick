@@ -47,9 +47,9 @@ function ClientDetail() {
 
   async function assign(e: React.FormEvent) {
     e.preventDefault();
-    if (!tpl) return toast.error("Pick a template");
+    if (!tpl) return void toast.error("Pick a template");
     const { error } = await supabase.from("assignments").insert({ client_id: clientId, template_id: tpl, scheduled_date: date, note });
-    if (error) return toast.error(error.message);
+    if (error) return void toast.error(error.message);
     toast.success("Workout assigned");
     setNote("");
     refresh();

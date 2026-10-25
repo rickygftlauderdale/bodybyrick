@@ -36,7 +36,7 @@ function ClientHome() {
       .insert({ assignment_id: a.id, template_id: a.template_id, name: a.workout_templates?.name ?? "Workout", session_date: todayISO() })
       .select("id")
       .single();
-    if (error) return toast.error(error.message);
+    if (error) return void toast.error(error.message);
     navigate({ to: "/client/workout/$sessionId", params: { sessionId: s.id } });
   }
 

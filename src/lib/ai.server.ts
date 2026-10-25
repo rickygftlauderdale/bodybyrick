@@ -6,7 +6,7 @@ const MODEL = "openai/gpt-6-astra";
 
 /** Streams a draft from Lovable AI and returns the final text. Server-only. */
 export async function generateDraft(instructions: string, prompt: string): Promise<string> {
-  const apiKey = process.env.LOVABLE_API_KEY;
+  const apiKey = process.env['LOVABLE_API_KEY'];
   if (!apiKey) throw new Error("AI is not configured for this app.");
   let runId: string | undefined;
   const provider = createOpenAI({
