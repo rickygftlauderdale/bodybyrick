@@ -13,5 +13,5 @@
 - [ ] New visual look: colors + graphics (Ricardo to pick a palette)
 - [x] Rebrand "Liftbook" -> "Body By Rick" everywhere (titles, copy, join page, sign-in)
 - [x] New visual look: dark Lakers purple + championship gold, gold dumbbell logo + app icon
-- [ ] Republish so the live site carries the new look
+- [x] Republish so the live site carries the new look
 - [x] Whole app unified to purple/gold (landing hero now matches the rest)
