@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { ChevronRight, UserPlus } from "lucide-react";
+import { ChevronRight, Share2, UserPlus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell, Empty, Loading, Section, pageHead } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
