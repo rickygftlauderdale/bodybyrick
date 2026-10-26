@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Dumbbell } from "lucide-react";
+import logo from "@/assets/logo.png";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -73,7 +73,7 @@ function AuthPage() {
       <div className="mx-auto max-w-sm px-6 pt-12 pb-10">
         <Link to="/" className="flex items-center gap-2">
           <div className="grid h-9 w-9 place-items-center rounded-lg bg-ink text-volt">
-            <Dumbbell className="h-5 w-5" />
+            <img src={logo} alt="" className="h-6 w-6" />
           </div>
           <span className="font-display text-2xl font-bold uppercase">Body By Rick</span>
         </Link>
