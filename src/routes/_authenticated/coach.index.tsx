@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { inviteClient } from "@/lib/coach.functions";
+import { getShareLink, inviteClient, updateShareLink } from "@/lib/coach.functions";
 import { checkinDue, fmtDate, todayISO, useMe } from "@/lib/me";
 
 export const Route = createFileRoute("/_authenticated/coach/")({
@@ -97,7 +97,7 @@ function CoachDashboard() {
         )}
       </Section>
 
-      <Section title="Clients" action={<InviteDialog />}>
+      <Section title="Clients" action={<div className="flex gap-2"><ShareLinkDialog /><InviteDialog /></div>}>
         {data.links.length === 0 ? <Empty>Invite your first client to get started.</Empty> : (
           <List>
             {data.links.map((l) => {
@@ -153,6 +153,80 @@ function Row(props: { to: any; params: any; title: string; sub?: string; badge?:
         <ChevronRight className="h-4 w-4 text-muted-foreground" />
       </Link>
     </li>
+  );
+}
+
+function ShareLinkDialog() {
+  const [open, setOpen] = useState(false);
+  const share = useServerFn(getShareLink);
+  const update = useServerFn(updateShareLink);
+  const qc = useQueryClient();
+  const { data, isLoading } = useQuery({
+    queryKey: ["coach-share-link"],
+    enabled: open,
+    queryFn: () => share(),
+  });
+
+  const link = data && typeof window !== "undefined" ? `${window.location.origin}/join/${data.code}` : "";
+  const message = link ? `Train with me! Set up your Liftbook account here: ${link}` : "";
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(link);
+      toast.success("Link copied — paste it into a text message.");
+    } catch {
+      toast.error("Couldn't copy. Long-press the link to copy it.");
+    }
+  }
+
+  function change(action: "disable" | "enable" | "regenerate") {
+    return async () => {
+      try {
+        await update({ data: { action } });
+        qc.invalidateQueries({ queryKey: ["coach-share-link"] });
+        toast.success(action === "regenerate" ? "New link created." : action === "enable" ? "Link is on." : "Link is off.");
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : "Couldn't update the link.");
+      }
+    };
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button size="sm" variant="outline"><Share2 /> Share link</Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader><DialogTitle>Invite by text</DialogTitle></DialogHeader>
+        {isLoading || !data ? (
+          <p className="py-4 text-sm text-muted-foreground">Loading your link…</p>
+        ) : (
+          <div className="space-y-3">
+            <p className="text-xs text-muted-foreground">
+              Anyone who opens this link can create a client account that trains with you. Anyone you text it to can sign up in one step.
+            </p>
+            <div className="rounded-xl border bg-secondary p-3 text-xs break-all font-mono">{link}</div>
+            <div className="grid grid-cols-3 gap-2">
+              <Button onClick={copy}>Copy</Button>
+              <Button variant="outline" asChild>
+                <a href={`sms:?&body=${encodeURIComponent(message)}`}>Text</a>
+              </Button>
+              <Button variant="outline" asChild>
+                <a href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noreferrer">WhatsApp</a>
+              </Button>
+            </div>
+            <div className="flex gap-2 pt-2">
+              {data.active ? (
+                <Button variant="outline" className="flex-1" onClick={change("disable")}>Turn off link</Button>
+              ) : (
+                <Button variant="outline" className="flex-1" onClick={change("enable")}>Turn back on</Button>
+              )}
+              <Button variant="outline" className="flex-1" onClick={change("regenerate")}>Make a new link</Button>
+            </div>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }
 
