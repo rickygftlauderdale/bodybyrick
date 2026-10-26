@@ -28,13 +28,12 @@ function JoinPage() {
   const { code } = Route.useParams();
   const info = Route.useLoaderData() as { coachName: string; active: boolean } | null;
   const navigate = useNavigate();
+  const joinByInviteFn = useServerFn(joinByInvite);
   const [signedIn, setSignedIn] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const join = Route.useServerFn ? undefined : undefined;
-  void join;
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSignedIn(!!data.session));
@@ -44,7 +43,7 @@ function JoinPage() {
     e.preventDefault();
     setBusy(true);
     try {
-      await joinByInvite({ data: { code, name, email, password } });
+      await joinByInviteFn({ data: { code, name, email, password } });
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) throw error;
       navigate({ to: "/app" });
