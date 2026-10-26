@@ -8,4 +8,4 @@
 - [x] Remove client button: takes them off the coach's list and blocks their sign-in (tested end to end)
 - [x] Invited clients no longer get the coach permission by mistake (invite metadata flag + Catharina's stray coach role removed)
 - [x] Sign-in page: demo buttons removed (accounts deleted), banned message reads "This account is no longer active. Ask your coach."
-- [ ] Republish so https://bodybyrick.lovable.app carries the Remove button and the sign-in page tidy-up
+- [x] Republish so https://bodybyrick.lovable.app carries the Remove button and the sign-in page tidy-up (verified on the live site)
