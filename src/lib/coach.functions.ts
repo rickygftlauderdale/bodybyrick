@@ -82,3 +82,116 @@ export const inviteClient = createServerFn({ method: "POST" })
     if (linkErr) throw new Error("This person is already linked to a coach.");
     return { ok: true };
   });
+
+function randomCode(): string {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  let s = "";
+  for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+const CODE_RE = /^[A-Za-z0-9_-]{8,64}$/;
+
+export const getShareLink = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertCoach(context.supabase, context.userId);
+    const { data: existing } = await context.supabase
+      .from("coach_invite_links")
+      .select("code, active")
+      .eq("coach_id", context.userId)
+      .maybeSingle();
+    if (existing) return existing;
+    const { data: created, error } = await context.supabase
+      .from("coach_invite_links")
+      .insert({ coach_id: context.userId, code: randomCode() })
+      .select("code, active")
+      .single();
+    if (error || !created) throw new Error("Could not create your invite link.");
+    return created;
+  });
+
+export const updateShareLink = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { action: "disable" | "enable" | "regenerate" }) => {
+    if (input.action !== "disable" && input.action !== "enable" && input.action !== "regenerate") throw new Error("Bad action");
+    return input;
+  })
+  .handler(async ({ data, context }) => {
+    await assertCoach(context.supabase, context.userId);
+    const patch = data.action === "regenerate" ? { code: randomCode(), active: true } : { active: data.action === "enable" };
+    const { data: row, error } = await context.supabase
+      .from("coach_invite_links")
+      .update(patch)
+      .eq("coach_id", context.userId)
+      .select("code, active")
+      .single();
+    if (error || !row) throw new Error("Could not update your invite link.");
+    return row;
+  });
+
+export const getInviteInfo = createServerFn({ method: "GET" })
+  .inputValidator((input: { code: string }) => {
+    const code = String(input?.code ?? "").trim();
+    if (!CODE_RE.test(code)) throw new Error("Invalid invite link.");
+    return { code };
+  })
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: link } = await supabaseAdmin
+      .from("coach_invite_links")
+      .select("active, profiles(full_name)")
+      .eq("code", data.code)
+      .maybeSingle();
+    if (!link) return null;
+    return { coachName: link.profiles?.full_name || "your coach", active: link.active };
+  });
+
+export const joinByInvite = createServerFn({ method: "POST" })
+  .inputValidator((input: { code: string; name: string; email: string; password: string }) => {
+    const code = String(input?.code ?? "").trim();
+    const name = String(input?.name ?? "").trim().slice(0, 100);
+    const email = String(input?.email ?? "").trim().toLowerCase();
+    const password = String(input?.password ?? "");
+    if (!CODE_RE.test(code)) throw new Error("Invalid invite link.");
+    if (!name) throw new Error("Enter your name.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Enter a valid email.");
+    if (password.length < 8 || password.length > 100) throw new Error("Password must be at least 8 characters.");
+    return { code, name, email, password };
+  })
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: link } = await supabaseAdmin
+      .from("coach_invite_links")
+      .select("coach_id, active")
+      .eq("code", data.code)
+      .maybeSingle();
+    if (!link || !link.active) throw new Error("This invite link is no longer active.");
+
+    const { data: created, error } = await supabaseAdmin.auth.admin.createUser({
+      email: data.email,
+      password: data.password,
+      email_confirm: true,
+      user_metadata: { full_name: data.name, client_signup: "true" },
+    });
+    if (error || !created.user) {
+      throw new Error(
+        error?.message?.includes("already") || error?.message?.includes("registered")
+          ? "That email already has an account — sign in instead."
+          : (error?.message ?? "Sign-up failed."),
+      );
+    }
+    const uid = created.user.id;
+    try {
+      await supabaseAdmin.from("profiles").upsert({ id: uid, full_name: data.name, email: data.email });
+      const role = await supabaseAdmin.from("user_roles").insert({ user_id: uid, role: "client" });
+      if (role.error) throw new Error("role");
+      const linkRow = await supabaseAdmin.from("coach_clients").insert({ coach_id: link.coach_id, client_id: uid });
+      if (linkRow.error) throw new Error("link");
+    } catch {
+      await supabaseAdmin.auth.admin.deleteUser(uid);
+      throw new Error("We couldn't finish setting up your account. If you already train with a coach, sign in instead.");
+    }
+    return { ok: true };
+  });
