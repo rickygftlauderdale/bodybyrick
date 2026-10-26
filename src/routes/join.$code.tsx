@@ -12,10 +12,10 @@ import { Dumbbell } from "lucide-react";
 export const Route = createFileRoute("/join/$code")({
   head: () => ({
     meta: [
-      { title: "Join your coach — Liftbook" },
-      { name: "description", content: "You've been invited to train with your coach on Liftbook." },
-      { property: "og:title", content: "Join your coach — Liftbook" },
-      { property: "og:description", content: "You've been invited to train with your coach on Liftbook." },
+      { title: "Join your coach — Body By Rick" },
+      { name: "description", content: "You've been invited to train with your coach on Body By Rick." },
+      { property: "og:title", content: "Join your coach — Body By Rick" },
+      { property: "og:description", content: "You've been invited to train with your coach on Body By Rick." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -60,7 +60,7 @@ function JoinPage() {
           <div className="grid h-9 w-9 place-items-center rounded-lg bg-ink text-volt">
             <Dumbbell className="h-5 w-5" />
           </div>
-          <span className="font-display text-2xl font-bold uppercase">Liftbook</span>
+          <span className="font-display text-2xl font-bold uppercase">Body By Rick</span>
         </Link>
 
         {!info ? (

@@ -168,7 +168,7 @@ function ShareLinkDialog() {
   });
 
   const link = data && typeof window !== "undefined" ? `${window.location.origin}/join/${data.code}` : "";
-  const message = link ? `Train with me! Set up your Liftbook account here: ${link}` : "";
+  const message = link ? `Train with me! Set up your Body By Rick account here: ${link}` : "";
 
   async function copy() {
     try {
