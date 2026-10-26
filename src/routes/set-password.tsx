@@ -9,10 +9,10 @@ import { Label } from "@/components/ui/label";
 export const Route = createFileRoute("/set-password")({
   head: () => ({
     meta: [
-      { title: "Set your password — Liftbook" },
-      { name: "description", content: "Choose a password for your Liftbook account." },
-      { property: "og:title", content: "Set your password — Liftbook" },
-      { property: "og:description", content: "Choose a password for your Liftbook account." },
+      { title: "Set your password — Body By Rick" },
+      { name: "description", content: "Choose a password for your Body By Rick account." },
+      { property: "og:title", content: "Set your password — Body By Rick" },
+      { property: "og:description", content: "Choose a password for your Body By Rick account." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

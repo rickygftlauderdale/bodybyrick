@@ -1,16 +1,17 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Dumbbell, ClipboardCheck, MessageSquareText, Salad } from "lucide-react";
+import logo from "@/assets/logo.png";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Liftbook — Coaching app for workouts & check-ins" },
+      { title: "Body By Rick — Coaching app for workouts & check-ins" },
       {
         name: "description",
         content: "Assign workout plans, log sets from your phone, and review nutrition check-ins with your coach.",
       },
-      { property: "og:title", content: "Liftbook — Coaching app for workouts & check-ins" },
+      { property: "og:title", content: "Body By Rick — Coaching app for workouts & check-ins" },
       {
         property: "og:description",
         content: "Assign workout plans, log sets from your phone, and review nutrition check-ins with your coach.",
@@ -31,13 +32,13 @@ const features = [
 
 function Index() {
   return (
-    <main className="min-h-screen bg-ink text-ink-foreground">
+    <main className="min-h-screen bg-background text-foreground">
       <div className="mx-auto flex min-h-screen max-w-xl flex-col px-6 pb-10 pt-12">
         <div className="flex items-center gap-2">
-          <div className="grid h-9 w-9 place-items-center rounded-lg bg-volt text-ink">
-            <Dumbbell className="h-5 w-5" />
+          <div className="grid h-9 w-9 place-items-center rounded-lg bg-card">
+            <img src={logo} alt="" className="h-6 w-6" />
           </div>
-          <span className="font-display text-2xl font-bold uppercase">Liftbook</span>
+          <span className="font-display text-2xl font-bold uppercase">Body By Rick</span>
         </div>
         <h1 className="mt-16 text-6xl font-extrabold leading-[0.9]">
           Train.<br />Log.<br /><span className="text-volt">Get coached.</span>

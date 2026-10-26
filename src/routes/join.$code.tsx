@@ -7,15 +7,15 @@ import { getInviteInfo, joinByInvite } from "@/lib/coach.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Dumbbell } from "lucide-react";
+import logo from "@/assets/logo.png";
 
 export const Route = createFileRoute("/join/$code")({
   head: () => ({
     meta: [
-      { title: "Join your coach — Liftbook" },
-      { name: "description", content: "You've been invited to train with your coach on Liftbook." },
-      { property: "og:title", content: "Join your coach — Liftbook" },
-      { property: "og:description", content: "You've been invited to train with your coach on Liftbook." },
+      { title: "Join your coach — Body By Rick" },
+      { name: "description", content: "You've been invited to train with your coach on Body By Rick." },
+      { property: "og:title", content: "Join your coach — Body By Rick" },
+      { property: "og:description", content: "You've been invited to train with your coach on Body By Rick." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -58,9 +58,9 @@ function JoinPage() {
       <div className="mx-auto max-w-sm px-6 pt-12 pb-10">
         <Link to="/" className="flex items-center gap-2">
           <div className="grid h-9 w-9 place-items-center rounded-lg bg-ink text-volt">
-            <Dumbbell className="h-5 w-5" />
+            <img src={logo} alt="" className="h-6 w-6" />
           </div>
-          <span className="font-display text-2xl font-bold uppercase">Liftbook</span>
+          <span className="font-display text-2xl font-bold uppercase">Body By Rick</span>
         </Link>
 
         {!info ? (

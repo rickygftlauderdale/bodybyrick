@@ -6,12 +6,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/lib/me";
 import { cn } from "@/lib/utils";
 
-export function pageHead(title: string, description = "Liftbook coaching workspace.") {
+export function pageHead(title: string, description = "Body By Rick coaching workspace.") {
   return {
     meta: [
-      { title: `${title} — Liftbook` },
+      { title: `${title} — Body By Rick` },
       { name: "description", content: description },
-      { property: "og:title", content: `${title} — Liftbook` },
+      { property: "og:title", content: `${title} — Body By Rick` },
       { property: "og:description", content: description },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
