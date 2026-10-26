@@ -65,7 +65,7 @@ export const inviteClient = createServerFn({ method: "POST" })
     await assertCoach(context.supabase, context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: invited, error } = await supabaseAdmin.auth.admin.inviteUserByEmail(data.email, {
-      data: { full_name: data.name },
+      data: { full_name: data.name, client_signup: "true" },
       redirectTo: data.redirectTo,
     });
     if (error || !invited.user) {
