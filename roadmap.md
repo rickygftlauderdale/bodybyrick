@@ -1,6 +1,7 @@
 # Roadmap
 
 - [ ] Add a 14-day free trial and in-app payments (waiting for payment-provider confirmation and pricing)
+- [ ] Add coaching products and checkout; confirm price, purchase access, trial and cancellation behavior, and plan changes
 
 - [x] Shareable sign-up link coach can text to clients (join page + share dialog)
 - [x] Publish with Lovable URL slug "bodybyrick" -> https://bodybyrick.lovable.app
