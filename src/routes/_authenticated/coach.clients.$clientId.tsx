@@ -1,4 +1,17 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { removeClient } from "@/lib/coach.functions";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -19,6 +32,7 @@ export const Route = createFileRoute("/_authenticated/coach/clients/$clientId")(
 
 function ClientDetail() {
   const { clientId } = Route.useParams();
+  const navigate = useNavigate();
   const qc = useQueryClient();
   const { data, isLoading } = useQuery({
     queryKey: ["client", clientId],
@@ -131,6 +145,59 @@ function ClientDetail() {
           )}
         </Section>
       </div>
+
+      <div className="mt-10 border-t pt-6">
+        <RemoveClientDialog
+          clientId={clientId}
+          name={data.profile?.full_name || "this client"}
+          onDone={() => {
+            qc.invalidateQueries({ queryKey: ["coach-dashboard"] });
+            navigate({ to: "/coach" });
+          }}
+        />
+      </div>
     </AppShell>
+  );
+}
+
+function RemoveClientDialog({ clientId, name, onDone }: { clientId: string; name: string; onDone: () => void }) {
+  const remove = useServerFn(removeClient);
+  const [busy, setBusy] = useState(false);
+  const first = name.split(" ")[0];
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button variant="outline" className="w-full text-muted-foreground">
+          Remove {first} from my clients
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Remove {first}?</AlertDialogTitle>
+          <AlertDialogDescription>
+            They come off your client list and their sign-in stops working. If this was a mistake, ask me and I can put them back.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              try {
+                await remove({ data: { clientId } });
+                toast.success(`${first} removed`);
+                onDone();
+              } catch (e) {
+                toast.error(e instanceof Error ? e.message : "Could not remove them.");
+                setBusy(false);
+              }
+            }}
+          >
+            {busy ? "Removing…" : "Yes, remove"}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
