@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as SetPasswordRouteImport } from './routes/set-password'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
 import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated/notifications'
+import { Route as JoinCodeRouteImport } from './routes/join.$code'
 import { Route as AuthenticatedClientIndexRouteImport } from './routes/_authenticated/client.index'
 import { Route as AuthenticatedClientCheckinsRouteImport } from './routes/_authenticated/client.checkins'
 import { Route as AuthenticatedCoachIndexRouteImport } from './routes/_authenticated/coach.index'
@@ -56,6 +57,11 @@ const AuthenticatedNotificationsRoute =
     path: '/notifications',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const JoinCodeRoute = JoinCodeRouteImport.update({
+  id: '/join/$code',
+  path: '/join/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedClientIndexRoute =
   AuthenticatedClientIndexRouteImport.update({
     id: '/client/',
@@ -122,6 +128,7 @@ export interface FileRoutesByFullPath {
   '/set-password': typeof SetPasswordRoute
   '/app': typeof AuthenticatedAppRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
+  '/join/$code': typeof JoinCodeRoute
   '/client/checkins': typeof AuthenticatedClientCheckinsRoute
   '/client/': typeof AuthenticatedClientIndexRoute
   '/coach/': typeof AuthenticatedCoachIndexRoute
@@ -139,6 +146,7 @@ export interface FileRoutesByTo {
   '/set-password': typeof SetPasswordRoute
   '/app': typeof AuthenticatedAppRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
+  '/join/$code': typeof JoinCodeRoute
   '/client/checkins': typeof AuthenticatedClientCheckinsRoute
   '/client': typeof AuthenticatedClientIndexRoute
   '/coach': typeof AuthenticatedCoachIndexRoute
@@ -158,6 +166,7 @@ export interface FileRoutesById {
   '/set-password': typeof SetPasswordRoute
   '/_authenticated/app': typeof AuthenticatedAppRoute
   '/_authenticated/notifications': typeof AuthenticatedNotificationsRoute
+  '/join/$code': typeof JoinCodeRoute
   '/_authenticated/client/checkins': typeof AuthenticatedClientCheckinsRoute
   '/_authenticated/client/': typeof AuthenticatedClientIndexRoute
   '/_authenticated/coach/': typeof AuthenticatedCoachIndexRoute
@@ -177,6 +186,7 @@ export interface FileRouteTypes {
     | '/set-password'
     | '/app'
     | '/notifications'
+    | '/join/$code'
     | '/client/checkins'
     | '/client/'
     | '/coach/'
@@ -194,6 +204,7 @@ export interface FileRouteTypes {
     | '/set-password'
     | '/app'
     | '/notifications'
+    | '/join/$code'
     | '/client/checkins'
     | '/client'
     | '/coach'
@@ -212,6 +223,7 @@ export interface FileRouteTypes {
     | '/set-password'
     | '/_authenticated/app'
     | '/_authenticated/notifications'
+    | '/join/$code'
     | '/_authenticated/client/checkins'
     | '/_authenticated/client/'
     | '/_authenticated/coach/'
@@ -229,6 +241,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   SetPasswordRoute: typeof SetPasswordRoute
+  JoinCodeRoute: typeof JoinCodeRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -274,6 +287,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/notifications'
       preLoaderRoute: typeof AuthenticatedNotificationsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/join/$code': {
+      id: '/join/$code'
+      path: '/join/$code'
+      fullPath: '/join/$code'
+      preLoaderRoute: typeof JoinCodeRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_authenticated/client/': {
       id: '/_authenticated/client/'
@@ -391,6 +411,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   SetPasswordRoute: SetPasswordRoute,
+  JoinCodeRoute: JoinCodeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

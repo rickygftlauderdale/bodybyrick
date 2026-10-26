@@ -1,0 +1,127 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { getInviteInfo, joinByInvite } from "@/lib/coach.functions";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Dumbbell } from "lucide-react";
+
+export const Route = createFileRoute("/join/$code")({
+  head: () => ({
+    meta: [
+      { title: "Join your coach — Liftbook" },
+      { name: "description", content: "You've been invited to train with your coach on Liftbook." },
+      { property: "og:title", content: "Join your coach — Liftbook" },
+      { property: "og:description", content: "You've been invited to train with your coach on Liftbook." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  loader: ({ params }) => getInviteInfo({ data: { code: params.code } }),
+  component: JoinPage,
+});
+
+function JoinPage() {
+  const { code } = Route.useParams();
+  const info = Route.useLoaderData() as { coachName: string; active: boolean } | null;
+  const navigate = useNavigate();
+  const joinByInviteFn = useServerFn(joinByInvite);
+  const [signedIn, setSignedIn] = useState(false);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setSignedIn(!!data.session));
+  }, []);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      await joinByInviteFn({ data: { code, name, email, password } });
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      navigate({ to: "/app" });
+    } catch (err) {
+      setBusy(false);
+      toast.error(err instanceof Error ? err.message : "Sign-up failed");
+    }
+  }
+
+  return (
+    <main className="min-h-screen bg-background">
+      <div className="mx-auto max-w-sm px-6 pt-12 pb-10">
+        <Link to="/" className="flex items-center gap-2">
+          <div className="grid h-9 w-9 place-items-center rounded-lg bg-ink text-volt">
+            <Dumbbell className="h-5 w-5" />
+          </div>
+          <span className="font-display text-2xl font-bold uppercase">Liftbook</span>
+        </Link>
+
+        {!info ? (
+          <>
+            <h1 className="mt-10 text-4xl font-extrabold">Invite not found</h1>
+            <p className="mt-2 text-sm text-muted-foreground">
+              This link doesn't match any coach. Ask your coach to send it again.
+            </p>
+          </>
+        ) : !info.active ? (
+          <>
+            <h1 className="mt-10 text-4xl font-extrabold">Invite paused</h1>
+            <p className="mt-2 text-sm text-muted-foreground">
+              {info.coachName} has paused sign-ups right now. Ask them for a new link.
+            </p>
+          </>
+        ) : signedIn ? (
+          <>
+            <h1 className="mt-10 text-4xl font-extrabold">Already signed in</h1>
+            <p className="mt-2 text-sm text-muted-foreground">
+              You're signed in on this device. Sign out first, then open this invite link again to join {info.coachName}.
+            </p>
+          </>
+        ) : (
+          <>
+            <h1 className="mt-10 text-4xl font-extrabold">Train with {info.coachName}</h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Create your client account to get your workouts and check-ins.
+            </p>
+            <form onSubmit={submit} className="mt-6 space-y-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="name">Your name</Label>
+                <Input id="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} required />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="email">Email</Label>
+                <Input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="password">Password</Label>
+                <Input
+                  id="password"
+                  type="password"
+                  autoComplete="new-password"
+                  minLength={8}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
+              </div>
+              <Button type="submit" size="lg" className="w-full" disabled={busy}>
+                {busy ? "Setting up…" : "Create account"}
+              </Button>
+            </form>
+            <p className="mt-4 text-sm text-muted-foreground">
+              Already have an account?{" "}
+              <Link to="/auth" className="underline">Sign in</Link>
+            </p>
+          </>
+        )}
+      </div>
+    </main>
+  );
+}

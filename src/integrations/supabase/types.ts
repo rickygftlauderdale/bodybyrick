@@ -112,6 +112,35 @@ export type Database = {
         }
         Relationships: []
       }
+      coach_invite_links: {
+        Row: {
+          active: boolean
+          coach_id: string
+          code: string
+          created_at: string
+        }
+        Insert: {
+          active?: boolean
+          coach_id: string
+          code: string
+          created_at?: string
+        }
+        Update: {
+          active?: boolean
+          coach_id?: string
+          code?: string
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coach_invite_links_coach_id_fkey"
+            columns: ["coach_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notifications: {
         Row: {
           body: string
