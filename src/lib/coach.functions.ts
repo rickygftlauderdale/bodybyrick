@@ -195,3 +195,35 @@ export const joinByInvite = createServerFn({ method: "POST" })
     }
     return { ok: true };
   });
+
+export const removeClient = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { clientId: string }) => {
+    const clientId = String(input?.clientId ?? "").trim();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(clientId)) throw new Error("Bad client id");
+    return { clientId };
+  })
+  .handler(async ({ data, context }) => {
+    await assertCoach(context.supabase, context.userId);
+    const { data: link } = await context.supabase
+      .from("coach_clients")
+      .select("client_id")
+      .eq("coach_id", context.userId)
+      .eq("client_id", data.clientId)
+      .maybeSingle();
+    if (!link) throw new Error("That client isn't on your list.");
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error: banErr } = await supabaseAdmin.auth.admin.updateUserById(data.clientId, { ban_duration: "876480h" });
+    if (banErr) throw new Error("We couldn't stop their sign-in. Please try again.");
+    const { error: unlinkErr } = await supabaseAdmin
+      .from("coach_clients")
+      .delete()
+      .eq("coach_id", context.userId)
+      .eq("client_id", data.clientId);
+    if (unlinkErr) {
+      await supabaseAdmin.auth.admin.updateUserById(data.clientId, { ban_duration: "none" });
+      throw new Error("We couldn't remove them from your list. Nothing was changed.");
+    }
+    return { ok: true };
+  });
