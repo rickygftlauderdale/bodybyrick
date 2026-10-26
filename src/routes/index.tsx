@@ -35,7 +35,7 @@ function Index() {
     <main className="min-h-screen bg-ink text-ink-foreground">
       <div className="mx-auto flex min-h-screen max-w-xl flex-col px-6 pb-10 pt-12">
         <div className="flex items-center gap-2">
-          <div className="grid h-9 w-9 place-items-center rounded-lg bg-volt text-ink">
+          <div className="grid h-9 w-9 place-items-center rounded-lg bg-background">
             <img src={logo} alt="" className="h-6 w-6" />
           </div>
           <span className="font-display text-2xl font-bold uppercase">Body By Rick</span>
