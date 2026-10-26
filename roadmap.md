@@ -9,3 +9,5 @@
 - [x] Invited clients no longer get the coach permission by mistake (invite metadata flag + Catharina's stray coach role removed)
 - [x] Sign-in page: demo buttons removed (accounts deleted), banned message reads "This account is no longer active. Ask your coach."
 - [x] Republish so https://bodybyrick.lovable.app carries the Remove button and the sign-in page tidy-up (verified on the live site)
+- [ ] Rebrand "Liftbook" -> "Body By Rick" everywhere (titles, copy, join page, sign-in)
+- [ ] New visual look: colors + graphics (Ricardo to pick a palette)
