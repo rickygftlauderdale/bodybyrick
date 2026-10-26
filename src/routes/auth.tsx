@@ -21,10 +21,6 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
-const DEMOS = [
-  { label: "Demo coach", email: "coach@demo.fitcoach.app", password: "demo-coach-2026" },
-  { label: "Demo client (Maya)", email: "maya@demo.fitcoach.app", password: "demo-client-2026" },
-];
 
 function AuthPage() {
   const navigate = useNavigate();
@@ -38,7 +34,12 @@ function AuthPage() {
     setBusy(true);
     const { error } = await supabase.auth.signInWithPassword({ email: e, password: p });
     setBusy(false);
-    if (error) return void toast.error(error.message);
+    if (error) {
+      const msg = error.message.toLowerCase().includes("banned")
+        ? "This account is no longer active. Ask your coach."
+        : error.message;
+      return void toast.error(msg);
+    }
     navigate({ to: "/app" });
   }
 
@@ -80,7 +81,7 @@ function AuthPage() {
           {mode === "signin" ? "Sign in" : mode === "signup" ? "Create coach account" : "Reset password"}
         </h1>
         {mode === "signin" && (
-          <p className="mt-1 text-sm text-muted-foreground">Clients: use the invite link your coach emailed you.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Clients: use the sign-up link your coach sent you.</p>
         )}
         <form onSubmit={submit} className="mt-6 space-y-4">
           {mode === "signup" && (
@@ -122,18 +123,6 @@ function AuthPage() {
           )}
         </div>
 
-        {mode === "signin" && (
-          <div className="mt-10 rounded-xl border border-dashed p-4">
-            <div className="eyebrow">Try the sample data</div>
-            <div className="mt-3 grid gap-2">
-              {DEMOS.map((d) => (
-                <Button key={d.email} variant="outline" disabled={busy} onClick={() => signIn(d.email, d.password)}>
-                  {d.label}
-                </Button>
-              ))}
-            </div>
-          </div>
-        )}
       </div>
     </main>
   );
