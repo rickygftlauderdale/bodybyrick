@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { billingFlag } from "@/lib/billing";
+import { BillingBadge, paymentsEnv } from "@/components/Billing";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { getShareLink, inviteClient, updateShareLink } from "@/lib/coach.functions";
 import { checkinDue, fmtDate, todayISO, useMe } from "@/lib/me";
@@ -41,11 +43,16 @@ function useDashboard(coachId?: string) {
         supabase.from("checkins").select("id, client_id, created_at, coach_reply").order("created_at", { ascending: false }),
       ]);
       const ids = (links.data ?? []).map((l) => l.client_id);
-      const { data: profiles } = ids.length
-        ? await supabase.from("profiles").select("id, full_name, email").in("id", ids)
-        : { data: [] };
+      const [{ data: profiles }, { data: subs }] = ids.length
+        ? await Promise.all([
+            supabase.from("profiles").select("id, full_name, email").in("id", ids),
+            supabase.from("subscriptions").select("user_id, status, current_period_end, cancel_at, created_at").in("user_id", ids).eq("environment", paymentsEnv()).order("created_at", { ascending: false }),
+          ])
+        : [{ data: [] }, { data: [] }];
       const names = Object.fromEntries((profiles ?? []).map((p) => [p.id, p.full_name || p.email]));
-      return { links: links.data ?? [], assignments: assignments.data ?? [], sessions: sessions.data ?? [], checkins: checkins.data ?? [], names };
+      const billing: Record<string, ReturnType<typeof billingFlag>> = {};
+      for (const id of ids) billing[id] = billingFlag((subs ?? []).find((s) => s.user_id === id));
+      return { links: links.data ?? [], assignments: assignments.data ?? [], sessions: sessions.data ?? [], checkins: checkins.data ?? [], names, billing };
     },
   });
 }
@@ -107,7 +114,7 @@ function CoachDashboard() {
                 <Row key={l.client_id} to="/coach/clients/$clientId" params={{ clientId: l.client_id }}
                   title={names[l.client_id] ?? "Client"}
                   sub={`Check-in every ${l.checkin_interval_weeks === 2 ? "2 weeks" : "week"}${last ? ` · last ${fmtDate(last.created_at)}` : ""}`}
-                  badge={due.due ? <Badge variant="outline">Check-in due</Badge> : undefined} />
+                  badge={<span className="flex gap-1"><BillingBadge flag={data.billing[l.client_id]} />{due.due && <Badge variant="outline">Check-in due</Badge>}</span>} />
               );
             })}
           </List>

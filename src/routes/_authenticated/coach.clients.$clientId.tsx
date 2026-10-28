@@ -19,6 +19,7 @@ import { ArrowLeft, ChevronRight, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell, Empty, Loading, Section, pageHead } from "@/components/AppShell";
 import { CheckinCard } from "@/components/CheckinCard";
+import { CoachBilling } from "@/components/CoachBilling";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -145,6 +146,8 @@ function ClientDetail() {
           )}
         </Section>
       </div>
+
+      <div className="mt-7"><CoachBilling clientId={clientId} /></div>
 
       <div className="mt-10 border-t pt-6">
         <RemoveClientDialog

@@ -1,0 +1,182 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { AppShell, Empty, Loading, Section, pageHead } from "@/components/AppShell";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { EmbeddedPay, PaymentTestModeBanner, paymentsEnv } from "@/components/Billing";
+import { PLANS, TRIAL_DAYS, planName } from "@/lib/billing";
+import { getStripeEnvironment } from "@/lib/stripe";
+import { fmtDate, useMe } from "@/lib/me";
+import { cancelPlan, changePlan, createPlanCheckout, createSessionOfferCheckout, keepPlan, openBillingPortal } from "@/lib/payments.functions";
+
+export const Route = createFileRoute("/_authenticated/client/plans")({
+  head: () => pageHead("Your plan"),
+  validateSearch: (s: Record<string, unknown>): { checkout?: string | undefined } => ({ checkout: typeof s["checkout"] === "string" ? s["checkout"] : undefined }),
+  component: PlansPage,
+});
+
+const LIVE = ["active", "trialing", "past_due", "unpaid", "incomplete", "paused"];
+
+function PlansPage() {
+  const { data: me } = useMe();
+  const { checkout } = Route.useSearch();
+  const qc = useQueryClient();
+  const [pay, setPay] = useState<null | { key: string; fetch: () => Promise<string> }>(null);
+  const [busy, setBusy] = useState(false);
+  const startPlan = useServerFn(createPlanCheckout);
+  const payOffer = useServerFn(createSessionOfferCheckout);
+  const cancel = useServerFn(cancelPlan);
+  const keep = useServerFn(keepPlan);
+  const change = useServerFn(changePlan);
+  const portal = useServerFn(openBillingPortal);
+
+  const { data, isLoading } = useQuery({
+    queryKey: ["my-billing", me?.id],
+    enabled: !!me,
+    refetchInterval: checkout ? 3000 : false,
+    queryFn: async () => {
+      const env = paymentsEnv();
+      const [s, r] = await Promise.all([
+        supabase.from("subscriptions").select("*").eq("user_id", me!.id).eq("environment", env).order("created_at", { ascending: false }),
+        supabase.from("payment_requests").select("*").eq("client_id", me!.id).order("created_at", { ascending: false }),
+      ]);
+      return { subs: s.data ?? [], offers: r.data ?? [] };
+    },
+  });
+  useEffect(() => { if (checkout) toast.success("Payment received — thanks!"); }, [checkout]);
+
+  if (isLoading || !data) return <AppShell title="Your plan"><Loading /></AppShell>;
+  const sub = data.subs.find((s) => LIVE.includes(s.status)) ?? null;
+  const usedTrial = data.subs.length > 0;
+  const returnUrl = `${window.location.origin}/client/plans?checkout=done`;
+  const refresh = () => qc.invalidateQueries({ queryKey: ["my-billing"] });
+
+  async function run<T>(fn: () => Promise<T | { error: string }>, ok: string) {
+    setBusy(true);
+    try {
+      const r = await fn();
+      if (r && typeof r === "object" && "error" in r) throw new Error(r.error);
+      toast.success(ok);
+      setTimeout(refresh, 1500);
+    } catch (e) { toast.error((e as Error).message); } finally { setBusy(false); }
+  }
+
+  if (pay) {
+    return (
+      <AppShell title="Checkout">
+        <PaymentTestModeBanner />
+        <Button variant="ghost" className="mb-3" onClick={() => setPay(null)}>← Back to plans</Button>
+        <EmbeddedPay key={pay.key} fetchClientSecret={pay.fetch} />
+      </AppShell>
+    );
+  }
+
+  const secret = (r: { clientSecret: string } | { error: string }) => {
+    if ("error" in r) throw new Error(r.error);
+    return r.clientSecret;
+  };
+  const pendingOffers = data.offers.filter((o) => o.status === "pending");
+
+  return (
+    <AppShell title="Your plan">
+      <PaymentTestModeBanner />
+      {sub && (
+        <Section title="Current plan">
+          <div className="rounded-xl border bg-card p-4">
+            <div className="flex items-center gap-2">
+              <div className="text-xl font-bold">{planName(sub.price_id)}</div>
+              {sub.status === "trialing" && <Badge variant="secondary">Free trial</Badge>}
+              {["past_due", "unpaid", "incomplete"].includes(sub.status) && <Badge variant="destructive">Payment failed</Badge>}
+            </div>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {sub.cancel_at
+                ? `Ends ${fmtDate(sub.cancel_at)}. Your last bill only covers the days up to then.`
+                : sub.status === "trialing"
+                  ? `Trial ends ${fmtDate(sub.trial_end)} — your card is charged then.`
+                  : `Renews ${fmtDate(sub.current_period_end)}.`}
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {sub.cancel_at ? (
+                <Button disabled={busy} onClick={() => run(() => keep({ data: { environment: getStripeEnvironment() } }), "Your plan will continue")}>Keep my plan</Button>
+              ) : (
+                <Button variant="outline" disabled={busy}
+                  onClick={() => {
+                    const msg = sub.status === "trialing"
+                      ? "Cancel your trial? You won't be charged."
+                      : "Cancel with 30 days' notice? You'll be billed only for the days until then.";
+                    if (confirm(msg)) run(() => cancel({ data: { environment: getStripeEnvironment() } }), "Cancellation scheduled");
+                  }}>Cancel plan</Button>
+              )}
+              <Button variant="ghost" disabled={busy}
+                onClick={async () => {
+                  const r = await portal({ data: { environment: getStripeEnvironment(), returnUrl: window.location.href } });
+                  if ("error" in r) return void toast.error(r.error);
+                  window.open(r.url, "_blank");
+                }}>Update card & receipts</Button>
+            </div>
+          </div>
+        </Section>
+      )}
+
+      {pendingOffers.length > 0 && (
+        <Section title="In-person session offers">
+          <div className="space-y-2">
+            {pendingOffers.map((o) => (
+              <div key={o.id} className="flex items-center gap-3 rounded-xl border bg-card p-4">
+                <div className="flex-1">
+                  <div className="font-semibold">{o.sessions} in-person session{o.sessions > 1 ? "s" : ""}</div>
+                  <div className="text-sm text-muted-foreground">${(o.amount_cents / 100).toFixed(2)}{o.note ? ` · ${o.note}` : ""}</div>
+                </div>
+                <Button onClick={() => setPay({ key: o.id, fetch: async () => secret(await payOffer({ data: { requestId: o.id, returnUrl, environment: getStripeEnvironment() } })) })}>Pay</Button>
+              </div>
+            ))}
+          </div>
+        </Section>
+      )}
+
+      <Section title={sub ? "Switch plan" : "Choose a plan"}>
+        {!sub && !usedTrial && <p className="mb-3 text-sm text-muted-foreground">Start with a {TRIAL_DAYS}-day free trial. Your card is saved now and charged monthly after the trial unless you cancel. In-person sessions start once you're paying.</p>}
+        <div className="space-y-3">
+          {PLANS.map((p) => {
+            const current = sub?.price_id === p.priceId;
+            return (
+              <div key={p.priceId} className="rounded-xl border bg-card p-4">
+                <div className="flex items-baseline justify-between">
+                  <div className="text-xl font-bold">{p.name}</div>
+                  <div className="text-xl font-bold text-primary">${p.price}<span className="text-sm text-muted-foreground">/mo</span></div>
+                </div>
+                <p className="mt-1 text-sm text-muted-foreground">{p.blurb}</p>
+                <div className="mt-3">
+                  {current ? <Badge>Your plan</Badge> : sub ? (
+                    <Button variant="outline" disabled={busy}
+                      onClick={() => { if (confirm(`Switch to ${p.name}? The new price starts at your next renewal.`)) run(() => change({ data: { priceId: p.priceId, environment: getStripeEnvironment() } }), "Plan switched"); }}>
+                      Switch to this plan
+                    </Button>
+                  ) : (
+                    <Button onClick={() => setPay({ key: p.priceId, fetch: async () => secret(await startPlan({ data: { priceId: p.priceId, returnUrl, environment: getStripeEnvironment() } })) })}>
+                      {usedTrial ? "Subscribe" : `Start ${TRIAL_DAYS}-day free trial`}
+                    </Button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </Section>
+      {data.offers.some((o) => o.status === "paid") && (
+        <Section title="Paid sessions">
+          <ul className="divide-y rounded-xl border bg-card text-sm">
+            {data.offers.filter((o) => o.status === "paid").map((o) => (
+              <li key={o.id} className="p-3">{o.sessions} session{o.sessions > 1 ? "s" : ""} · ${(o.amount_cents / 100).toFixed(2)} · paid {fmtDate(o.paid_at)}</li>
+            ))}
+          </ul>
+        </Section>
+      )}
+      {!sub && data.subs.length === 0 && pendingOffers.length === 0 && <Empty>Paying is optional — pick a plan whenever you're ready.</Empty>}
+    </AppShell>
+  );
+}

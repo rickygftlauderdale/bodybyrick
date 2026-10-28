@@ -1,10 +1,11 @@
 # Roadmap
 
 - [x] Enable built-in test payments
-- [ ] Add card-upfront 14-day online trial and checkout (Stripe enabled)
-- [ ] Add offers: workouts $100/month, workouts + nutrition $200/month, in-person $150/session, all-inclusive $600/month
-- [ ] Apply next-renewal plan changes and cancellation exactly 30 days after notice with proportional final billing
-- [ ] Billing audit: map gaps, ask Ricardo, fix, give test-card steps
+- [x] Card-upfront 14-day trial + plan checkout (Plan tab)
+- [x] Offers created: $100 / $200 / $600 monthly, $150 standard session
+- [x] Plan switch at next renewal; cancel 30 days after notice, prorated
+- [x] Billing audit + fixes + test-card steps
+- [x] Coach-set custom session bundle offers, paid in app
 
 - [x] Shareable sign-up link coach can text to clients (join page + share dialog)
 - [x] Publish with Lovable URL slug "bodybyrick" -> https://bodybyrick.lovable.app

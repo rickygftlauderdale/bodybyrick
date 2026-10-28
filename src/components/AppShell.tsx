@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { Bell, Dumbbell, Home, LayoutList, LogOut, History, Salad } from "lucide-react";
+import { Bell, CreditCard, Dumbbell, Home, LayoutList, LogOut, History, Salad } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/lib/me";
 import { cn } from "@/lib/utils";
@@ -54,6 +54,7 @@ export function AppShell({ title, back, children }: { title: string; back?: Reac
           { to: "/client", label: "Today", icon: Dumbbell },
           { to: "/client/history", label: "History", icon: History },
           { to: "/client/checkins", label: "Check-in", icon: Salad },
+          { to: "/client/plans", label: "Plan", icon: CreditCard },
         ];
 
   return (
