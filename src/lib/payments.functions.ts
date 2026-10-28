@@ -15,18 +15,18 @@ function safeReturnUrl(url: string) {
 
 async function resolveOrCreateCustomer(
   stripe: ReturnType<typeof createStripeClient>,
-  options: { email?: string; userId?: string },
+  options: { email?: string | undefined; userId?: string | undefined },
 ): Promise<string> {
   if (options.userId && !/^[a-zA-Z0-9_-]+$/.test(options.userId)) throw new Error("Invalid userId");
   if (options.userId) {
     const found = await stripe.customers.search({ query: `metadata['userId']:'${options.userId}'`, limit: 1 });
-    if (found.data.length) return found.data[0].id;
+    if (found.data.length) return found.data[0]!.id;
   }
   if (options.email) {
     const existing = await stripe.customers.list({ email: options.email, limit: 1 });
     if (existing.data.length) {
-      const customer = existing.data[0];
-      if (options.userId && customer.metadata?.userId !== options.userId) {
+      const customer = existing.data[0]!;
+      if (options.userId && customer.metadata?.["userId"] !== options.userId) {
         await stripe.customers.update(customer.id, { metadata: { ...customer.metadata, userId: options.userId } });
       }
       return customer.id;
@@ -69,7 +69,7 @@ export const createPlanCheckout = createServerFn({ method: "POST" })
       if (!prices.data.length) return { error: "Plan price not found" };
       const customer = await resolveOrCreateCustomer(stripe, { email: user?.email ?? undefined, userId });
       const session = await stripe.checkout.sessions.create({
-        line_items: [{ price: prices.data[0].id, quantity: 1 }],
+        line_items: [{ price: prices.data[0]!.id, quantity: 1 }],
         mode: "subscription",
         ui_mode: "embedded_page",
         return_url: data.returnUrl,
@@ -106,7 +106,7 @@ export const createSessionOfferCheckout = createServerFn({ method: "POST" })
       const stripe = createStripeClient(data.environment);
       const prices = await stripe.prices.list({ lookup_keys: ["in_person_single"] });
       if (!prices.data.length) return { error: "Session product not found" };
-      const p = prices.data[0].product;
+      const p = prices.data[0]!.product;
       const productId = typeof p === "string" ? p : p.id;
       const customer = await resolveOrCreateCustomer(stripe, { email: user?.email ?? undefined, userId });
       const label = `${req.sessions} in-person session${req.sessions > 1 ? "s" : ""}`;
@@ -181,7 +181,7 @@ export const changePlan = createServerFn({ method: "POST" })
       if (!prices.data.length) return { error: "Plan price not found" };
       const current = await stripe.subscriptions.retrieve(sub.stripe_subscription_id);
       await stripe.subscriptions.update(sub.stripe_subscription_id, {
-        items: [{ id: current.items.data[0].id, price: prices.data[0].id }],
+        items: [{ id: current.items.data[0]!.id, price: prices.data[0]!.id }],
         proration_behavior: "none",
       });
       return { ok: true };

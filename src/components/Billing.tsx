@@ -31,7 +31,7 @@ export function EmbeddedPay({ fetchClientSecret }: { fetchClientSecret: () => Pr
 }
 
 export function PaymentTestModeBanner() {
-  const token = import.meta.env.VITE_PAYMENTS_CLIENT_TOKEN as string | undefined;
+  const token = import.meta.env["VITE_PAYMENTS_CLIENT_TOKEN"] as string | undefined;
   if (token?.startsWith("pk_live_")) return null;
   if (!token?.startsWith("pk_test_")) {
     return (
