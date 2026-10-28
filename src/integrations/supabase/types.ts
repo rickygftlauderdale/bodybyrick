@@ -171,6 +171,45 @@ export type Database = {
         }
         Relationships: []
       }
+      payment_requests: {
+        Row: {
+          amount_cents: number
+          client_id: string
+          coach_id: string
+          created_at: string
+          environment: string | null
+          id: string
+          note: string
+          paid_at: string | null
+          sessions: number
+          status: string
+        }
+        Insert: {
+          amount_cents: number
+          client_id: string
+          coach_id?: string
+          created_at?: string
+          environment?: string | null
+          id?: string
+          note?: string
+          paid_at?: string | null
+          sessions?: number
+          status?: string
+        }
+        Update: {
+          amount_cents?: number
+          client_id?: string
+          coach_id?: string
+          created_at?: string
+          environment?: string | null
+          id?: string
+          note?: string
+          paid_at?: string | null
+          sessions?: number
+          status?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
@@ -232,6 +271,60 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      subscriptions: {
+        Row: {
+          cancel_at: string | null
+          cancel_at_period_end: boolean
+          created_at: string
+          current_period_end: string | null
+          current_period_start: string | null
+          environment: string
+          id: string
+          price_id: string
+          product_id: string
+          status: string
+          stripe_customer_id: string
+          stripe_subscription_id: string
+          trial_end: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          cancel_at?: string | null
+          cancel_at_period_end?: boolean
+          created_at?: string
+          current_period_end?: string | null
+          current_period_start?: string | null
+          environment?: string
+          id?: string
+          price_id: string
+          product_id: string
+          status?: string
+          stripe_customer_id: string
+          stripe_subscription_id: string
+          trial_end?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          cancel_at?: string | null
+          cancel_at_period_end?: boolean
+          created_at?: string
+          current_period_end?: string | null
+          current_period_start?: string | null
+          environment?: string
+          id?: string
+          price_id?: string
+          product_id?: string
+          status?: string
+          stripe_customer_id?: string
+          stripe_subscription_id?: string
+          trial_end?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       template_exercises: {
         Row: {
