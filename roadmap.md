@@ -5,6 +5,7 @@
 - [ ] Add offers: workouts $100/month, workouts + nutrition $200/month, in-person $150/session, all-inclusive $600/month
 - [ ] Apply next-renewal plan changes and cancellation exactly 30 days after notice with proportional final billing
 - [ ] Billing audit: map gaps, ask Ricardo, fix, give test-card steps
+- [ ] Coach-set custom price for in-person session bundles (client pays in app)
 
 - [x] Shareable sign-up link coach can text to clients (join page + share dialog)
 - [x] Publish with Lovable URL slug "bodybyrick" -> https://bodybyrick.lovable.app
