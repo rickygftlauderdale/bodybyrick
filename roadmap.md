@@ -1,7 +1,7 @@
 # Roadmap
 
 - [x] Enable built-in test payments
-- [ ] Add card-upfront 14-day online trial and checkout (blocked on verifying payment support for in-person services)
+- [ ] Add card-upfront 14-day online trial and checkout (blocked on user disconnecting Paddle and confirming built-in Stripe switch)
 - [ ] Add offers: workouts $100/month, workouts + nutrition $200/month, in-person $150/session, all-inclusive $600/month
 - [ ] Apply next-renewal plan changes and cancellation exactly 30 days after notice with proportional final billing
 
