@@ -39,6 +39,16 @@ async function resolveOrCreateCustomer(
   return created.id;
 }
 
+/** Collect sales tax when the account has tax set up; until then (e.g. unclaimed test account) charge without it. */
+async function createWithTax(stripe: ReturnType<typeof createStripeClient>, params: any) {
+  try {
+    return await stripe.checkout.sessions.create({ ...params, customer_update: { address: "auto" }, automatic_tax: { enabled: true } });
+  } catch (e) {
+    if (!/head office address|automatic tax|tax settings/i.test(getStripeErrorMessage(e))) throw e;
+    return await stripe.checkout.sessions.create(params);
+  }
+}
+
 async function latestSub(supabase: any, userId: string, environment: StripeEnv) {
   const { data } = await supabase
     .from("subscriptions").select("*")
@@ -68,14 +78,12 @@ export const createPlanCheckout = createServerFn({ method: "POST" })
       const prices = await stripe.prices.list({ lookup_keys: [data.priceId] });
       if (!prices.data.length) return { error: "Plan price not found" };
       const customer = await resolveOrCreateCustomer(stripe, { email: user?.email ?? undefined, userId });
-      const session = await stripe.checkout.sessions.create({
+      const session = await createWithTax(stripe, {
         line_items: [{ price: prices.data[0]!.id, quantity: 1 }],
         mode: "subscription",
         ui_mode: "embedded_page",
         return_url: data.returnUrl,
         customer,
-        customer_update: { address: "auto" },
-        automatic_tax: { enabled: true },
         metadata: { userId, managed_payments: "false" },
         subscription_data: {
           metadata: { userId },
@@ -110,14 +118,12 @@ export const createSessionOfferCheckout = createServerFn({ method: "POST" })
       const productId = typeof p === "string" ? p : p.id;
       const customer = await resolveOrCreateCustomer(stripe, { email: user?.email ?? undefined, userId });
       const label = `${req.sessions} in-person session${req.sessions > 1 ? "s" : ""}`;
-      const session = await stripe.checkout.sessions.create({
+      const session = await createWithTax(stripe, {
         line_items: [{ price_data: { currency: "usd", product: productId, unit_amount: req.amount_cents }, quantity: 1 }],
         mode: "payment",
         ui_mode: "embedded_page",
         return_url: data.returnUrl,
         customer,
-        customer_update: { address: "auto" },
-        automatic_tax: { enabled: true },
         payment_intent_data: { description: label, metadata: { userId, requestId: req.id } },
         metadata: { userId, requestId: req.id, managed_payments: "false" },
       });
