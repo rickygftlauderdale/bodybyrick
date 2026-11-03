@@ -149,7 +149,7 @@ function LogWorkout() {
                 <h2 className="text-2xl font-extrabold">{e.name}</h2>
                 <span className="shrink-0 font-display text-lg font-bold text-muted-foreground">{e.target_sets} × {e.target_reps}</span>
               </div>
-              {e.notes && <p className="mt-1 text-sm text-primary">{e.notes}</p>}
+              {e.notes && <p className="mt-1 whitespace-pre-line text-sm text-primary">{e.notes}</p>}
               {e.instructions && <p className="mt-1 text-sm text-muted-foreground">{e.instructions}</p>}
               <div className="mt-3 grid grid-cols-[2rem_1fr_1fr_2.5rem] items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                 <span>Set</span><span>{unit}</span><span>Reps</span><span />
