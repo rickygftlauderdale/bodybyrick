@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Rosa status update: live Stripe has no charges or subscriptions; approved link remains active, no billing exception; no publication requested.
+
 - [x] Require completed paid/card-backed trial checkout for client coaching access, with coach-controlled exceptions; 58 targeted tests passed, signed-in Rosa blocked with plans reachable, coach exception switch visible; accounts and history preserved. Not published.
 - [ ] Verify hosted live checkout unlock after publication (blocked: new verified-checkout webhook is not yet published; no real client charged during testing).
 
