@@ -50,6 +50,13 @@
       "when": 1793674969105,
       "tag": "0006_p1_exercise_library_units",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1793675205792,
+      "tag": "0007_p1_video_upload_preflight",
+      "breakpoints": true
     }
   ]
 }
