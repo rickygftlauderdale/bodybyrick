@@ -1035,6 +1035,11 @@ export type Database = {
         Args: { _client: string; _program: string; _start_date: string }
         Returns: string[]
       }
+      bbr_normalize_program_sets: {
+        Args: { p_program: string }
+        Returns: number
+      }
+      bbr_parse_set_note: { Args: { p_note: string }; Returns: Json }
       can_read_client_workout: { Args: { _workout: string }; Returns: boolean }
       can_read_exercise_owner: { Args: { _owner: string }; Returns: boolean }
       can_view_template: { Args: { _template: string }; Returns: boolean }
