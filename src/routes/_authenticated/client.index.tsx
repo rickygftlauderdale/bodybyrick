@@ -38,7 +38,13 @@ function ClientHome() {
       .insert({ client_workout_id: a.id, name: a.title || `Week ${a.week} Day ${a.day}`, session_date: todayISO() })
       .select("id")
       .single();
-    if (error) return void toast.error(error.message);
+    if (error) {
+      if(error.code==="23505"){
+        const existing=await supabase.from("workout_sessions").select("id").eq("client_workout_id",a.id).maybeSingle();
+        if(existing.data){navigate({to:"/client/workout/$sessionId",params:{sessionId:existing.data.id}});return;}
+      }
+      toast.error(error.message);return;
+    }
     navigate({ to: "/client/workout/$sessionId", params: { sessionId: s.id } });
   }
 
