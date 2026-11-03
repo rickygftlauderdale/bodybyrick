@@ -15,7 +15,7 @@ import { cancelPlan, changePlan, createPlanCheckout, createSessionOfferCheckout,
 
 export const Route = createFileRoute("/_authenticated/client/plans")({
   head: () => pageHead("Your plan"),
-  validateSearch: (s: Record<string, unknown>) => ({ checkout: typeof s["checkout"] === "string" ? s["checkout"] : undefined, mode: checkoutMode(s["mode"]) }),
+  validateSearch: (s: Record<string, unknown>): { checkout?: string; mode?: CheckoutMode } => ({ checkout: typeof s["checkout"] === "string" ? s["checkout"] : undefined, mode: checkoutMode(s["mode"]) }),
   component: PlansPage,
 });
 
@@ -24,8 +24,8 @@ const LIVE = ["active", "trialing", "past_due", "unpaid", "incomplete", "paused"
 function PlansPage() {
   const { data: me } = useMe();
   const { checkout, mode } = Route.useSearch();
-  const [selectedMode, setSelectedMode] = useState<CheckoutMode>(mode);
-  useEffect(() => { setSelectedMode(mode); }, [mode]);
+  const [selectedMode, setSelectedMode] = useState<CheckoutMode>(checkoutMode(mode));
+  useEffect(() => { setSelectedMode(checkoutMode(mode)); }, [mode]);
   const qc = useQueryClient();
   const [pay, setPay] = useState<null | { key: string; fetch: () => Promise<string> }>(null);
   const [busy, setBusy] = useState(false);
