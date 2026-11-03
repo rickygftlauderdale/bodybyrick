@@ -16,8 +16,6 @@
 - [x] Invited clients no longer get the coach permission by mistake (invite metadata flag + Catharina's stray coach role removed)
 - [x] Sign-in page: demo buttons removed (accounts deleted), banned message reads "This account is no longer active. Ask your coach."
 - [x] Republish so https://bodybyrick.lovable.app carries the Remove button and the sign-in page tidy-up (verified on the live site)
-- [ ] Rebrand "Liftbook" -> "Body By Rick" everywhere (titles, copy, join page, sign-in)
-- [ ] New visual look: colors + graphics (Ricardo to pick a palette)
 - [x] Rebrand "Liftbook" -> "Body By Rick" everywhere (titles, copy, join page, sign-in)
 - [x] New visual look: dark Lakers purple + championship gold, gold dumbbell logo + app icon
 - [x] Republish so the live site carries the new look
@@ -27,7 +25,9 @@
 - [x] P0 loose ends: deferred removal + undo + expiry safety net; server payment link guards; all subscription removal statuses; regression tests
 - [ ] P0 signed-in removal/undo end-to-end preview check (blocked: coach test session could not be authorized; existing clients were not modified)
 - [x] P0 Access fixes: coach lock, pending approval for link sign-ups, remove = plan ends at month end + offers withdrawn
-- [ ] P1 Exercise library (links + private uploads), access policies, lb/kg preference and conversion tests; verify without touching existing clients
+- [x] P1 Exercise library: coach Create/Edit, search/Recent/All/My, videos/cues/alternates/tracking; client read-only policies; private 50 MB videos; lb default/kg preference across logger/history/review/AI; 56 tests passing; three active links unchanged
+- [ ] P1 signed-in end-to-end and mobile checks: create/edit/alternates, video upload/replace/delete/playback, client access matrix, persisted unit toggle and AI draft (blocked: coach browser session authorization unavailable)
+- [ ] P1 confirm bucket-level video MIME settings after first authorized upload preparation (blocked: signed-in coach session unavailable; private bucket and 50 MB cap confirmed, video MIME RLS installed)
 - [ ] P2 Programs → weeks → days, blocks, copy-on-assign
 - [ ] P3 Training tab (week strip, move session)
 - [ ] P4 One-exercise-per-screen logger, timers, PRs
