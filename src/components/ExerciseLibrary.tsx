@@ -16,6 +16,8 @@ import { useMe } from "@/lib/me";
 import { libraryQuery, type Exercise } from "@/lib/library";
 import { validateVideo, videoLink } from "@/lib/exercise-media";
 import { supabase } from "@/integrations/supabase/client";
+import { useServerFn } from "@tanstack/react-start";
+import { prepareExerciseVideoUpload } from "@/lib/exercise-videos.functions";
 
 const trackingLabels: Record<string, string> = { reps_weight: "Reps + weight", time: "Time", reps: "Reps only" };
 export function ExerciseLibrary() {
@@ -75,6 +77,7 @@ export function ExerciseLibrary() {
 }
 
 function ExerciseEditor({ exercise, owner, exercises, alternates, close }: { exercise: Exercise | null; owner: string; exercises: Exercise[]; alternates: string[]; close: () => void }) {
+  const prepareUpload = useServerFn(prepareExerciseVideoUpload);
   const qc = useQueryClient();
   const [name, setName] = useState(exercise?.name ?? "");
   const [cues, setCues] = useState(exercise?.cues ?? "");
@@ -106,6 +109,7 @@ function ExerciseEditor({ exercise, owner, exercises, alternates, close }: { exe
       let path = mode === "upload" && !removeVideo ? exercise?.video_path ?? null : null;
       if (mode === "upload" && file && !removeVideo) {
         validateVideo(file);
+        await prepareUpload();
         path = `${owner}/${id}/${crypto.randomUUID()}.${file.name.split(".").pop()?.replace(/[^a-z0-9]/gi, "") || "mp4"}`;
         const { error } = await supabase.storage.from("exercise-videos").upload(path, file, { contentType: file.type, upsert: false });
         if (error) throw new Error("Couldn't upload your video. Check the file and try again.");
