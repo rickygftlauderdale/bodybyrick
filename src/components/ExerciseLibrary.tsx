@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Search, Play, Dumbbell, Pencil, Trash2, Upload, X } from "lucide-react";
 import { toast } from "sonner";
@@ -65,7 +65,7 @@ export function ExerciseLibrary() {
         try {
           const { error } = await supabase.from("exercises").delete().eq("id", selected.id);
           if (error) throw error;
-          if (selected.video_path) { const result = await supabase.storage.from("exercise-videos").remove([selected.video_path]); if (result.error) toast.error("Exercise deleted, but video cleanup failed. Try again from your saved video files."); }
+          if (selected.video_path) { const path = selected.video_path; const result = await supabase.storage.from("exercise-videos").remove([path]); if (result.error) toast.error("Exercise deleted, but video cleanup failed.", { action: { label: "Retry", onClick: async () => { const retry = await supabase.storage.from("exercise-videos").remove([path]); if (retry.error) toast.error("Couldn't delete the video. Please try again."); else toast.success("Video deleted"); } } }); }
           setSelected(null); await qc.invalidateQueries({ queryKey: libraryQuery.queryKey });
         } catch { toast.error("Couldn't delete the exercise."); } finally { setBusy(false); }
       }}><Trash2 />Delete</Button></div>}
@@ -83,10 +83,17 @@ function ExerciseEditor({ exercise, owner, exercises, alternates, close }: { exe
   const [mode, setMode] = useState(exercise?.video_path ? "upload" : "link");
   const [link, setLink] = useState(exercise?.video_url ?? "");
   const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
   const [removeVideo, setRemoveVideo] = useState(false);
   const [alternateIds, setAlternateIds] = useState(alternates);
   const [alternateSearch, setAlternateSearch] = useState("");
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!file) { setPreview(null); return; }
+    const url = URL.createObjectURL(file);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
   async function save(event: React.FormEvent) {
     event.preventDefault();
     setBusy(true);
@@ -107,17 +114,17 @@ function ExerciseEditor({ exercise, owner, exercises, alternates, close }: { exe
       const { error } = await supabase.from("exercises").upsert({ id, created_by: owner, name: name.trim(), cues, instructions, tracking_type: tracking, video_url: parsed?.url ?? null, video_path: path, updated_at: new Date().toISOString() });
       if (error) throw error;
       persisted = true;
-      const result = await supabase.rpc("save_exercise_alternates", { _exercise: id, _alternates: alternateIds });
-      if (result.error) throw new Error("Exercise saved, but alternates couldn't be saved. Reopen Edit to try again.");
       if (exercise?.video_path && exercise.video_path !== path) {
         const cleanup = await supabase.storage.from("exercise-videos").remove([exercise.video_path]);
-        if (cleanup.error) toast.error("Saved, but the previous video couldn't be deleted.");
+        if (cleanup.error) { const oldPath = exercise.video_path; toast.error("Saved, but the previous video couldn't be deleted.", { action: { label: "Retry", onClick: async () => { const retry = await supabase.storage.from("exercise-videos").remove([oldPath]); if (retry.error) toast.error("Couldn't delete the previous video."); else toast.success("Previous video deleted"); } } }); }
       }
+      const result = await supabase.rpc("save_exercise_alternates", { _exercise: id, _alternates: alternateIds });
+      if (result.error) throw new Error("Exercise saved, but alternates couldn't be saved. Reopen Edit to try again.");
       toast.success("Exercise saved");
       await qc.invalidateQueries({ queryKey: libraryQuery.queryKey }); close();
     } catch (error) {
       if (uploaded && !persisted) await supabase.storage.from("exercise-videos").remove([uploaded]);
-      if (persisted) await qc.invalidateQueries({ queryKey: libraryQuery.queryKey });
+      if (persisted) { await qc.invalidateQueries({ queryKey: libraryQuery.queryKey }); close(); }
       toast.error(error instanceof Error ? error.message : "Couldn't save exercise.");
     } finally { setBusy(false); }
   }
@@ -128,6 +135,8 @@ function ExerciseEditor({ exercise, owner, exercises, alternates, close }: { exe
       {mode === "link" ? <Input aria-label="Video link" placeholder="https://www.youtube.com/watch?v=…" value={removeVideo ? "" : link} onChange={e => { setLink(e.target.value); setRemoveVideo(false); }} /> : <div className="space-y-2"><Input aria-label="Upload demo video" type="file" accept="video/mp4,video/webm,video/quicktime,video/ogg,video/x-m4v" onChange={e => { const selected = e.target.files?.[0]; if (!selected) return; try { validateVideo(selected); setFile(selected); setRemoveVideo(false); } catch (error) { toast.error((error as Error).message); e.target.value = ""; } }} /><p className="text-xs text-muted-foreground">MP4, WebM, MOV, Ogg or M4V · up to 50 MB</p>{exercise?.video_path && !removeVideo && !file && <p className="text-sm text-muted-foreground">Current uploaded video</p>}</div>}
       {(link || file || exercise?.video_path) && !removeVideo && <Button variant="ghost" size="sm" type="button" onClick={() => { setRemoveVideo(true); setFile(null); setLink(""); }}><X />Remove video</Button>}
       {mode === "link" && !removeVideo && videoLink(link)?.thumbnail && <img className="mt-2 aspect-video w-full rounded-md object-cover" src={videoLink(link)?.thumbnail} alt="Video preview" />}
+      {mode === "upload" && !removeVideo && preview && <video className="mt-2 aspect-video w-full rounded-md bg-secondary" src={preview} controls playsInline preload="metadata" />}
+      {mode === "upload" && !removeVideo && !file && exercise?.video_path && <ExerciseVideo exercise={exercise} />}
     </div>
     <div className="space-y-1.5"><Label htmlFor="exercise-cues">Coach cues</Label><Textarea id="exercise-cues" rows={2} value={cues} onChange={e => setCues(e.target.value)} /></div>
     <div className="space-y-1.5"><Label htmlFor="exercise-instructions">Instructions</Label><Textarea id="exercise-instructions" rows={3} value={instructions} onChange={e => setInstructions(e.target.value)} /></div>

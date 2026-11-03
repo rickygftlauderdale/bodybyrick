@@ -21,7 +21,7 @@ export const Route = createFileRoute("/_authenticated/client/workout/$sessionId"
   component: LogWorkout,
 });
 
-type Cell = { weight: string; reps: string; comment: string; saved?: boolean; canonicalWeight?: number | null };
+type Cell = { weight: string; reps: string; comment: string; saved?: boolean; canonicalWeight?: number | null | undefined };
 const key = (p: number, s: number) => `${p}-${s}`;
 
 function LogWorkout() {
