@@ -118,7 +118,6 @@ function AuthPage() {
           ) : (
             <>
               <button className="underline" onClick={() => setMode("forgot")}>Forgot password?</button>
-              <button className="underline" onClick={() => setMode("signup")}>I'm a coach — sign up</button>
             </>
           )}
         </div>
