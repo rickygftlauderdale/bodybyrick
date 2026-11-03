@@ -1,4 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { ChevronRight, CreditCard, LogOut, Salad } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -14,6 +16,8 @@ function Profile() {
   const { data: me } = useMe();
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
+  const navigate = useNavigate();
+  async function signOut() { await qc.cancelQueries(); qc.clear(); await supabase.auth.signOut(); navigate({ to: "/auth", replace: true }); }
   return <AppShell title="Me">{!me ? <Loading /> : <>
     <h2 className="break-words text-3xl font-bold">{me.name}</h2><p className="mt-1 break-words text-sm text-muted-foreground">{me.email}</p>
     <section className="mt-8 border-y py-5"><h3 className="mb-3 text-xl font-bold">Weight units</h3><ToggleGroup type="single" value={me.unit} disabled={busy} variant="outline" className="justify-start" onValueChange={async unit => {
@@ -22,5 +26,10 @@ function Profile() {
       try { const { error } = await supabase.from("profiles").update({ unit }).eq("id", me.id); if (error) throw error; await qc.invalidateQueries({ queryKey: ["me"] }); toast.success("Weight units updated"); }
       catch { toast.error("Couldn't update your weight units."); } finally { setBusy(false); }
     }}><ToggleGroupItem value="lb" aria-label="Pounds">lb · Pounds</ToggleGroupItem><ToggleGroupItem value="kg" aria-label="Kilograms">kg · Kilograms</ToggleGroupItem></ToggleGroup></section>
+    {me.role === "client" && <nav className="divide-y border-b">
+      <Link to="/client/plans" className="flex items-center gap-3 py-4 font-semibold"><CreditCard className="h-5 w-5 text-primary" /> Plan & billing<ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" /></Link>
+      <Link to="/client/checkins" className="flex items-center gap-3 py-4 font-semibold"><Salad className="h-5 w-5 text-primary" /> Nutrition check-ins<ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" /></Link>
+    </nav>}
+    <Button variant="outline" className="mt-6 w-full" onClick={signOut}><LogOut /> Sign out</Button>
   </>}</AppShell>;
 }
