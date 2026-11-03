@@ -10,7 +10,7 @@ const as = (uid: string) => db.exec(`SET test.uid='${uid}'`);
 const one = async <T,>(sql: string, p: unknown[] = []) => (await db.query<T>(sql, p)).rows[0];
 
 beforeAll(async () => {
-  await db.exec(`CREATE ROLE authenticated; CREATE ROLE service_role; CREATE SCHEMA auth;
+  await db.exec(`CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role; CREATE SCHEMA auth;
     CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$ SELECT nullif(current_setting('test.uid',true),'')::uuid $$;
     CREATE FUNCTION public.has_role(uuid,text) RETURNS boolean LANGUAGE sql AS $$ SELECT $1='${coach}'::uuid AND $2='coach' $$;
     CREATE TABLE exercises(id uuid PRIMARY KEY); CREATE TABLE coach_clients(coach_id uuid,client_id uuid,status text,ends_at timestamptz);
