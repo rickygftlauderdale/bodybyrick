@@ -68,7 +68,7 @@ describe.sequential("starter template seed", () => {
        JOIN programs p ON p.id = w.program_id
        JOIN exercises x ON x.id = e.exercise_id
        WHERE right(trim(p.name), 8) = 'Beginner' AND e.name <> x.name`);
-    expect(ren.rows[0].n).toBe(144);
-    expect(ren.rows[0].bad).toBe(0);
+    expect(ren.rows[0]?.n).toBe(144);
+    expect(ren.rows[0]?.bad).toBe(0);
   });
 });
