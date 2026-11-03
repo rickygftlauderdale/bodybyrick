@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { Bell, Dumbbell, Home, LayoutList, LogOut, History, BookOpen, User, MessageCircle } from "lucide-react";
@@ -25,6 +25,9 @@ export function AppShell({ title, back, children }: { title: string; back?: Reac
   const { data: me } = useMe();
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const path = useRouterState({ select: s => s.location.pathname });
+  const billingLocked = me?.role === "client" && !me.coachingAccess;
+  const billingAllowed = ["/client/plans", "/me", "/notifications"].includes(path);
   const { data: unread = 0 } = useQuery({
     queryKey: ["unread", me?.id],
     enabled: !!me,
@@ -54,7 +57,10 @@ export function AppShell({ title, back, children }: { title: string; back?: Reac
           { to: "/coach/templates", label: "Programs", icon: LayoutList },
           { to: "/library", label: "Library", icon: BookOpen },
         ]
-      : [
+      : billingLocked ? [
+          { to: "/client/plans", label: "Plan", icon: LayoutList },
+          { to: "/me", label: "Me", icon: User },
+        ] : [
           { to: "/client", label: "Training", icon: Dumbbell },
           { to: "/client/history", label: "History", icon: History },
           { to: "/client/chat", label: "Chat", icon: MessageCircle },
@@ -84,7 +90,7 @@ export function AppShell({ title, back, children }: { title: string; back?: Reac
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-3xl px-4 py-5">{pending ? me?.linkStatus === "pending" ? <PendingNotice /> : <Empty>This account is no longer active. Please contact Coach Rick.</Empty> : children}</main>
+      <main className="mx-auto max-w-3xl px-4 py-5">{!me ? <Loading /> : pending ? me.linkStatus === "pending" ? <PendingNotice /> : <Empty>This account is no longer active. Please contact Coach Rick.</Empty> : billingLocked && !billingAllowed ? <section className="py-8 text-center"><h2 className="text-3xl font-bold">Choose your plan</h2><p className="my-4 text-muted-foreground">Complete payment or start your 14-day trial with a card to unlock your workouts. Already paid Rick directly? Ask him to enable your access.</p><Button asChild><Link to="/client/plans">Plan & billing</Link></Button></section> : children}</main>
       <nav className="fixed inset-x-0 bottom-0 z-20 border-t bg-ink pb-[env(safe-area-inset-bottom)] text-ink-foreground">
         <div className="mx-auto flex max-w-3xl">
           {nav.map((n) => (

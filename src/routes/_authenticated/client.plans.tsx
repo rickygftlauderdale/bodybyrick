@@ -50,7 +50,8 @@ function PlansPage() {
       return { subs: s.data ?? [], offers: r.data ?? [] };
     },
   });
-  useEffect(() => { if (checkout) toast.success("Payment received — thanks!"); }, [checkout]);
+  useEffect(() => { if (checkout) { toast.info("Checking your payment or trial confirmation…"); qc.invalidateQueries({ queryKey: ["me"] }); } }, [checkout, qc]);
+  useEffect(() => { if (data?.subs.some(s => s.checkout_verified)) qc.invalidateQueries({ queryKey: ["me"] }); }, [data, qc]);
 
   if (isLoading || !data) return <AppShell title="Your plan"><Loading /></AppShell>;
   const sub = data.subs.find((s) => LIVE.includes(s.status)) ?? null;
@@ -87,6 +88,8 @@ function PlansPage() {
   return (
     <AppShell title="Your plan">
       <PaymentTestModeBanner />
+      {me?.coachingAccess && <p className="mb-4 text-sm text-primary">Your coaching access is enabled.</p>}
+      {!me?.coachingAccess && <p className="mb-4 text-sm text-muted-foreground">Complete payment or a card-backed trial checkout to unlock your workouts. Your account and workout history are kept.</p>}
       {sub && (
         <Section title="Current plan">
           <div className="rounded-xl border bg-card p-4">
@@ -185,7 +188,7 @@ function PlansPage() {
           </ul>
         </Section>
       )}
-      {!sub && data.subs.length === 0 && pendingOffers.length === 0 && <Empty>Paying is optional — pick a plan whenever you're ready.</Empty>}
+      {!sub && data.subs.length === 0 && pendingOffers.length === 0 && <Empty>Choose a monthly plan to start coaching. If you paid Rick directly, ask him to enable your access.</Empty>}
     </AppShell>
   );
 }
