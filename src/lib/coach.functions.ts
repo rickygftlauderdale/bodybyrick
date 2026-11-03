@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { removalMode } from "@/lib/client-access";
+import { feedbackSetLine, unitOf } from "@/lib/units";
 
 async function assertCoach(supabase: any, userId: string) {
   const { data } = await supabase.rpc("has_role", { _user_id: userId, _role: "coach" });
@@ -31,13 +32,16 @@ export const draftFeedback = createServerFn({ method: "POST" })
         .maybeSingle();
       if (!s) throw new Error("Session not found.");
       const { data: p } = await supabase.from("profiles").select("full_name").eq("id", s.client_id).maybeSingle();
+      const { data: viewer, error: unitError } = await supabase.from("profiles").select("unit").eq("id", userId).single();
+      if (unitError) throw new Error("Couldn't load your weight preference. Please try again.");
+      const unit = unitOf(viewer?.unit);
       const sets = [...(s.session_sets ?? [])].sort(
         (a, b) => a.exercise_position - b.exercise_position || a.set_number - b.set_number,
       );
       const lines = sets.map(
-        (x) => `${x.exercise_name} set ${x.set_number}: ${x.weight ?? "-"}kg x ${x.reps ?? "-"}${x.comment ? ` (${x.comment})` : ""}`,
+        (x) => feedbackSetLine(x, unit),
       );
-      const prompt = `Client: ${p?.full_name || "client"}\nWorkout: ${s.name} on ${s.session_date}\nClient comment: ${s.client_comment || "(none)"}\nLogged sets:\n${lines.join("\n")}\n\nDraft the coach's feedback.`;
+      const prompt = `Client: ${p?.full_name || "client"}\nWorkout: ${s.name} on ${s.session_date}\nClient comment: ${s.client_comment || "(none)"}\nAll weights below are in the viewing coach's preferred unit: ${unit}. Use ${unit} and label every weight in your reply.\nLogged sets:\n${lines.join("\n")}\n\nDraft the coach's feedback.`;
       return { draft: await generateDraft(SYSTEM, prompt) };
     }
     const { data: c } = await supabase
