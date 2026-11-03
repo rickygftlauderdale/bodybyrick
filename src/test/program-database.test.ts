@@ -12,16 +12,23 @@ beforeAll(async()=>{
   await db.exec(readFileSync("drizzle/migrations/0012_p2_atomic_editor_save.sql","utf8"));
   await db.exec(readFileSync("drizzle/migrations/0013_p2_editor_row_validation.sql","utf8"));
   await db.exec(readFileSync("drizzle/migrations/0014_p2_protect_started_workout_copies.sql","utf8"));
+  await db.exec(readFileSync("drizzle/migrations/0016_set_target_ranges.sql","utf8"));
   await db.exec(`SET test.uid='${coach}'; INSERT INTO coach_clients VALUES('${coach}','${client}','active',null);`);
   program=(await db.query<{id:string}>("INSERT INTO programs(name) VALUES('Physique') RETURNING id")).rows[0]?.id??"";
   workout=(await db.query<{id:string}>("INSERT INTO program_workouts(program_id,week,day,title) VALUES($1,2,3,'Original') RETURNING id",[program])).rows[0]?.id??"";
   const block=(await db.query<{id:string}>("INSERT INTO program_blocks(workout_id) VALUES($1) RETURNING id",[workout])).rows[0]?.id??"";
   const exercise=(await db.query<{id:string}>("INSERT INTO program_exercises(block_id,name) VALUES($1,'Squat snapshot') RETURNING id",[block])).rows[0]?.id??"";
-  set=(await db.query<{id:string}>("INSERT INTO program_sets(exercise_row_id,set_number,reps_min,reps_max) VALUES($1,1,4,7) RETURNING id",[exercise])).rows[0]?.id??"";
+  set=(await db.query<{id:string}>("INSERT INTO program_sets(exercise_row_id,set_number,reps_min,reps_max,rest_sec,rest_max_sec,rir,rir_max,per_side) VALUES($1,1,4,7,60,90,2,3,'leg') RETURNING id",[exercise])).rows[0]?.id??"";
   copy=(await db.query<{id:string}>("SELECT assign_program($1,$2,'2026-11-03') AS id",[program,client])).rows[0]?.id??"";
 },30000);
 afterAll(()=>db.close());
 describe.sequential("P2 real Postgres copy rules",()=>{
+  it("copies rest, range and per-side targets to client copies and rejects backwards ranges",async()=>{
+    const r=(await db.query<{rest:number;rmax:number;rir_max:number;side:string}>("SELECT rest_sec AS rest,rest_max_sec AS rmax,rir_max::int AS rir_max,per_side AS side FROM client_sets WHERE source_set_id=$1",[set])).rows[0];
+    expect(r).toEqual({rest:60,rmax:90,rir_max:3,side:"leg"});
+    await expect(db.query("UPDATE program_sets SET rest_max_sec=30 WHERE id=$1",[set])).rejects.toThrow();
+    await expect(db.query("UPDATE program_sets SET per_side='foot' WHERE id=$1",[set])).rejects.toThrow();
+  });
   it("saves changed ids atomically and rolls back on invalid rows",async()=>{
     const diffs=[{deleted:[],inserted:[],updated:[{id:workout,title:"Temporary"}]},{deleted:[],inserted:[],updated:[]},{deleted:[],inserted:[],updated:[]},{deleted:[],inserted:[],updated:[{id:set,rpe:11}]}];
     await expect(db.query("SELECT save_workout_changes(false,$1::jsonb)",[JSON.stringify(diffs)])).rejects.toThrow();
