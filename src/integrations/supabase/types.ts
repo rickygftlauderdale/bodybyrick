@@ -992,9 +992,27 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      assign_program: {
+        Args: { _client: string; _program: string; _start_date: string }
+        Returns: string[]
+      }
       can_read_exercise_owner: { Args: { _owner: string }; Returns: boolean }
       can_view_template: { Args: { _template: string }; Returns: boolean }
       coach_of: { Args: { _client: string }; Returns: string }
+      copy_program_workout: {
+        Args: { _client: string; _date: string; _source: string }
+        Returns: string
+      }
+      duplicate_program: { Args: { _program: string }; Returns: string }
+      duplicate_program_workout: {
+        Args: {
+          _day: number
+          _program: string
+          _week: number
+          _workout: string
+        }
+        Returns: string
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
