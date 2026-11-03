@@ -18,7 +18,7 @@ beforeAll(async () => {
     CREATE FUNCTION is_coach_of(uuid) RETURNS boolean LANGUAGE sql AS $$ SELECT false $$;
     CREATE TABLE workout_sessions(id uuid PRIMARY KEY DEFAULT gen_random_uuid()); CREATE TABLE session_sets(id uuid PRIMARY KEY DEFAULT gen_random_uuid());`);
   await db.exec(readFileSync("drizzle/migrations/0009_p2_program_structure.sql", "utf8"));
-  await db.exec(readFileSync("drizzle/migrations/0015_seed_program_template_functions.sql", "utf8"));
+  for (const f of ["0015_seed_program_template_functions", "0016_set_target_ranges", "0017_normalize_template_set_targets"]) await db.exec(readFileSync(`drizzle/migrations/${f}.sql`, "utf8"));
 }, 60000);
 afterAll(() => db.close());
 
@@ -38,6 +38,9 @@ describe.sequential("starter template seed", () => {
     expect(await count("exercises")).toBe(76);
     expect(await count("programs")).toBe(21);
     expect(await count("program_workouts")).toBe(336);
+    expect(await count("program_sets")).toBe(7402);
+    expect((await db.query<{ n: number }>("SELECT count(rest_sec)::int AS n FROM program_sets")).rows[0]?.n).toBe(6950);
+    expect((await db.query<{ n: number }>("SELECT count(per_side)::int AS n FROM program_sets")).rows[0]?.n).toBe(496);
     expect({ a: await count("exercise_alternates"), s: await count("program_sets") }).toEqual(before);
   }, 60000);
   it("refuses a non-coach target", async () => {

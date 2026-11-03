@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { useMe } from "@/lib/me";
 import { loadWorkout, loggerExercises, previousExerciseSets } from "@/lib/programs";
 import { formatPrescription, parsePrescription } from "@/lib/program-prescriptions";
+import { formatTarget } from "@/lib/set-targets";
 import { displayWeight, toKg } from "@/lib/units";
 
 export const Route = createFileRoute("/_authenticated/client/workout/$sessionId")({
@@ -184,7 +185,7 @@ function LogWorkout() {
                       </Button>
                     </div>
                     {last && (last.weight != null || last.reps != null) && <p className="ml-10 mt-1 text-xs text-muted-foreground">Last: {last.weight != null ? `${displayWeight(last.weight, unit)} ${unit}` : "–"} × {last.reps ?? "–"}</p>}
-                    {prescription && <p className="ml-10 mt-1 text-xs text-muted-foreground">{[prescription.rpe != null ? `RPE ${prescription.rpe}` : "", prescription.rir != null ? `RIR ${prescription.rir}` : "", prescription.pct_1rm != null ? `${prescription.pct_1rm}% of max` : "", prescription.note].filter(Boolean).join(" · ")}</p>}
+                    {prescription && <p className="ml-10 mt-1 text-xs text-muted-foreground">{[formatTarget(prescription), prescription.note].filter(Boolean).join(" · ")}</p>}
                     {(notes[key(e.position, set)] || c?.comment) && (
                       <Input className="ml-10 mt-1.5 w-[calc(100%-2.5rem)]" disabled={locked} placeholder="Note for this set"
                         value={c?.comment ?? ""} onChange={(ev) => setCell(e.position, set, { comment: ev.target.value })}
