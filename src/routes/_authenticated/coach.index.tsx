@@ -13,7 +13,8 @@ import { Badge } from "@/components/ui/badge";
 import { billingFlag } from "@/lib/billing";
 import { BillingBadge, paymentsEnv } from "@/components/Billing";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { decideClient, getShareLink, inviteClient, updateShareLink } from "@/lib/coach.functions";
+import { decideClient, getShareLink, inviteClient, updateShareLink, undoClientRemoval } from "@/lib/coach.functions";
+import { checkClientRemovals } from "@/lib/client-access.functions";
 import { checkinDue, fmtDate, todayISO, useMe } from "@/lib/me";
 
 export const Route = createFileRoute("/_authenticated/coach/")({
@@ -22,16 +23,20 @@ export const Route = createFileRoute("/_authenticated/coach/")({
 });
 
 function useDashboard(coachId?: string) {
+  const checkRemovals = useServerFn(checkClientRemovals);
   return useQuery({
     queryKey: ["coach-dashboard", coachId],
     enabled: !!coachId,
+    refetchInterval: 30_000,
     queryFn: async () => {
+      if (!coachId) throw new Error("Sign in to view clients.");
+      await checkRemovals();
       const [links, assignments, sessions, checkins] = await Promise.all([
-        supabase.from("coach_clients").select("client_id, checkin_interval_weeks, status").eq("coach_id", coachId!),
+        supabase.from("coach_clients").select("client_id, checkin_interval_weeks, status, ends_at").eq("coach_id", coachId),
         supabase
           .from("assignments")
           .select("id, client_id, scheduled_date, status, workout_templates(name)")
-          .eq("coach_id", coachId!)
+          .eq("coach_id", coachId)
           .eq("status", "assigned")
           .order("scheduled_date"),
         supabase
@@ -53,7 +58,7 @@ function useDashboard(coachId?: string) {
       const billing: Record<string, ReturnType<typeof billingFlag>> = {};
       for (const id of ids) billing[id] = billingFlag((subs ?? []).find((s) => s.user_id === id));
       const all = links.data ?? [];
-      return { pending: all.filter((l) => l.status === "pending"), links: all.filter((l) => l.status === "active"), assignments: assignments.data ?? [], sessions: sessions.data ?? [], checkins: checkins.data ?? [], names, billing };
+      return { pending: all.filter((l) => l.status === "pending"), links: all.filter((l) => ["active", "leaving"].includes(l.status)), assignments: assignments.data ?? [], sessions: sessions.data ?? [], checkins: checkins.data ?? [], names, billing };
     },
   });
 }
@@ -114,10 +119,14 @@ function CoachDashboard() {
               const last = data.checkins.find((c) => c.client_id === l.client_id);
               const due = checkinDue(last?.created_at ?? null, l.checkin_interval_weeks);
               return (
-                <Row key={l.client_id} to="/coach/clients/$clientId" params={{ clientId: l.client_id }}
-                  title={names[l.client_id] ?? "Client"}
-                  sub={`Check-in every ${l.checkin_interval_weeks === 2 ? "2 weeks" : "week"}${last ? ` · last ${fmtDate(last.created_at)}` : ""}`}
-                  badge={<span className="flex gap-1"><BillingBadge flag={data.billing[l.client_id]} />{due.due && <Badge variant="outline">Check-in due</Badge>}</span>} />
+                <li key={l.client_id}>
+                <Link to="/coach/clients/$clientId" params={{ clientId: l.client_id }} className="flex flex-wrap items-center justify-between gap-2 p-3">
+                  <span className="font-semibold">{names[l.client_id] ?? "Client"}</span>
+                  {l.status === "leaving" ? <Badge variant="outline">Leaving on {fmtDate(l.ends_at)}</Badge> : <BillingBadge flag={data.billing[l.client_id]} />}
+                </Link>
+                {l.status === "leaving" && <UndoRemoval clientId={l.client_id} />}
+                <div className="px-3 pb-3 text-xs text-muted-foreground">Check-in every {l.checkin_interval_weeks === 2 ? "2 weeks" : "week"}{due.due ? " · Check-in due" : ""}</div>
+                </li>
               );
             })}
           </List>
@@ -136,6 +145,22 @@ function CoachDashboard() {
       </Section>
     </AppShell>
   );
+}
+
+function UndoRemoval({ clientId }: { clientId: string }) {
+  const undo = useServerFn(undoClientRemoval);
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  return <Button className="mx-3 mb-2" variant="outline" size="sm" disabled={busy} onClick={async () => {
+    setBusy(true);
+    try {
+      const result = await undo({ data: { clientId } });
+      if ("error" in result) throw new Error(result.error);
+      toast.success("Removal undone — their plan will continue");
+      await qc.invalidateQueries({ queryKey: ["coach-dashboard"] });
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Could not undo removal."); }
+    finally { setBusy(false); }
+  }}>Undo removal</Button>;
 }
 
 function Stat({ n, label }: { n: number; label: string }) {

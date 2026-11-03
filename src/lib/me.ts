@@ -1,5 +1,6 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { checkClientRemovals } from "@/lib/client-access.functions";
 
 export type Me = {
   id: string;
@@ -15,6 +16,7 @@ export const meQuery = queryOptions({
     const { data } = await supabase.auth.getUser();
     const user = data.user;
     if (!user) return null;
+    await checkClientRemovals();
     const [{ data: roles }, { data: profile }, { data: linkStatus }] = await Promise.all([
       supabase.from("user_roles").select("role").eq("user_id", user.id),
       supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle(),
@@ -31,7 +33,7 @@ export const meQuery = queryOptions({
 });
 
 export function useMe() {
-  return useQuery(meQuery);
+  return useQuery({ ...meQuery, refetchInterval: 30_000 });
 }
 
 export const todayISO = () => {
