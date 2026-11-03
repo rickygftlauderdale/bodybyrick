@@ -28,7 +28,8 @@
 - [x] P1 Exercise library: coach Create/Edit, search/Recent/All/My, videos/cues/alternates/tracking; client read-only policies; private 50 MB videos; lb default/kg preference across logger/history/review/AI; 56 tests passing; three active links unchanged
 - [ ] P1 signed-in end-to-end and mobile checks: create/edit/alternates, video upload/replace/delete/playback, client access matrix, persisted unit toggle and AI draft (blocked: coach browser session authorization unavailable)
 - [ ] P1 confirm bucket-level video MIME settings after first authorized upload preparation (blocked: signed-in coach session unavailable; private bucket and 50 MB cap confirmed, video MIME RLS installed)
-- [ ] P2 ONLY in progress: programs/weeks/days, blocks and per-set prescriptions, duplicates, atomic copy-on-assign, client-copy editing, legacy backfill/logger compatibility, tests; do not publish or start P3+
+- [x] P2 ONLY: programs/weeks/days and covers, blocks/library snapshots/per-set prescriptions, duplicates, atomic row-id saves and copy-on-assign, client-copy editing, legacy backfill and current logger/review compatibility; isolated database permission/isolation tests; existing clients untouched; not published
+- [ ] P2 signed-in desktop/mobile end-to-end: builder → assign → edit client copy → log/submit → coach review (blocked: coach preview session authorization unavailable); real non-empty legacy backfill and cover image URLs remain unverified
 - [ ] P3 Training tab (week strip, move session)
 - [ ] P4 One-exercise-per-screen logger, timers, PRs
 - [ ] P5 Session overview, summary, History/PRs
