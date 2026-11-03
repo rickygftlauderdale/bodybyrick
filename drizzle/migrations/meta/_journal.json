@@ -57,6 +57,13 @@
       "when": 1793675205792,
       "tag": "0007_p1_video_upload_preflight",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1793675405741,
+      "tag": "0008_p1_qualify_exercise_video_object_name",
+      "breakpoints": true
     }
   ]
 }
