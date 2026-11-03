@@ -45,3 +45,7 @@
 - [ ] P5 Session overview, summary, History/PRs
 - [ ] P6 Notifications + settings (needs: sender domain for email, reminder timing)
 - [ ] P7 Chat
+
+## New asks
+- [ ] Fix blank-screen "Importing a module script failed" (in progress: one-time auto-reload on failed script import in __root.tsx)
+- [ ] Make beginner workouts simpler so a beginner (Ricardo's mom) understands the exercises (scope TBD with owner: rewrite starter program names/instructions vs. add plain-language descriptions/cues)
