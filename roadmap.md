@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Separate shareable trial/pay-now links, explicit monthly checkout choice, and payment-rule tests; do not publish automatically.
+
 - [x] Enable built-in test payments
 - [x] Card-upfront 14-day trial + plan checkout (Plan tab)
 - [x] Offers created: $100 / $200 / $600 monthly, $150 standard session

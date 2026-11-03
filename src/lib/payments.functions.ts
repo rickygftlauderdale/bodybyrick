@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { type StripeEnv, createStripeClient, getStripeErrorMessage } from "@/lib/stripe.server";
-import { PLAN_IDS, TRIAL_DAYS, cancellationDate } from "@/lib/billing";
+import { PLAN_IDS, planTrialOptions, type CheckoutMode, cancellationDate } from "@/lib/billing";
 
 import { hasClientAccess, PAYMENT_LINK_ERROR } from "@/lib/client-access";
 
@@ -67,19 +67,21 @@ async function latestSub(supabase: any, userId: string, environment: StripeEnv) 
 
 const LIVE_STATUSES = ["active", "trialing", "past_due", "unpaid", "incomplete", "paused"];
 
-/** Start a monthly plan. First-ever subscription gets the 14-day trial (card upfront). */
+/** Start a monthly plan with an explicit trial or immediate-payment choice. */
 export const createPlanCheckout = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { priceId: string; returnUrl: string } & Env) => {
+  .inputValidator((d: { priceId: string; returnUrl: string; mode?: CheckoutMode } & Env) => {
     if (!PLAN_IDS.includes(d.priceId)) throw new Error("Unknown plan");
     if (!envOk(d.environment)) throw new Error("Bad environment");
+    if (d.mode !== undefined && d.mode !== "trial" && d.mode !== "pay_now") throw new Error("Bad checkout option");
     return { ...d, returnUrl: safeReturnUrl(d.returnUrl) };
   })
   .handler(async ({ data, context }): Promise<{ clientSecret: string } | { error: string }> => {
     try {
       await assertPaymentLink(context.supabase, context.userId);
       const { supabase, userId } = context;
-      const { data: rows } = await supabase.from("subscriptions").select("status").eq("user_id", userId).eq("environment", data.environment);
+      const { data: rows, error: rowsError } = await supabase.from("subscriptions").select("status").eq("user_id", userId).eq("environment", data.environment);
+      if (rowsError) throw rowsError;
       if (rows?.some((r) => LIVE_STATUSES.includes(r.status))) return { error: "You already have a plan. Use “Switch to this plan” instead." };
       const firstTime = !rows?.length;
       const { data: { user } } = await supabase.auth.getUser();
@@ -96,7 +98,7 @@ export const createPlanCheckout = createServerFn({ method: "POST" })
         metadata: { userId, managed_payments: "false" },
         subscription_data: {
           metadata: { userId },
-          ...(firstTime && { trial_period_days: TRIAL_DAYS }),
+          ...planTrialOptions(data.mode ?? "trial", firstTime),
         },
       });
       return { clientSecret: session.client_secret ?? "" };
