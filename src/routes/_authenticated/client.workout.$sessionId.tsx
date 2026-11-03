@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
 import { useMe } from "@/lib/me";
-import { loadWorkout, loggerExercises } from "@/lib/programs";
+import { loadWorkout, loggerExercises, previousExerciseSets } from "@/lib/programs";
 import { formatPrescription, parsePrescription } from "@/lib/program-prescriptions";
 import { displayWeight, toKg } from "@/lib/units";
 
@@ -39,7 +39,12 @@ function LogWorkout() {
       if (!s) return null;
       const copy = s.client_workout_id ? await loadWorkout(s.client_workout_id, true) : null;
       const exs = copy ? loggerExercises(copy) : [];
-      return { session: s, exercises: exs, prev: [], instructions: copy?.instructions ?? "" };
+      const previous = await supabase.from("workout_sessions")
+        .select("id, status, submitted_at, created_at, session_sets(exercise_name, set_number, weight, reps, client_sets(client_exercises(exercise_id)))")
+        .eq("client_id", s.client_id).eq("status", "submitted").neq("id", sessionId)
+        .order("submitted_at", { ascending: false, nullsFirst: false });
+      if (previous.error) throw previous.error;
+      return { session: s, exercises: exs, prev: previous.data, instructions: copy?.instructions ?? "" };
 
     },
   });
@@ -136,6 +141,7 @@ function LogWorkout() {
       <div className="space-y-4">
         {exercises.map((e) => {
           const n = Math.max(e.target_sets, extra[e.position] ?? 0);
+          const previousSets = previousExerciseSets(e, data.prev, sessionId);
           return (
             <div key={e.id} className="rounded-2xl border bg-card p-4">
               <div className="flex items-baseline justify-between gap-2">
@@ -150,6 +156,7 @@ function LogWorkout() {
               {Array.from({ length: n }, (_, i) => i + 1).map((set) => {
                 const c = cells[key(e.position, set)];
                 const prescription = e.sets.find(s=>s.set_number===set);
+                const last = previousSets.find(s => s.set_number === set);
                 const done = c?.saved && (c.weight || c.reps || c.duration);
                 return (
                   <div key={set} className="mt-2">
@@ -176,6 +183,7 @@ function LogWorkout() {
                         <MessageSquarePlus className={cn(c?.comment && "text-foreground", !c?.comment && "text-muted-foreground")} />
                       </Button>
                     </div>
+                    {last && (last.weight != null || last.reps != null) && <p className="ml-10 mt-1 text-xs text-muted-foreground">Last: {last.weight != null ? `${displayWeight(last.weight, unit)} ${unit}` : "–"} × {last.reps ?? "–"}</p>}
                     {prescription && <p className="ml-10 mt-1 text-xs text-muted-foreground">{[prescription.rpe != null ? `RPE ${prescription.rpe}` : "", prescription.rir != null ? `RIR ${prescription.rir}` : "", prescription.pct_1rm != null ? `${prescription.pct_1rm}% of max` : "", prescription.note].filter(Boolean).join(" · ")}</p>}
                     {(notes[key(e.position, set)] || c?.comment) && (
                       <Input className="ml-10 mt-1.5 w-[calc(100%-2.5rem)]" disabled={locked} placeholder="Note for this set"
