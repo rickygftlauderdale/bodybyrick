@@ -27,7 +27,7 @@
 - [x] P0 loose ends: deferred removal + undo + expiry safety net; server payment link guards; all subscription removal statuses; regression tests
 - [ ] P0 signed-in removal/undo end-to-end preview check (blocked: coach test session could not be authorized; existing clients were not modified)
 - [x] P0 Access fixes: coach lock, pending approval for link sign-ups, remove = plan ends at month end + offers withdrawn
-- [ ] P1 Exercise library (links + uploads) + lb default / kg toggle
+- [ ] P1 Exercise library (links + private uploads), access policies, lb/kg preference and conversion tests; verify without touching existing clients
 - [ ] P2 Programs → weeks → days, blocks, copy-on-assign
 - [ ] P3 Training tab (week strip, move session)
 - [ ] P4 One-exercise-per-screen logger, timers, PRs
