@@ -318,3 +318,20 @@ export const undoClientRemoval = createServerFn({ method: "POST" })
       return { error: getStripeErrorMessage(error) };
     }
   });
+
+export const restoreStarterTemplates = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertCoach(context.supabase, context.userId);
+    const { default: seed } = await import("@/data/bodybyrick-template-seed.json");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const lib = await supabaseAdmin.rpc("seed_bodybyrick_library", { p_coach: context.userId, p_library: seed.library as never });
+    if (lib.error) throw new Error("Couldn't restore the exercise library.");
+    let programsAdded = 0;
+    for (const program of seed.programs) {
+      const r = await supabaseAdmin.rpc("seed_bodybyrick_program", { p_coach: context.userId, p: program as never });
+      if (r.error) throw new Error(`Couldn't restore "${program.name}".`);
+      if (r.data) programsAdded++;
+    }
+    return { exercisesAdded: lib.data ?? 0, programsAdded };
+  });
