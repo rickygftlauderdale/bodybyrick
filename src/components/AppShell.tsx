@@ -1,7 +1,8 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { Bell, CreditCard, Dumbbell, Home, LayoutList, LogOut, History, Salad } from "lucide-react";
+import { Bell, CreditCard, Dumbbell, Home, LayoutList, LogOut, History, Salad, BookOpen, User } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/lib/me";
 import { cn } from "@/lib/utils";
@@ -51,12 +52,14 @@ export function AppShell({ title, back, children }: { title: string; back?: Reac
       ? [
           { to: "/coach", label: "Dashboard", icon: Home },
           { to: "/coach/templates", label: "Plans", icon: LayoutList },
+          { to: "/library", label: "Library", icon: BookOpen },
         ]
       : [
           { to: "/client", label: "Today", icon: Dumbbell },
           { to: "/client/history", label: "History", icon: History },
           { to: "/client/checkins", label: "Check-in", icon: Salad },
           { to: "/client/plans", label: "Plan", icon: CreditCard },
+          { to: "/library", label: "Library", icon: BookOpen },
         ];
 
   return (
@@ -66,6 +69,7 @@ export function AppShell({ title, back, children }: { title: string; back?: Reac
           {back}
           <h1 className="truncate text-2xl font-bold">{title}</h1>
           <div className="ml-auto flex items-center gap-1">
+            <Button asChild variant="ghost" size="icon"><Link to="/me" aria-label="My profile" title="My profile"><User className="h-5 w-5" /></Link></Button>
             <Link to="/notifications" className="relative grid h-10 w-10 place-items-center rounded-full hover:bg-secondary" aria-label="Notifications">
               <Bell className="h-5 w-5" />
               {unread > 0 && (
@@ -74,9 +78,9 @@ export function AppShell({ title, back, children }: { title: string; back?: Reac
                 </span>
               )}
             </Link>
-            <button onClick={signOut} className="grid h-10 w-10 place-items-center rounded-full hover:bg-secondary" aria-label="Sign out">
+            <Button variant="ghost" size="icon" onClick={signOut} aria-label="Sign out" title="Sign out">
               <LogOut className="h-5 w-5" />
-            </button>
+            </Button>
           </div>
         </div>
       </header>

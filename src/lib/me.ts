@@ -1,6 +1,7 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { checkClientRemovals } from "@/lib/client-access.functions";
+import { unitOf, type WeightUnit } from "@/lib/units";
 
 export type Me = {
   id: string;
@@ -8,6 +9,7 @@ export type Me = {
   name: string;
   role: "coach" | "client" | null;
   linkStatus: string | null;
+  unit: WeightUnit;
 };
 
 export const meQuery = queryOptions({
@@ -19,7 +21,7 @@ export const meQuery = queryOptions({
     await checkClientRemovals();
     const [{ data: roles }, { data: profile }, { data: linkStatus }] = await Promise.all([
       supabase.from("user_roles").select("role").eq("user_id", user.id),
-      supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle(),
+      supabase.from("profiles").select("full_name, unit").eq("id", user.id).maybeSingle(),
       supabase.rpc("my_link_status"),
     ]);
     const role = roles?.some((r) => r.role === "coach")
@@ -27,7 +29,7 @@ export const meQuery = queryOptions({
       : roles?.some((r) => r.role === "client")
         ? "client"
         : null;
-    return { id: user.id, email: user.email ?? "", name: profile?.full_name || user.email || "", role, linkStatus: (linkStatus as string | null) ?? null };
+    return { id: user.id, email: user.email ?? "", name: profile?.full_name || user.email || "", role, linkStatus: (linkStatus as string | null) ?? null, unit: unitOf(profile?.unit) };
   },
   staleTime: 60_000,
 });

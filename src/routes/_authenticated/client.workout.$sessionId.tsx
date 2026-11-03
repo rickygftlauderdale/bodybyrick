@@ -13,16 +13,20 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
+import { useMe } from "@/lib/me";
+import { displayWeight, toKg } from "@/lib/units";
 
 export const Route = createFileRoute("/_authenticated/client/workout/$sessionId")({
   head: () => pageHead("Log workout"),
   component: LogWorkout,
 });
 
-type Cell = { weight: string; reps: string; comment: string; saved?: boolean };
+type Cell = { weight: string; reps: string; comment: string; saved?: boolean; canonicalWeight?: number | null | undefined };
 const key = (p: number, s: number) => `${p}-${s}`;
 
 function LogWorkout() {
+  const { data: me } = useMe();
+  const unit = me?.unit ?? "lb";
   const { sessionId } = Route.useParams();
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -55,13 +59,13 @@ function LogWorkout() {
     const c: Record<string, Cell> = {};
     const ex: Record<number, number> = {};
     for (const s of data.session.session_sets) {
-      c[key(s.exercise_position, s.set_number)] = { weight: s.weight?.toString() ?? "", reps: s.reps?.toString() ?? "", comment: s.comment, saved: true };
+      c[key(s.exercise_position, s.set_number)] = { weight: displayWeight(s.weight, unit), canonicalWeight: s.weight, reps: s.reps?.toString() ?? "", comment: s.comment, saved: true };
       ex[s.exercise_position] = Math.max(ex[s.exercise_position] ?? 0, s.set_number);
     }
     setCells(c);
     setExtra(ex);
     setComment(data.session.client_comment);
-  }, [data]);
+  }, [data, unit]);
 
   if (isLoading) return <AppShell title="Workout"><Loading /></AppShell>;
   if (!data) return <AppShell title="Workout"><p>Workout not found.</p></AppShell>;
@@ -72,7 +76,7 @@ function LogWorkout() {
     const c = cells[key(pos, set)];
     return {
       session_id: sessionId, exercise_position: pos, exercise_name: name, set_number: set,
-      weight: c?.weight ? Number(c.weight.replace(",", ".")) : null,
+      weight: c?.canonicalWeight !== undefined ? c.canonicalWeight : c?.weight ? toKg(Number(c.weight.replace(",", ".")), unit) : null,
       reps: c?.reps ? parseInt(c.reps, 10) : null,
       comment: c?.comment ?? "",
     };
@@ -116,7 +120,7 @@ function LogWorkout() {
   }
 
   const setCell = (pos: number, set: number, patch: Partial<Cell>) =>
-    setCells((cs) => ({ ...cs, [key(pos, set)]: { weight: "", reps: "", comment: "", ...cs[key(pos, set)], ...patch, saved: false } }));
+    setCells((cs) => ({ ...cs, [key(pos, set)]: { weight: "", reps: "", comment: "", ...cs[key(pos, set)], ...patch, ...("weight" in patch ? { canonicalWeight: undefined } : {}), saved: false } }));
 
   const back = (
     <Link to="/client" className="grid h-10 w-10 place-items-center rounded-full hover:bg-secondary" aria-label="Back"><ArrowLeft className="h-5 w-5" /></Link>
@@ -136,7 +140,7 @@ function LogWorkout() {
               </div>
               {e.instructions && <p className="mt-1 text-sm text-muted-foreground">{e.instructions}</p>}
               <div className="mt-3 grid grid-cols-[2rem_1fr_1fr_2.5rem] items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                <span>Set</span><span>kg</span><span>Reps</span><span />
+                <span>Set</span><span>{unit}</span><span>Reps</span><span />
               </div>
               {Array.from({ length: n }, (_, i) => i + 1).map((set) => {
                 const c = cells[key(e.position, set)];
@@ -150,7 +154,7 @@ function LogWorkout() {
                       </span>
                       <Input
                         inputMode="decimal" disabled={locked} className="h-12 text-center text-lg font-semibold tabular"
-                        placeholder={p?.weight?.toString() ?? "–"} value={c?.weight ?? ""}
+                        placeholder={displayWeight(p?.weight, unit) || "–"} value={c?.weight ?? ""}
                         onChange={(ev) => setCell(e.position, set, { weight: ev.target.value })}
                         onBlur={() => saveCell(e.position, e.name, set)}
                         aria-label={`${e.name} set ${set} weight`}

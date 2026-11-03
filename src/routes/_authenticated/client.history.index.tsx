@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { AppShell, Empty, Loading, pageHead } from "@/components/AppShell";
 import { Badge } from "@/components/ui/badge";
 import { fmtDate, useMe } from "@/lib/me";
+import { displayVolume } from "@/lib/units";
 
 export const Route = createFileRoute("/_authenticated/client/history/")({
   head: () => pageHead("Workout history"),
@@ -16,9 +17,11 @@ function History() {
   const { data, isLoading } = useQuery({
     queryKey: ["history", me?.id],
     enabled: !!me,
-    queryFn: async () =>
-      (await supabase.from("workout_sessions").select("id, name, session_date, status, coach_feedback, session_sets(weight, reps)")
-        .eq("client_id", me!.id).eq("status", "submitted").order("session_date", { ascending: false })).data ?? [],
+    queryFn: async () => {
+      if (!me) return [];
+      return (await supabase.from("workout_sessions").select("id, name, session_date, status, coach_feedback, session_sets(weight, reps)")
+        .eq("client_id", me.id).eq("status", "submitted").order("session_date", { ascending: false })).data ?? [];
+    },
   });
 
   return (
@@ -32,7 +35,7 @@ function History() {
                 <Link to="/client/history/$sessionId" params={{ sessionId: s.id }} className="flex items-center gap-2 p-3">
                   <div className="flex-1">
                     <div className="font-semibold">{s.name}</div>
-                    <div className="text-xs text-muted-foreground">{fmtDate(s.session_date)} · {Math.round(vol).toLocaleString()} kg volume</div>
+                    <div className="text-xs text-muted-foreground">{fmtDate(s.session_date)} · {displayVolume(vol, me?.unit ?? "lb")} {me?.unit ?? "lb"} volume</div>
                   </div>
                   {s.coach_feedback && <Badge>Feedback</Badge>}
                   <ChevronRight className="h-4 w-4 text-muted-foreground" />

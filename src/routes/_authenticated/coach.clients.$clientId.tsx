@@ -24,7 +24,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { checkinDue, fmtDate, todayISO } from "@/lib/me";
+import { checkinDue, fmtDate, todayISO, useMe } from "@/lib/me";
+import { displayVolume } from "@/lib/units";
 
 export const Route = createFileRoute("/_authenticated/coach/clients/$clientId")({
   head: () => pageHead("Client"),
@@ -32,6 +33,7 @@ export const Route = createFileRoute("/_authenticated/coach/clients/$clientId")(
 });
 
 function ClientDetail() {
+  const { data: me } = useMe();
   const { clientId } = Route.useParams();
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -128,7 +130,7 @@ function ClientDetail() {
                     <Link to="/coach/sessions/$sessionId" params={{ sessionId: s.id }} className="flex items-center gap-2 p-3">
                       <div className="flex-1">
                         <div className="font-semibold">{s.name}</div>
-                        <div className="text-xs text-muted-foreground">{fmtDate(s.session_date)} · {Math.round(vol).toLocaleString()} kg volume</div>
+                        <div className="text-xs text-muted-foreground">{fmtDate(s.session_date)} · {displayVolume(vol, me?.unit ?? "lb")} {me?.unit ?? "lb"} volume</div>
                       </div>
                       {s.status === "in_progress" ? <Badge variant="outline">In progress</Badge> : !s.coach_feedback ? <Badge>Review</Badge> : null}
                       <ChevronRight className="h-4 w-4 text-muted-foreground" />
