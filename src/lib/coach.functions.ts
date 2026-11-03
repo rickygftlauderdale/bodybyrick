@@ -301,8 +301,8 @@ export const undoClientRemoval = createServerFn({ method: "POST" })
       const scheduled = link.removal_subscriptions;
       if (!Array.isArray(scheduled)) throw new Error("Could not read the scheduled plans.");
       for (const item of scheduled) {
-        if (!item || typeof item !== "object" || Array.isArray(item) || typeof item.id !== "string" || (item.environment !== "sandbox" && item.environment !== "live")) throw new Error("Invalid scheduled plan.");
-        await createStripeClient(item.environment).subscriptions.update(item.id, { cancel_at: null, cancel_at_period_end: false });
+        if (!item || typeof item !== "object" || Array.isArray(item) || typeof item["id"] !== "string" || (item["environment"] !== "sandbox" && item["environment"] !== "live")) throw new Error("Invalid scheduled plan.");
+        await createStripeClient(item["environment"]).subscriptions.update(item["id"], { cancel_at: null, cancel_at_period_end: false });
       }
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const restore = await supabaseAdmin.from("coach_clients").update({ status: "active", ends_at: null, removal_subscriptions: [] })
