@@ -9,6 +9,7 @@ export type Me = {
   name: string;
   role: "coach" | "client" | null;
   linkStatus: string | null;
+  coachingAccess: boolean;
   unit: WeightUnit;
 };
 
@@ -19,17 +20,19 @@ export const meQuery = queryOptions({
     const user = data.user;
     if (!user) return null;
     await checkClientRemovals();
-    const [{ data: roles }, { data: profile }, { data: linkStatus }] = await Promise.all([
+    const [{ data: roles }, { data: profile }, { data: linkStatus }, access] = await Promise.all([
       supabase.from("user_roles").select("role").eq("user_id", user.id),
       supabase.from("profiles").select("full_name, unit").eq("id", user.id).maybeSingle(),
       supabase.rpc("my_link_status"),
+      supabase.rpc("has_coaching_access"),
     ]);
+    if (access.error) throw access.error;
     const role = roles?.some((r) => r.role === "coach")
       ? "coach"
       : roles?.some((r) => r.role === "client")
         ? "client"
         : null;
-    return { id: user.id, email: user.email ?? "", name: profile?.full_name || user.email || "", role, linkStatus: (linkStatus as string | null) ?? null, unit: unitOf(profile?.unit) };
+    return { id: user.id, email: user.email ?? "", name: profile?.full_name || user.email || "", role, linkStatus: (linkStatus as string | null) ?? null, coachingAccess: access.data === true, unit: unitOf(profile?.unit) };
   },
   staleTime: 60_000,
 });

@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Section } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { BillingBadge, paymentsEnv } from "@/components/Billing";
 import { STANDARD_SESSION_PRICE, billingFlag, planName } from "@/lib/billing";
 import { fmtDate } from "@/lib/me";
@@ -16,11 +17,13 @@ export function CoachBilling({ clientId }: { clientId: string }) {
   const { data } = useQuery({
     queryKey: key,
     queryFn: async () => {
-      const [s, r] = await Promise.all([
+      const [s, r, exception] = await Promise.all([
         supabase.from("subscriptions").select("*").eq("user_id", clientId).eq("environment", paymentsEnv()).order("created_at", { ascending: false }).limit(1).maybeSingle(),
         supabase.from("payment_requests").select("*").eq("client_id", clientId).order("created_at", { ascending: false }),
+        supabase.from("client_billing_exceptions").select("client_id").eq("client_id", clientId).maybeSingle(),
       ]);
-      return { sub: s.data, offers: r.data ?? [] };
+      if (exception.error) throw exception.error;
+      return { sub: s.data, offers: r.data ?? [], exception: !!exception.data };
     },
   });
   const [sessions, setSessions] = useState("1");
@@ -45,7 +48,7 @@ export function CoachBilling({ clientId }: { clientId: string }) {
   return (
     <Section title="Billing" action={<BillingBadge flag={flag} />}>
       <div className="rounded-xl border bg-card p-3 text-sm">
-        {!sub ? <span className="text-muted-foreground">No plan yet. They can still use the app.</span> : (
+        {!sub ? <span className="text-muted-foreground">No plan yet. Workouts require checkout or your exception.</span> : (
           <span>
             <b>{planName(sub.price_id)}</b>{" · "}
             {flag === "trial" && `trial ends ${fmtDate(sub.trial_end)}`}
@@ -56,6 +59,16 @@ export function CoachBilling({ clientId }: { clientId: string }) {
           </span>
         )}
       </div>
+      <label className="mt-3 flex items-center justify-between gap-3 border-y py-3 text-sm"><span><b>Allow access without Stripe</b><span className="block text-muted-foreground">Paid by Zelle/cash, or an exception you approve.</span></span><Switch aria-label="Allow access without Stripe" checked={data?.exception ?? false} disabled={!data} onCheckedChange={async enabled => {
+        if (!confirm(enabled ? "Allow this client to access workouts without Stripe payment?" : "Remove this exception? The client will need a paid plan or card-backed trial.")) return;
+        const { data: auth } = await supabase.auth.getUser();
+        if (!auth.user) return;
+        const result = enabled ? await supabase.from("client_billing_exceptions").insert({ client_id: clientId, coach_id: auth.user.id }) : await supabase.from("client_billing_exceptions").delete().eq("client_id", clientId);
+        if (result.error) return void toast.error(result.error.message);
+        await qc.invalidateQueries({ queryKey: key });
+        await qc.invalidateQueries({ queryKey: ["me"] });
+        toast.success(enabled ? "Access exception enabled" : "Access exception removed");
+      }} /></label>
       <form onSubmit={send} className="mt-3 grid grid-cols-2 gap-2 rounded-xl border bg-card p-3">
         <div className="col-span-2 text-sm font-semibold">Send an in-person session offer</div>
         <label className="text-xs text-muted-foreground">Sessions<Input type="number" min={1} max={100} value={sessions}
@@ -66,7 +79,7 @@ export function CoachBilling({ clientId }: { clientId: string }) {
       </form>
       {(data?.offers.length ?? 0) > 0 && (
         <ul className="mt-3 divide-y rounded-xl border bg-card text-sm">
-          {data!.offers.map((o) => (
+          {data?.offers.map((o) => (
             <li key={o.id} className="flex items-center gap-2 p-3">
               <div className="flex-1">{o.sessions} session{o.sessions > 1 ? "s" : ""} · ${(o.amount_cents / 100).toFixed(2)}{o.note ? ` · ${o.note}` : ""}</div>
               {o.status === "paid" ? <span className="text-primary">Paid {fmtDate(o.paid_at)}</span> : (

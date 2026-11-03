@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Require completed paid/card-backed trial checkout for client coaching access, with coach-controlled exceptions; 58 targeted tests passed, signed-in Rosa blocked with plans reachable, coach exception switch visible; accounts and history preserved. Not published.
+- [ ] Verify hosted live checkout unlock after publication (blocked: new verified-checkout webhook is not yet published; no real client charged during testing).
+
 - [x] Separate shareable trial/pay-now links and explicit monthly checkout choice; 44 targeted tests passed, coach sharing and Rosa’s test checkout opened without payment; not published, live purchase untested.
 - [x] Current billing checked: Catharina/Pedro/Rosa active without subscriptions, P0 Tester pending without subscription; keep accounts, no re-adding needed.
 
