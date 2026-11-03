@@ -95,6 +95,7 @@ export type Database = {
           coach_id: string
           created_at: string
           id: string
+          status: string
         }
         Insert: {
           checkin_interval_weeks?: number
@@ -102,6 +103,7 @@ export type Database = {
           coach_id: string
           created_at?: string
           id?: string
+          status?: string
         }
         Update: {
           checkin_interval_weeks?: number
@@ -109,6 +111,7 @@ export type Database = {
           coach_id?: string
           created_at?: string
           id?: string
+          status?: string
         }
         Relationships: []
       }
@@ -484,6 +487,7 @@ export type Database = {
         Returns: boolean
       }
       is_coach_of: { Args: { _client: string }; Returns: boolean }
+      my_link_status: { Args: never; Returns: string }
     }
     Enums: {
       app_role: "coach" | "client"
