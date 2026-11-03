@@ -92,6 +92,13 @@
       "when": 1793676786977,
       "tag": "0012_p2_atomic_editor_save",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1793676854824,
+      "tag": "0013_p2_editor_row_validation",
+      "breakpoints": true
     }
   ]
 }
