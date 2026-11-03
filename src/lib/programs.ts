@@ -39,3 +39,34 @@ export async function saveWorkout(before: WorkoutTree, after: WorkoutTree, clien
 export function loggerExercises(w: WorkoutTree) {
   return w.blocks.flatMap(b=>b.exercises).map((e,i)=>({ ...e, position:i, target_sets:e.sets.length, target_reps:formatPrescription(e.sets[0] ?? {reps_min:null,reps_max:null,duration_sec:null}) }));
 }
+
+type PreviousSet = {
+  exercise_name: string;
+  set_number: number;
+  weight: number | null;
+  reps: number | null;
+  client_sets: { client_exercises: { exercise_id: string | null } | null } | null;
+};
+type PreviousSession = {
+  id: string;
+  status: string;
+  submitted_at: string | null;
+  created_at: string;
+  session_sets: PreviousSet[];
+};
+
+/** Pick one latest submitted session per exercise, never mix sets across sessions. */
+export function previousExerciseSets(exercise: { exercise_id: string | null; name: string }, sessions: PreviousSession[], currentSessionId: string): PreviousSet[] {
+  const submitted = sessions.filter(s => s.id !== currentSessionId && s.status === "submitted")
+    .sort((a, b) => Date.parse(b.submitted_at ?? b.created_at) - Date.parse(a.submitted_at ?? a.created_at));
+  for (const session of submitted) {
+    const sets = session.session_sets.filter(set => {
+      const libraryId = set.client_sets?.client_exercises?.exercise_id;
+      return exercise.exercise_id && libraryId
+        ? exercise.exercise_id === libraryId
+        : exercise.name === set.exercise_name;
+    });
+    if (sets.length) return sets;
+  }
+  return [];
+}
