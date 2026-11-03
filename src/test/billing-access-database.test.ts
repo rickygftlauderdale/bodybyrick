@@ -12,6 +12,7 @@ beforeAll(async () => {
     CREATE FUNCTION has_role(uuid,text) RETURNS boolean LANGUAGE sql AS $$SELECT $1='${coach}'::uuid AND $2='coach'$$;
     CREATE TABLE profiles(id uuid PRIMARY KEY); INSERT INTO profiles VALUES('${coach}'),('${client}'),('${other}');
     CREATE TABLE coach_clients(client_id uuid,coach_id uuid,status text,ends_at timestamptz);
+    GRANT SELECT ON coach_clients TO authenticated;
     INSERT INTO coach_clients VALUES('${client}','${coach}','active',null),('${other}','${coach}','active',null);
     CREATE TABLE subscriptions(user_id uuid,environment text,price_id text,status text,current_period_end timestamptz,cancel_at timestamptz,trial_end timestamptz);
     CREATE TABLE storage.objects(bucket_id text, name text); ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
