@@ -733,6 +733,7 @@ export type Database = {
         Row: {
           client_set_id: string | null
           comment: string
+          duration_sec: number | null
           exercise_name: string
           exercise_position: number
           id: string
@@ -744,6 +745,7 @@ export type Database = {
         Insert: {
           client_set_id?: string | null
           comment?: string
+          duration_sec?: number | null
           exercise_name: string
           exercise_position?: number
           id?: string
@@ -755,6 +757,7 @@ export type Database = {
         Update: {
           client_set_id?: string | null
           comment?: string
+          duration_sec?: number | null
           exercise_name?: string
           exercise_position?: number
           id?: string
@@ -996,6 +999,7 @@ export type Database = {
         Args: { _client: string; _program: string; _start_date: string }
         Returns: string[]
       }
+      can_read_client_workout: { Args: { _workout: string }; Returns: boolean }
       can_read_exercise_owner: { Args: { _owner: string }; Returns: boolean }
       can_view_template: { Args: { _template: string }; Returns: boolean }
       coach_of: { Args: { _client: string }; Returns: string }
@@ -1025,6 +1029,10 @@ export type Database = {
       parse_legacy_prescription: { Args: { _text: string }; Returns: Json }
       save_exercise_alternates: {
         Args: { _alternates: string[]; _exercise: string }
+        Returns: undefined
+      }
+      save_workout_changes: {
+        Args: { _changes: Json; _client: boolean }
         Returns: undefined
       }
     }
