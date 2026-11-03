@@ -1,6 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { queryOptions } from "@tanstack/react-query";
-import type { Tables } from "@/integrations/supabase/types";
+import type { Tables, Json } from "@/integrations/supabase/types";
 import { formatPrescription } from "@/lib/program-prescriptions";
 
 export type SetTarget = Tables<"program_sets">;
@@ -22,7 +22,7 @@ export async function loadWorkout(id: string, client = false): Promise<WorkoutTr
   return { id: w.id, title: w.title, instructions: w.instructions, week: w.week, day: w.day, blocks: blocks.sort((a,b) => a.position-b.position).map(b => ({ ...b, exercises: ("client_exercises" in b ? b.client_exercises : b.program_exercises).sort((a,b)=>a.position-b.position).map(e=>({ ...e, sets: ("client_sets" in e ? e.client_sets : e.program_sets).sort((a,b)=>a.set_number-b.set_number) })) })) };
 }
 const tableNames = { program: ["program_workouts", "program_blocks", "program_exercises", "program_sets"], client: ["client_workouts", "client_blocks", "client_exercises", "client_sets"] } as const;
-type RowData = Record<string, unknown> & { id: string };
+type RowData = Record<string, Json> & { id: string };
 export function changedRows(before: RowData[], after: RowData[]) {
   const previous = new Map(before.map(row => [row.id, row]));
   return { deleted: before.filter(row=>!after.some(next=>next.id===row.id)).map(row=>row.id), inserted: after.filter(row=>!previous.has(row.id)), updated: after.filter(row=>previous.has(row.id) && JSON.stringify(previous.get(row.id))!==JSON.stringify(row)) };

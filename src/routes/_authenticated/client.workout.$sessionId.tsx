@@ -15,7 +15,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useMe } from "@/lib/me";
 import { loadWorkout, loggerExercises } from "@/lib/programs";
-import { formatPrescription } from "@/lib/program-prescriptions";
+import { formatPrescription, parsePrescription } from "@/lib/program-prescriptions";
 import { displayWeight, toKg } from "@/lib/units";
 
 export const Route = createFileRoute("/_authenticated/client/workout/$sessionId")({
