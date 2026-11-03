@@ -1022,6 +1022,7 @@ export type Database = {
       }
       is_coach_of: { Args: { _client: string }; Returns: boolean }
       my_link_status: { Args: never; Returns: string }
+      parse_legacy_prescription: { Args: { _text: string }; Returns: Json }
       save_exercise_alternates: {
         Args: { _alternates: string[]; _exercise: string }
         Returns: undefined
