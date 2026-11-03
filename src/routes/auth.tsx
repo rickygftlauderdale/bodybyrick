@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import logo from "@/assets/logo.png";
-import { checkoutMode } from "@/lib/billing";
+import { checkoutMode, type CheckoutMode } from "@/lib/billing";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -20,7 +20,7 @@ export const Route = createFileRoute("/auth")({
     ],
   }),
   component: AuthPage,
-  validateSearch: (s: Record<string, unknown>) => ({ billingMode: s["billingMode"] === "trial" || s["billingMode"] === "pay_now" ? checkoutMode(s["billingMode"]) : undefined }),
+  validateSearch: (s: Record<string, unknown>): { billingMode?: CheckoutMode | undefined } => ({ billingMode: s["billingMode"] === "trial" || s["billingMode"] === "pay_now" ? checkoutMode(s["billingMode"]) : undefined }),
 });
 
 
