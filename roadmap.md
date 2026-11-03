@@ -30,7 +30,9 @@
 - [ ] P1 confirm bucket-level video MIME settings after first authorized upload preparation (blocked: signed-in coach session unavailable; private bucket and 50 MB cap confirmed, video MIME RLS installed)
 - [x] P2 ONLY: programs/weeks/days and covers, blocks/library snapshots/per-set prescriptions, duplicates, atomic row-id saves and copy-on-assign, client-copy editing, legacy backfill and current logger/review compatibility; isolated database permission/isolation tests; existing clients untouched; not published
 - [ ] P2 signed-in desktop/mobile end-to-end: builder → assign → edit client copy → log/submit → coach review (blocked: coach preview session authorization unavailable); real non-empty legacy backfill and cover image URLs remain unverified
-- [ ] P3 Training tab (week strip, move session)
+- [ ] Step 1: template seed migration 0015 unchanged (blocked: 1.5 MB file too large to pass unchanged through the database change tool)
+- [ ] Step 2: rest/range set target fields + 0017 backfill
+- [ ] P3 Training tab (week strip, move session; reuse session comment, skipped stays greyed with Unskip, move to any date)
 - [ ] P4 One-exercise-per-screen logger, timers, PRs
 - [ ] P5 Session overview, summary, History/PRs
 - [ ] P6 Notifications + settings (needs: sender domain for email, reminder timing)
