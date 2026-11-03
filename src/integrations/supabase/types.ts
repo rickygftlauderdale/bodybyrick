@@ -190,43 +190,61 @@ export type Database = {
       }
       client_sets: {
         Row: {
+          duration_max_sec: number | null
           duration_sec: number | null
           exercise_row_id: string
           id: string
           note: string
           pct_1rm: number | null
+          per_side: string | null
           reps_max: number | null
           reps_min: number | null
+          rest_max_sec: number | null
+          rest_sec: number | null
           rir: number | null
+          rir_max: number | null
           rpe: number | null
+          rpe_max: number | null
           set_number: number
           source_set_id: string | null
           target_weight_kg: number | null
         }
         Insert: {
+          duration_max_sec?: number | null
           duration_sec?: number | null
           exercise_row_id: string
           id?: string
           note?: string
           pct_1rm?: number | null
+          per_side?: string | null
           reps_max?: number | null
           reps_min?: number | null
+          rest_max_sec?: number | null
+          rest_sec?: number | null
           rir?: number | null
+          rir_max?: number | null
           rpe?: number | null
+          rpe_max?: number | null
           set_number: number
           source_set_id?: string | null
           target_weight_kg?: number | null
         }
         Update: {
+          duration_max_sec?: number | null
           duration_sec?: number | null
           exercise_row_id?: string
           id?: string
           note?: string
           pct_1rm?: number | null
+          per_side?: string | null
           reps_max?: number | null
           reps_min?: number | null
+          rest_max_sec?: number | null
+          rest_sec?: number | null
           rir?: number | null
+          rir_max?: number | null
           rpe?: number | null
+          rpe_max?: number | null
           set_number?: number
           source_set_id?: string | null
           target_weight_kg?: number | null
@@ -619,41 +637,59 @@ export type Database = {
       }
       program_sets: {
         Row: {
+          duration_max_sec: number | null
           duration_sec: number | null
           exercise_row_id: string
           id: string
           note: string
           pct_1rm: number | null
+          per_side: string | null
           reps_max: number | null
           reps_min: number | null
+          rest_max_sec: number | null
+          rest_sec: number | null
           rir: number | null
+          rir_max: number | null
           rpe: number | null
+          rpe_max: number | null
           set_number: number
           target_weight_kg: number | null
         }
         Insert: {
+          duration_max_sec?: number | null
           duration_sec?: number | null
           exercise_row_id: string
           id?: string
           note?: string
           pct_1rm?: number | null
+          per_side?: string | null
           reps_max?: number | null
           reps_min?: number | null
+          rest_max_sec?: number | null
+          rest_sec?: number | null
           rir?: number | null
+          rir_max?: number | null
           rpe?: number | null
+          rpe_max?: number | null
           set_number: number
           target_weight_kg?: number | null
         }
         Update: {
+          duration_max_sec?: number | null
           duration_sec?: number | null
           exercise_row_id?: string
           id?: string
           note?: string
           pct_1rm?: number | null
+          per_side?: string | null
           reps_max?: number | null
           reps_min?: number | null
+          rest_max_sec?: number | null
+          rest_sec?: number | null
           rir?: number | null
+          rir_max?: number | null
           rpe?: number | null
+          rpe_max?: number | null
           set_number?: number
           target_weight_kg?: number | null
         }
