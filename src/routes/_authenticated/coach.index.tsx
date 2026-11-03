@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { billingFlag } from "@/lib/billing";
+import { billingFlag, type CheckoutMode } from "@/lib/billing";
 import { BillingBadge, paymentsEnv } from "@/components/Billing";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { decideClient, getShareLink, inviteClient, updateShareLink, undoClientRemoval } from "@/lib/coach.functions";
@@ -193,6 +193,7 @@ function Row(props: { to: any; params: any; title: string; sub?: string; badge?:
 
 function ShareLinkDialog() {
   const [open, setOpen] = useState(false);
+  const [mode, setMode] = useState<CheckoutMode>("trial");
   const share = useServerFn(getShareLink);
   const update = useServerFn(updateShareLink);
   const qc = useQueryClient();
@@ -202,8 +203,8 @@ function ShareLinkDialog() {
     queryFn: () => share(),
   });
 
-  const link = data && typeof window !== "undefined" ? `${window.location.origin}/join/${data.code}` : "";
-  const message = link ? `Train with me! Set up your Body By Rick account here: ${link}` : "";
+  const link = data ? `https://bodybyrick.lovable.app/join/${data.code}?mode=${mode}` : "";
+  const message = link ? `Train with me! ${mode === "trial" ? "Start with a 14-day free trial" : "Choose a monthly plan and pay now without a trial"} after approval: ${link}` : "";
 
   async function copy() {
     try {
@@ -237,9 +238,11 @@ function ShareLinkDialog() {
           <p className="py-4 text-sm text-muted-foreground">Loading your link…</p>
         ) : (
           <div className="space-y-3">
-            <p className="text-xs text-muted-foreground">
-              Anyone who opens this link can create a client account that trains with you. Anyone you text it to can sign up in one step.
-            </p>
+            <div className="grid grid-cols-2 gap-2" role="group" aria-label="Invite offer">
+              <Button variant={mode === "trial" ? "default" : "outline"} aria-pressed={mode === "trial"} onClick={() => setMode("trial")}>14-day trial</Button>
+              <Button variant={mode === "pay_now" ? "default" : "outline"} aria-pressed={mode === "pay_now"} onClick={() => setMode("pay_now")}>Pay now</Button>
+            </div>
+            <p className="text-xs text-muted-foreground">{mode === "trial" ? "First-time subscribers get 14 days free with a card upfront." : "The first monthly payment is due at checkout, with no free trial."} New clients need your approval first. Existing clients sign in with their current account.</p>
             <div className="rounded-xl border bg-secondary p-3 text-xs break-all font-mono">{link}</div>
             <div className="grid grid-cols-3 gap-2">
               <Button onClick={copy}>Copy</Button>

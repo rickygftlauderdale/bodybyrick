@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import logo from "@/assets/logo.png";
+import { checkoutMode } from "@/lib/billing";
 
 export const Route = createFileRoute("/join/$code")({
   head: () => ({
@@ -21,11 +22,13 @@ export const Route = createFileRoute("/join/$code")({
     ],
   }),
   loader: ({ params }) => getInviteInfo({ data: { code: params.code } }),
+  validateSearch: (s: Record<string, unknown>) => ({ mode: checkoutMode(s["mode"]) }),
   component: JoinPage,
 });
 
 function JoinPage() {
   const { code } = Route.useParams();
+  const { mode } = Route.useSearch();
   const info = Route.useLoaderData() as { coachName: string; active: boolean } | null;
   const navigate = useNavigate();
   const joinByInviteFn = useServerFn(joinByInvite);
@@ -46,7 +49,7 @@ function JoinPage() {
       await joinByInviteFn({ data: { code, name, email, password } });
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) throw error;
-      navigate({ to: "/app" });
+      navigate({ to: "/client/plans", search: { mode } });
     } catch (err) {
       setBusy(false);
       toast.error(err instanceof Error ? err.message : "Sign-up failed");
@@ -81,14 +84,15 @@ function JoinPage() {
           <>
             <h1 className="mt-10 text-4xl font-extrabold">Already signed in</h1>
             <p className="mt-2 text-sm text-muted-foreground">
-              You're signed in on this device. Sign out first, then open this invite link again to join {info.coachName}.
+              Continue with your existing account to choose your plan.
             </p>
+            <Button asChild className="mt-4"><Link to="/client/plans" search={{ mode }}>Choose a plan</Link></Button>
           </>
         ) : (
           <>
             <h1 className="mt-10 text-4xl font-extrabold">Train with {info.coachName}</h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Create your client account to get your workouts and check-ins.
+              {mode === "pay_now" ? "Join without a free trial. After coach approval, choose a plan and pay your first month at checkout." : "Start with a 14-day free trial after coach approval and monthly-plan checkout with a card."}
             </p>
             <form onSubmit={submit} className="mt-6 space-y-4">
               <div className="space-y-1.5">
@@ -117,7 +121,7 @@ function JoinPage() {
             </form>
             <p className="mt-4 text-sm text-muted-foreground">
               Already have an account?{" "}
-              <Link to="/auth" className="underline">Sign in</Link>
+              <Link to="/auth" search={{ billingMode: mode }} className="underline">Sign in</Link>
             </p>
           </>
         )}
