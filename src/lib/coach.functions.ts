@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { removalMode } from "@/lib/client-access";
 
 async function assertCoach(supabase: any, userId: string) {
   const { data } = await supabase.rpc("has_role", { _user_id: userId, _role: "coach" });
@@ -244,30 +245,72 @@ export const removeClient = createServerFn({ method: "POST" })
     if (!link) throw new Error("That client isn't on your list.");
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    // Let any paid plan run to the end of the current month, then stop. Withdraw open session offers.
-    const { data: subs } = await supabaseAdmin.from("subscriptions").select("stripe_subscription_id, environment, status")
-      .eq("user_id", data.clientId).in("status", ["active", "trialing", "past_due"]);
-    if (subs?.length) {
-      const { createStripeClient, getStripeErrorMessage } = await import("@/lib/stripe.server");
-      for (const s of subs) {
-        try {
-          await createStripeClient(s.environment as "sandbox" | "live").subscriptions.update(s.stripe_subscription_id, { cancel_at_period_end: true });
-        } catch (e) {
-          throw new Error("Couldn't stop their plan: " + getStripeErrorMessage(e));
+    try {
+      const { createStripeClient } = await import("@/lib/stripe.server");
+      const { data: subs, error } = await supabaseAdmin.from("subscriptions")
+        .select("stripe_subscription_id, environment, status").eq("user_id", data.clientId);
+      if (error) throw error;
+      let endsAt = 0;
+      const scheduled: { id: string; environment: "sandbox" | "live" }[] = [];
+      for (const s of subs ?? []) {
+        if (removalMode(s.status) === "none") continue;
+        if (s.environment !== "sandbox" && s.environment !== "live") throw new Error("Invalid payment environment");
+        const stripe = createStripeClient(s.environment);
+        const current = await stripe.subscriptions.retrieve(s.stripe_subscription_id);
+        const mode = removalMode(current.status);
+        if (mode === "period_end") {
+          const updated = await stripe.subscriptions.update(current.id, { cancel_at: null, cancel_at_period_end: true });
+          const end = Math.max(updated.trial_end ?? 0, ...updated.items.data.map((i) => i.current_period_end ?? 0));
+          if (!end) throw new Error("Couldn't find the plan's end date. Please try again.");
+          endsAt = Math.max(endsAt, end * 1000);
+          scheduled.push({ id: current.id, environment: s.environment });
+        } else if (mode === "immediate") {
+          await stripe.subscriptions.cancel(current.id);
         }
       }
+      const deadline = new Date(Math.max(endsAt, Date.now())).toISOString();
+      const mark = await supabaseAdmin.from("coach_clients")
+        .update({ status: "leaving", ends_at: deadline, removal_subscriptions: scheduled })
+        .eq("coach_id", context.userId).eq("client_id", data.clientId);
+      if (mark.error) throw mark.error;
+      const offers = await supabaseAdmin.from("payment_requests").delete().eq("client_id", data.clientId).eq("status", "pending");
+      if (offers.error) throw offers.error;
+      const { finalizeRemoval } = await import("./client-removal.server");
+      await finalizeRemoval(data.clientId);
+      return { ok: true as const, endsAt: endsAt > Date.now() ? deadline : null };
+    } catch (error) {
+      const { getStripeErrorMessage } = await import("@/lib/stripe.server");
+      return { error: getStripeErrorMessage(error) };
     }
-    await supabaseAdmin.from("payment_requests").delete().eq("client_id", data.clientId).eq("status", "pending");
-    const { error: banErr } = await supabaseAdmin.auth.admin.updateUserById(data.clientId, { ban_duration: "876480h" });
-    if (banErr) throw new Error("We couldn't stop their sign-in. Please try again.");
-    const { error: unlinkErr } = await supabaseAdmin
-      .from("coach_clients")
-      .delete()
-      .eq("coach_id", context.userId)
-      .eq("client_id", data.clientId);
-    if (unlinkErr) {
-      await supabaseAdmin.auth.admin.updateUserById(data.clientId, { ban_duration: "none" });
-      throw new Error("We couldn't remove them from your list. Nothing was changed.");
+  });
+
+export const undoClientRemoval = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { clientId: string }) => {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(input.clientId)) throw new Error("Bad client id");
+    return input;
+  })
+  .handler(async ({ data, context }) => {
+    await assertCoach(context.supabase, context.userId);
+    try {
+      const { data: link, error } = await context.supabase.from("coach_clients").select("status, ends_at, removal_subscriptions")
+        .eq("coach_id", context.userId).eq("client_id", data.clientId).maybeSingle();
+      if (error) throw error;
+      if (link?.status !== "leaving" || !link.ends_at || Date.parse(link.ends_at) <= Date.now()) return { error: "Their access has already ended." };
+      const { createStripeClient } = await import("@/lib/stripe.server");
+      const scheduled = link.removal_subscriptions;
+      if (!Array.isArray(scheduled)) throw new Error("Could not read the scheduled plans.");
+      for (const item of scheduled) {
+        if (!item || typeof item !== "object" || Array.isArray(item) || typeof item.id !== "string" || (item.environment !== "sandbox" && item.environment !== "live")) throw new Error("Invalid scheduled plan.");
+        await createStripeClient(item.environment).subscriptions.update(item.id, { cancel_at: null, cancel_at_period_end: false });
+      }
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const restore = await supabaseAdmin.from("coach_clients").update({ status: "active", ends_at: null, removal_subscriptions: [] })
+        .eq("coach_id", context.userId).eq("client_id", data.clientId).eq("status", "leaving");
+      if (restore.error) throw restore.error;
+      return { ok: true as const };
+    } catch (error) {
+      const { getStripeErrorMessage } = await import("@/lib/stripe.server");
+      return { error: getStripeErrorMessage(error) };
     }
-    return { ok: true };
   });
