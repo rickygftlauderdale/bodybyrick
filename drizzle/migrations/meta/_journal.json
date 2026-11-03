@@ -141,6 +141,13 @@
       "when": 1793733252466,
       "tag": "0019_client_billing_access",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1793740908433,
+      "tag": "0020_beginner_simpler_workouts",
+      "breakpoints": true
     }
   ]
 }
