@@ -24,6 +24,8 @@
 - [x] Whole app unified to purple/gold (landing hero now matches the rest)
 
 ## TrainHeroic-style upgrade (see approved plan)
+- [x] P0 loose ends: deferred removal + undo + expiry safety net; server payment link guards; all subscription removal statuses; regression tests
+- [ ] P0 signed-in removal/undo end-to-end preview check (blocked: coach test session could not be authorized; existing clients were not modified)
 - [x] P0 Access fixes: coach lock, pending approval for link sign-ups, remove = plan ends at month end + offers withdrawn
 - [ ] P1 Exercise library (links + uploads) + lb default / kg toggle
 - [ ] P2 Programs → weeks → days, blocks, copy-on-assign

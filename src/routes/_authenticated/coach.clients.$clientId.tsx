@@ -178,7 +178,7 @@ function RemoveClientDialog({ clientId, name, onDone }: { clientId: string; name
         <AlertDialogHeader>
           <AlertDialogTitle>Remove {first}?</AlertDialogTitle>
           <AlertDialogDescription>
-            They come off your client list and their sign-in stops working. If this was a mistake, ask me and I can put them back.
+            Paid plans and trials end at their current period end, with app access until then. Without an active paid period, removal is immediate. Pending session offers are withdrawn.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
@@ -188,8 +188,9 @@ function RemoveClientDialog({ clientId, name, onDone }: { clientId: string; name
             onClick={async () => {
               setBusy(true);
               try {
-                await remove({ data: { clientId } });
-                toast.success(`${first} removed`);
+                const result = await remove({ data: { clientId } });
+                if ("error" in result) throw new Error(result.error);
+                toast.success(result.endsAt ? `${first} leaving on ${fmtDate(result.endsAt)}` : `${first} removed`);
                 onDone();
               } catch (e) {
                 toast.error(e instanceof Error ? e.message : "Could not remove them.");

@@ -44,7 +44,7 @@ export function AppShell({ title, back, children }: { title: string; back?: Reac
     navigate({ to: "/auth", replace: true });
   }
 
-  const pending = me?.role === "client" && me.linkStatus !== "active";
+  const pending = me?.role === "client" && !["active", "leaving"].includes(me.linkStatus ?? "");
   const nav = pending
     ? []
     : me?.role === "coach"
@@ -80,7 +80,7 @@ export function AppShell({ title, back, children }: { title: string; back?: Reac
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-3xl px-4 py-5">{pending ? <PendingNotice /> : children}</main>
+      <main className="mx-auto max-w-3xl px-4 py-5">{pending ? me?.linkStatus === "pending" ? <PendingNotice /> : <Empty>This account is no longer active. Please contact Coach Rick.</Empty> : children}</main>
       <nav className="fixed inset-x-0 bottom-0 z-20 border-t bg-ink pb-[env(safe-area-inset-bottom)] text-ink-foreground">
         <div className="mx-auto flex max-w-3xl">
           {nav.map((n) => (

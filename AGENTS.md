@@ -11,8 +11,11 @@
 
 ## Architecture rules
 - Data access goes through the browser client with RLS; privileged work (client invites) and AI calls live in `src/lib/coach.functions.ts` server functions. Why: RLS is the single source of client-data access control.
-- No sign-up ever gets the coach role (`handle_new_user` only makes a profile); clients get role + coach link from invite server functions, share-link joins start `coach_clients.status = 'pending'` and the app shell gates non-active clients. Why: one owner coach, and roles never come from user-editable metadata.
+- No sign-up ever gets the coach role (`handle_new_user` only makes a profile); clients get role + coach link from invite server functions, share-link joins start pending; active and unexpired leaving links retain app access. Why: owner-controlled admission and paid-period removal without metadata privileges.
 - Session/check-in ownership, submission locking and notifications are enforced in DB triggers (`guard_session`, `guard_checkin`). Why: clients and coaches can't tamper with each other's fields.
 - Check-in screenshots live in the private `checkin-photos` bucket under `{client_id}/{checkin_id}/`. Why: storage policies key off the first folder.
 - Payments run through built-in Stripe: `src/lib/payments.functions.ts` (checkout/cancel/switch), webhook at `src/routes/api/public/payments/webhook.ts` writes `subscriptions` and marks `payment_requests` paid. Why: the webhook is the only writer of billing state, so the app never trusts the browser about payments.
 - Billing never gates app access; `billingFlag` in `src/lib/billing.ts` only flags clients to the coach. Why: the coach decides what to do with unpaid clients.
+- Coach removal persists a leaving deadline and scheduled Stripe IDs; active/trialing/past_due cancel at period end, unpaid/incomplete/paused immediately. Only due leaving links are banned and deleted by webhook or authenticated self/coach load checks, and only the coach can undo. Why: paid access survives removal requests without allowing clients to reverse them.
+- Every payment server function checks the authenticated client's link before Stripe calls; pending, declined, absent, expired and leaving links cannot initiate billing changes. Why: hidden UI is not authorization and client keep/portal actions must not override coach removal.
+- Subscription rows are written only by the verified Stripe webhook; removal helpers never reconcile or mutate them. Why: payment state remains provider-authoritative.

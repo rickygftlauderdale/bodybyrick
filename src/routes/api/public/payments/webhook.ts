@@ -15,7 +15,7 @@ async function upsertSub(sub: any, env: StripeEnv) {
   const priceId = item?.price?.lookup_key || item?.price?.metadata?.lovable_external_id || item?.price?.id;
   const db = await admin();
   const { data: existing } = await db.from("subscriptions").select("id").eq("stripe_subscription_id", sub.id).maybeSingle();
-  await db.from("subscriptions").upsert(
+  const { error: writeError } = await db.from("subscriptions").upsert(
     {
       user_id: userId,
       stripe_subscription_id: sub.id,
@@ -33,6 +33,11 @@ async function upsertSub(sub: any, env: StripeEnv) {
     },
     { onConflict: "stripe_subscription_id" },
   );
+  if (writeError) throw writeError;
+  if (sub.status === "canceled") {
+    const { finalizeRemoval } = await import("@/lib/client-removal.server");
+    await finalizeRemoval(userId);
+  }
   if (!existing) {
     const { data: link } = await db.from("coach_clients").select("coach_id").eq("client_id", userId).maybeSingle();
     const { data: p } = await db.from("profiles").select("full_name").eq("id", userId).maybeSingle();

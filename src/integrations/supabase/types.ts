@@ -94,7 +94,9 @@ export type Database = {
           client_id: string
           coach_id: string
           created_at: string
+          ends_at: string | null
           id: string
+          removal_subscriptions: Json
           status: string
         }
         Insert: {
@@ -102,7 +104,9 @@ export type Database = {
           client_id: string
           coach_id: string
           created_at?: string
+          ends_at?: string | null
           id?: string
+          removal_subscriptions?: Json
           status?: string
         }
         Update: {
@@ -110,7 +114,9 @@ export type Database = {
           client_id?: string
           coach_id?: string
           created_at?: string
+          ends_at?: string | null
           id?: string
+          removal_subscriptions?: Json
           status?: string
         }
         Relationships: []

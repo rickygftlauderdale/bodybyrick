@@ -3,6 +3,14 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { type StripeEnv, createStripeClient, getStripeErrorMessage } from "@/lib/stripe.server";
 import { PLAN_IDS, TRIAL_DAYS, cancellationDate } from "@/lib/billing";
 
+import { hasClientAccess, PAYMENT_LINK_ERROR } from "@/lib/client-access";
+
+async function assertPaymentLink(supabase: any, userId: string) {
+  const { data: link, error } = await supabase.from("coach_clients").select("status, ends_at").eq("client_id", userId).maybeSingle();
+  if (error || !hasClientAccess(link)) throw new Error(PAYMENT_LINK_ERROR);
+  if (link.status === "leaving") throw new Error("Your plan is ending at Coach Rick’s request. Contact him before changing billing.");
+}
+
 type Env = { environment: StripeEnv };
 const envOk = (e: unknown): e is StripeEnv => e === "sandbox" || e === "live";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -20,12 +28,12 @@ async function resolveOrCreateCustomer(
   if (options.userId && !/^[a-zA-Z0-9_-]+$/.test(options.userId)) throw new Error("Invalid userId");
   if (options.userId) {
     const found = await stripe.customers.search({ query: `metadata['userId']:'${options.userId}'`, limit: 1 });
-    if (found.data.length) return found.data[0]!.id;
+    if (found.data[0]) return found.data[0].id;
   }
   if (options.email) {
     const existing = await stripe.customers.list({ email: options.email, limit: 1 });
-    if (existing.data.length) {
-      const customer = existing.data[0]!;
+    if (existing.data[0]) {
+      const customer = existing.data[0];
       if (options.userId && customer.metadata?.["userId"] !== options.userId) {
         await stripe.customers.update(customer.id, { metadata: { ...customer.metadata, userId: options.userId } });
       }
@@ -69,6 +77,7 @@ export const createPlanCheckout = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }): Promise<{ clientSecret: string } | { error: string }> => {
     try {
+      await assertPaymentLink(context.supabase, context.userId);
       const { supabase, userId } = context;
       const { data: rows } = await supabase.from("subscriptions").select("status").eq("user_id", userId).eq("environment", data.environment);
       if (rows?.some((r) => LIVE_STATUSES.includes(r.status))) return { error: "You already have a plan. Use “Switch to this plan” instead." };
@@ -76,10 +85,10 @@ export const createPlanCheckout = createServerFn({ method: "POST" })
       const { data: { user } } = await supabase.auth.getUser();
       const stripe = createStripeClient(data.environment);
       const prices = await stripe.prices.list({ lookup_keys: [data.priceId] });
-      if (!prices.data.length) return { error: "Plan price not found" };
+      if (!prices.data[0]) return { error: "Plan price not found" };
       const customer = await resolveOrCreateCustomer(stripe, { email: user?.email ?? undefined, userId });
       const session = await createWithTax(stripe, {
-        line_items: [{ price: prices.data[0]!.id, quantity: 1 }],
+        line_items: [{ price: prices.data[0].id, quantity: 1 }],
         mode: "subscription",
         ui_mode: "embedded_page",
         return_url: data.returnUrl,
@@ -106,6 +115,7 @@ export const createSessionOfferCheckout = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }): Promise<{ clientSecret: string } | { error: string }> => {
     try {
+      await assertPaymentLink(context.supabase, context.userId);
       const { supabase, userId } = context;
       const { data: req } = await supabase.from("payment_requests").select("*").eq("id", data.requestId).eq("client_id", userId).maybeSingle();
       if (!req) return { error: "Offer not found" };
@@ -113,8 +123,8 @@ export const createSessionOfferCheckout = createServerFn({ method: "POST" })
       const { data: { user } } = await supabase.auth.getUser();
       const stripe = createStripeClient(data.environment);
       const prices = await stripe.prices.list({ lookup_keys: ["in_person_single"] });
-      if (!prices.data.length) return { error: "Session product not found" };
-      const p = prices.data[0]!.product;
+      if (!prices.data[0]) return { error: "Session product not found" };
+      const p = prices.data[0].product;
       const productId = typeof p === "string" ? p : p.id;
       const customer = await resolveOrCreateCustomer(stripe, { email: user?.email ?? undefined, userId });
       const label = `${req.sessions} in-person session${req.sessions > 1 ? "s" : ""}`;
@@ -139,6 +149,7 @@ export const cancelPlan = createServerFn({ method: "POST" })
   .inputValidator((d: Env) => { if (!envOk(d.environment)) throw new Error("Bad environment"); return d; })
   .handler(async ({ data, context }): Promise<{ cancelAt: string } | { error: string }> => {
     try {
+      await assertPaymentLink(context.supabase, context.userId);
       const sub = await latestSub(context.supabase, context.userId, data.environment);
       if (!sub || !LIVE_STATUSES.includes(sub.status)) return { error: "No active plan" };
       const { at } = cancellationDate(new Date(), sub.trial_end ? new Date(sub.trial_end) : null);
@@ -159,6 +170,7 @@ export const keepPlan = createServerFn({ method: "POST" })
   .inputValidator((d: Env) => { if (!envOk(d.environment)) throw new Error("Bad environment"); return d; })
   .handler(async ({ data, context }): Promise<{ ok: true } | { error: string }> => {
     try {
+      await assertPaymentLink(context.supabase, context.userId);
       const sub = await latestSub(context.supabase, context.userId, data.environment);
       if (!sub) return { error: "No plan" };
       const stripe = createStripeClient(data.environment);
@@ -179,15 +191,17 @@ export const changePlan = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }): Promise<{ ok: true } | { error: string }> => {
     try {
+      await assertPaymentLink(context.supabase, context.userId);
       const sub = await latestSub(context.supabase, context.userId, data.environment);
       if (!sub || !LIVE_STATUSES.includes(sub.status)) return { error: "No active plan" };
       if (sub.price_id === data.priceId) return { error: "You're already on this plan" };
       const stripe = createStripeClient(data.environment);
       const prices = await stripe.prices.list({ lookup_keys: [data.priceId] });
-      if (!prices.data.length) return { error: "Plan price not found" };
+      if (!prices.data[0]) return { error: "Plan price not found" };
       const current = await stripe.subscriptions.retrieve(sub.stripe_subscription_id);
+      if (!current.items.data[0]) return { error: "Plan item not found" };
       await stripe.subscriptions.update(sub.stripe_subscription_id, {
-        items: [{ id: current.items.data[0]!.id, price: prices.data[0]!.id }],
+        items: [{ id: current.items.data[0].id, price: prices.data[0].id }],
         proration_behavior: "none",
       });
       return { ok: true };
@@ -205,6 +219,7 @@ export const openBillingPortal = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }): Promise<{ url: string } | { error: string }> => {
     try {
+      await assertPaymentLink(context.supabase, context.userId);
       const { data: row } = await context.supabase.from("subscriptions").select("stripe_customer_id")
         .eq("user_id", context.userId).eq("environment", data.environment)
         .order("created_at", { ascending: false }).limit(1).maybeSingle();
