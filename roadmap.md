@@ -1,7 +1,7 @@
 # Roadmap
 
-- [ ] Separate shareable trial/pay-now links, explicit monthly checkout choice, and payment-rule tests; do not publish automatically.
-- [ ] Check current clients’ billing and explain whether re-adding accounts is needed; preserve all accounts.
+- [x] Separate shareable trial/pay-now links and explicit monthly checkout choice; 44 targeted tests passed, coach sharing and Rosa’s test checkout opened without payment; not published, live purchase untested.
+- [x] Current billing checked: Catharina/Pedro/Rosa active without subscriptions, P0 Tester pending without subscription; keep accounts, no re-adding needed.
 
 - [x] Enable built-in test payments
 - [x] Card-upfront 14-day trial + plan checkout (Plan tab)

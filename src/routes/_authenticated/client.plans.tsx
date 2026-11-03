@@ -15,7 +15,7 @@ import { cancelPlan, changePlan, createPlanCheckout, createSessionOfferCheckout,
 
 export const Route = createFileRoute("/_authenticated/client/plans")({
   head: () => pageHead("Your plan"),
-  validateSearch: (s: Record<string, unknown>): { checkout?: string; mode?: CheckoutMode } => ({ checkout: typeof s["checkout"] === "string" ? s["checkout"] : undefined, mode: checkoutMode(s["mode"]) }),
+  validateSearch: (s: Record<string, unknown>): { checkout?: string | undefined; mode?: CheckoutMode | undefined } => ({ checkout: typeof s["checkout"] === "string" ? s["checkout"] : undefined, mode: checkoutMode(s["mode"]) }),
   component: PlansPage,
 });
 

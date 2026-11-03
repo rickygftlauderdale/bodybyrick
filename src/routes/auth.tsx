@@ -20,7 +20,7 @@ export const Route = createFileRoute("/auth")({
     ],
   }),
   component: AuthPage,
-  validateSearch: (s: Record<string, unknown>): { billingMode?: CheckoutMode } => ({ billingMode: s["billingMode"] === "trial" || s["billingMode"] === "pay_now" ? checkoutMode(s["billingMode"]) : undefined }),
+  validateSearch: (s: Record<string, unknown>): { billingMode?: CheckoutMode | undefined } => ({ billingMode: s["billingMode"] === "trial" || s["billingMode"] === "pay_now" ? checkoutMode(s["billingMode"]) : undefined }),
 });
 
 
