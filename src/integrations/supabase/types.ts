@@ -88,6 +88,39 @@ export type Database = {
         }
         Relationships: []
       }
+      client_billing_exceptions: {
+        Row: {
+          client_id: string
+          coach_id: string
+          created_at: string
+        }
+        Insert: {
+          client_id: string
+          coach_id: string
+          created_at?: string
+        }
+        Update: {
+          client_id?: string
+          coach_id?: string
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_billing_exceptions_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_billing_exceptions_coach_id_fkey"
+            columns: ["coach_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       client_blocks: {
         Row: {
           id: string
@@ -823,6 +856,7 @@ export type Database = {
         Row: {
           cancel_at: string | null
           cancel_at_period_end: boolean
+          checkout_verified: boolean
           created_at: string
           current_period_end: string | null
           current_period_start: string | null
@@ -840,6 +874,7 @@ export type Database = {
         Insert: {
           cancel_at?: string | null
           cancel_at_period_end?: boolean
+          checkout_verified?: boolean
           created_at?: string
           current_period_end?: string | null
           current_period_start?: string | null
@@ -857,6 +892,7 @@ export type Database = {
         Update: {
           cancel_at?: string | null
           cancel_at_period_end?: boolean
+          checkout_verified?: boolean
           created_at?: string
           current_period_end?: string | null
           current_period_start?: string | null
@@ -1058,6 +1094,7 @@ export type Database = {
         }
         Returns: string
       }
+      has_coaching_access: { Args: never; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
