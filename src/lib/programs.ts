@@ -33,16 +33,8 @@ function rows(w: WorkoutTree): RowData[][] {
 export async function saveWorkout(before: WorkoutTree, after: WorkoutTree, client: boolean) {
   const old = rows(before), next = rows(after), tables=tableNames[client ? "client" : "program"];
   const diffs = tables.map((_,i)=>changedRows(old[i] ?? [],next[i] ?? []));
-  // Delete only removed ids, children first; persist unchanged ids and canonical targets.
-  for (let i=3;i>=1;i--) {
-    const table=tables[i], diff=diffs[i]; if (!table || !diff) continue;
-    if (diff.deleted.length) { const r=await supabase.from(table).delete().in("id",diff.deleted); if(r.error)throw r.error; }
-  }
-  for (let i=0;i<tables.length;i++) {
-    const table=tables[i], diff=diffs[i]; if (!table || !diff) continue;
-    for(const row of diff.updated) { const r=await supabase.from(table).update(row as never).eq("id",row.id); if(r.error)throw r.error; }
-    if(diff.inserted.length) { const r=await supabase.from(table).insert(diff.inserted as never); if(r.error)throw r.error; }
-  }
+  const result=await supabase.rpc("save_workout_changes",{_client:client,_changes:diffs});
+  if(result.error)throw result.error;
 }
 export function loggerExercises(w: WorkoutTree) {
   return w.blocks.flatMap(b=>b.exercises).map((e,i)=>({ ...e, position:i, target_sets:e.sets.length, target_reps:formatPrescription(e.sets[0] ?? {reps_min:null,reps_max:null,duration_sec:null}) }));

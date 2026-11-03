@@ -23,7 +23,7 @@ export const Route = createFileRoute("/_authenticated/client/workout/$sessionId"
   component: LogWorkout,
 });
 
-type Cell = { weight: string; reps: string; comment: string; saved?: boolean; canonicalWeight?: number | null | undefined };
+type Cell = { weight: string; reps: string; comment: string; duration?: string; saved?: boolean; canonicalWeight?: number | null | undefined };
 const key = (p: number, s: number) => `${p}-${s}`;
 
 function LogWorkout() {
@@ -55,7 +55,7 @@ function LogWorkout() {
     const c: Record<string, Cell> = {};
     const ex: Record<number, number> = {};
     for (const s of data.session.session_sets) {
-      c[key(s.exercise_position, s.set_number)] = { weight: displayWeight(s.weight, unit), canonicalWeight: s.weight, reps: s.reps?.toString() ?? "", comment: s.comment, saved: true };
+      c[key(s.exercise_position, s.set_number)] = { weight: displayWeight(s.weight, unit), canonicalWeight: s.weight, reps: s.reps?.toString() ?? "", duration: s.duration_sec == null ? "" : formatPrescription({reps_min:null,reps_max:null,duration_sec:s.duration_sec}), comment: s.comment, saved: true };
       ex[s.exercise_position] = Math.max(ex[s.exercise_position] ?? 0, s.set_number);
     }
     setCells(c);
@@ -70,7 +70,12 @@ function LogWorkout() {
 
   const rowFor = (pos: number, name: string, set: number) => {
     const c = cells[key(pos, set)];
+    const weight=c?.weight?Number(c.weight.replace(",",".")):null;
+    if(weight!==null&&(!Number.isFinite(weight)||weight<0))throw new Error("Enter a valid weight.");
+    const duration=c?.duration ? parsePrescription(c.duration).duration_sec : null;
+    if(c?.duration && duration===null)throw new Error("Enter time as minutes:seconds.");
     return {
+      duration_sec:duration,
       client_set_id: exercises.find(e=>e.position===pos)?.sets.find(s=>s.set_number===set)?.id ?? null,
       session_id: sessionId, exercise_position: pos, exercise_name: name, set_number: set,
       weight: c?.canonicalWeight !== undefined ? c.canonicalWeight : c?.weight ? toKg(Number(c.weight.replace(",", ".")), unit) : null,
@@ -82,7 +87,8 @@ function LogWorkout() {
   async function saveCell(pos: number, name: string, set: number) {
     const c = cells[key(pos, set)];
     if (!c || locked) return;
-    const { error } = await supabase.from("session_sets").upsert(rowFor(pos, name, set), { onConflict: "session_id,exercise_position,set_number" });
+    let row; try { row=rowFor(pos,name,set); } catch(e) {toast.error(e instanceof Error?e.message:"Invalid set");return;}
+    const { error } = await supabase.from("session_sets").upsert(row, { onConflict: "session_id,exercise_position,set_number" });
     if (error) return void toast.error("Couldn't save set: " + error.message);
     setCells((cs) => ({ ...cs, [key(pos, set)]: { ...c, ...cs[key(pos, set)], saved: true } }));
   }
@@ -144,7 +150,7 @@ function LogWorkout() {
               {Array.from({ length: n }, (_, i) => i + 1).map((set) => {
                 const c = cells[key(e.position, set)];
                 const prescription = e.sets.find(s=>s.set_number===set);
-                const done = c?.saved && (c.weight || c.reps);
+                const done = c?.saved && (c.weight || c.reps || c.duration);
                 return (
                   <div key={set} className="mt-2">
                     <div className="grid grid-cols-[2rem_1fr_1fr_2.5rem] items-center gap-2">
@@ -159,11 +165,11 @@ function LogWorkout() {
                         aria-label={`${e.name} set ${set} weight`}
                       />
                       <Input
-                        inputMode="numeric" disabled={locked} className="h-12 text-center text-lg font-semibold tabular"
-                        placeholder={prescription ? formatPrescription(prescription) : e.target_reps} value={c?.reps ?? ""}
-                        onChange={(ev) => setCell(e.position, set, { reps: ev.target.value.replace(/\D/g, "") })}
+                        inputMode={prescription?.duration_sec != null ? "text" : "numeric"} disabled={locked} className="h-12 text-center text-lg font-semibold tabular"
+                        placeholder={prescription ? formatPrescription(prescription) : e.target_reps} value={prescription?.duration_sec != null ? c?.duration ?? "" : c?.reps ?? ""}
+                        onChange={(ev) => setCell(e.position, set, prescription?.duration_sec != null ? {duration:ev.target.value} : { reps: ev.target.value.replace(/\D/g, "") })}
                         onBlur={() => saveCell(e.position, e.name, set)}
-                        aria-label={`${e.name} set ${set} reps`}
+                        aria-label={`${e.name} set ${set} ${prescription?.duration_sec != null ? "time" : "reps"}`}
                       />
                       <Button size="icon" variant="ghost" disabled={locked} aria-label="Add note"
                         onClick={() => setNotes((x) => ({ ...x, [key(e.position, set)]: !x[key(e.position, set)] }))}>
