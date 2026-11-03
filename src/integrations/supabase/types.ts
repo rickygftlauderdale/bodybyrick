@@ -1035,6 +1035,14 @@ export type Database = {
         Args: { _changes: Json; _client: boolean }
         Returns: undefined
       }
+      seed_bodybyrick_library: {
+        Args: { p_coach: string; p_library: Json }
+        Returns: number
+      }
+      seed_bodybyrick_program: {
+        Args: { p: Json; p_coach: string }
+        Returns: boolean
+      }
     }
     Enums: {
       app_role: "coach" | "client"

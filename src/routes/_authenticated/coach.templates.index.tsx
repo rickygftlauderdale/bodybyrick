@@ -1,8 +1,10 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
-import { ChevronRight, Plus } from "lucide-react";
+import { ChevronRight, Plus, RotateCcw } from "lucide-react";
+import { restoreStarterTemplates } from "@/lib/coach.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell, Empty, Loading, pageHead } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -19,6 +21,19 @@ function Templates() {
   const navigate = useNavigate();
   const [name, setName] = useState("");
   const { data, isLoading } = useQuery(programsQuery);
+  const qc = useQueryClient();
+  const restoreFn = useServerFn(restoreStarterTemplates);
+  const [restoring, setRestoring] = useState(false);
+  async function restore() {
+    if (!confirm("Add any missing starter exercises and programs? Nothing you already have will be changed.")) return;
+    setRestoring(true);
+    try {
+      const r = await restoreFn();
+      toast.success(`Added ${r.exercisesAdded} exercises and ${r.programsAdded} programs`);
+      await qc.invalidateQueries();
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't restore templates"); }
+    finally { setRestoring(false); }
+  }
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
@@ -33,6 +48,9 @@ function Templates() {
         <Input placeholder="New program name, e.g. Physique" value={name} onChange={(e) => setName(e.target.value)} required />
         <Button type="submit" variant="volt"><Plus /> Create</Button>
       </form>
+      <div className="mb-4 flex justify-end">
+        <Button variant="ghost" size="sm" disabled={restoring} onClick={restore}><RotateCcw /> {restoring ? "Restoring…" : "Restore starter templates"}</Button>
+      </div>
       {isLoading ? <Loading /> : !data?.length ? <Empty>No programs yet.</Empty> : (
         <ul className="divide-y overflow-hidden rounded-xl border bg-card">
           {data.map((t) => (
