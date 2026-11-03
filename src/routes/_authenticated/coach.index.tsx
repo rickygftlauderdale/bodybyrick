@@ -34,8 +34,8 @@ function useDashboard(coachId?: string) {
       const [links, assignments, sessions, checkins] = await Promise.all([
         supabase.from("coach_clients").select("client_id, checkin_interval_weeks, status, ends_at").eq("coach_id", coachId),
         supabase
-          .from("assignments")
-          .select("id, client_id, scheduled_date, status, workout_templates(name)")
+          .from("client_workouts")
+          .select("id, client_id, scheduled_date, status, title, week, day")
           .eq("coach_id", coachId)
           .eq("status", "assigned")
           .order("scheduled_date"),
@@ -104,7 +104,7 @@ function CoachDashboard() {
           <List>
             {notSubmitted.map((a) => (
               <Row key={a.id} to="/coach/clients/$clientId" params={{ clientId: a.client_id }}
-                title={`${names[a.client_id] ?? "Client"} · ${a.workout_templates?.name ?? "Workout"}`}
+                title={`${names[a.client_id] ?? "Client"} · ${a.title || `Week ${a.week} Day ${a.day}`}`}
                 sub={fmtDate(a.scheduled_date)}
                 badge={a.scheduled_date < today ? <Badge variant="destructive">Overdue</Badge> : <Badge>Today</Badge>} />
             ))}
@@ -138,7 +138,7 @@ function CoachDashboard() {
           <List>
             {upcoming.map((a) => (
               <Row key={a.id} to="/coach/clients/$clientId" params={{ clientId: a.client_id }}
-                title={`${names[a.client_id] ?? "Client"} · ${a.workout_templates?.name ?? "Workout"}`} sub={fmtDate(a.scheduled_date)} />
+                title={`${names[a.client_id] ?? "Client"} · ${a.title || `Week ${a.week} Day ${a.day}`}`} sub={fmtDate(a.scheduled_date)} />
             ))}
           </List>
         )}

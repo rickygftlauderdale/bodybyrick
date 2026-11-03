@@ -1,119 +1,37 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { ArrowDown, ArrowLeft, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, Copy, Plus, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell, Loading, pageHead } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-
-export const Route = createFileRoute("/_authenticated/coach/templates/$templateId")({
-  head: () => pageHead("Edit plan"),
-  component: EditTemplate,
-});
-
-type Ex = { name: string; target_sets: number; target_reps: string; instructions: string };
-
-function EditTemplate() {
-  const { templateId } = Route.useParams();
-  const navigate = useNavigate();
-  const qc = useQueryClient();
-  const { data, isLoading } = useQuery({
-    queryKey: ["template", templateId],
-    queryFn: async () =>
-      (await supabase.from("workout_templates").select("*, template_exercises(*)").eq("id", templateId).single()).data,
-  });
-  const [name, setName] = useState("");
-  const [desc, setDesc] = useState("");
-  const [exs, setExs] = useState<Ex[]>([]);
-  const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    if (!data) return;
-    setName(data.name);
-    setDesc(data.description);
-    setExs(
-      [...data.template_exercises]
-        .sort((a, b) => a.position - b.position)
-        .map(({ name, target_sets, target_reps, instructions }) => ({ name, target_sets, target_reps, instructions })),
-    );
-  }, [data]);
-
-  const upd = (i: number, patch: Partial<Ex>) => setExs((xs) => xs.map((x, j) => (j === i ? { ...x, ...patch } : x)));
-  const move = (i: number, d: number) =>
-    setExs((xs) => {
-      const j = i + d;
-      if (j < 0 || j >= xs.length) return xs;
-      const c = [...xs];
-      [c[i], c[j]] = [c[j]!, c[i]!];
-      return c;
-    });
-
-  async function save() {
-    setSaving(true);
-    const { error } = await supabase.from("workout_templates").update({ name, description: desc }).eq("id", templateId);
-    const { error: e2 } = await supabase.from("template_exercises").delete().eq("template_id", templateId);
-    const rows = exs.filter((x) => x.name.trim()).map((x, i) => ({ ...x, template_id: templateId, position: i }));
-    const { error: e3 } = rows.length ? await supabase.from("template_exercises").insert(rows) : { error: null };
-    setSaving(false);
-    const err = error || e2 || e3;
-    if (err) return void toast.error(err.message);
-    toast.success("Plan saved");
-    qc.invalidateQueries({ queryKey: ["templates"] });
-    qc.invalidateQueries({ queryKey: ["template", templateId] });
-  }
-
-  async function remove() {
-    if (!confirm("Delete this template? Assigned workouts using it will be removed.")) return;
-    await supabase.from("workout_templates").delete().eq("id", templateId);
-    navigate({ to: "/coach/templates" });
-  }
-
-  const back = (
-    <Link to="/coach/templates" className="grid h-10 w-10 place-items-center rounded-full hover:bg-secondary" aria-label="Back">
-      <ArrowLeft className="h-5 w-5" />
-    </Link>
-  );
-
-  if (isLoading) return <AppShell title="Plan" back={back}><Loading /></AppShell>;
-
-  return (
-    <AppShell title="Edit plan" back={back}>
-      <div className="space-y-3">
-        <div className="space-y-1.5"><Label>Name</Label><Input value={name} onChange={(e) => setName(e.target.value)} /></div>
-        <div className="space-y-1.5"><Label>Description</Label><Textarea rows={2} value={desc} onChange={(e) => setDesc(e.target.value)} /></div>
-      </div>
-      <h2 className="mb-2 mt-6 text-xl font-bold">Exercises</h2>
-      <div className="space-y-3">
-        {exs.map((x, i) => (
-          <div key={i} className="rounded-xl border bg-card p-3">
-            <div className="flex items-center gap-1">
-              <span className="w-6 font-display text-xl font-bold text-muted-foreground">{i + 1}</span>
-              <Input value={x.name} placeholder="Exercise name" onChange={(e) => upd(i, { name: e.target.value })} />
-              <Button size="icon" variant="ghost" onClick={() => move(i, -1)} aria-label="Move up"><ArrowUp /></Button>
-              <Button size="icon" variant="ghost" onClick={() => move(i, 1)} aria-label="Move down"><ArrowDown /></Button>
-              <Button size="icon" variant="ghost" onClick={() => setExs((xs) => xs.filter((_, j) => j !== i))} aria-label="Remove"><Trash2 /></Button>
-            </div>
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              <div className="space-y-1"><Label className="text-xs">Sets</Label>
-                <Input type="number" inputMode="numeric" min={1} max={20} value={x.target_sets} onChange={(e) => upd(i, { target_sets: Number(e.target.value) || 1 })} /></div>
-              <div className="space-y-1"><Label className="text-xs">Reps</Label>
-                <Input value={x.target_reps} placeholder="8-10" onChange={(e) => upd(i, { target_reps: e.target.value })} /></div>
-            </div>
-            <Textarea className="mt-2" rows={2} placeholder="Coaching instructions" value={x.instructions} onChange={(e) => upd(i, { instructions: e.target.value })} />
-          </div>
-        ))}
-        <Button variant="outline" className="w-full" onClick={() => setExs((xs) => [...xs, { name: "", target_sets: 3, target_reps: "10", instructions: "" }])}>
-          <Plus /> Add exercise
-        </Button>
-      </div>
-      <div className="mt-6 flex gap-2">
-        <Button variant="ghost" onClick={remove}><Trash2 /> Delete</Button>
-        <Button className="ml-auto" size="lg" onClick={save} disabled={saving}>{saving ? "Saving…" : "Save plan"}</Button>
-      </div>
-    </AppShell>
-  );
+import { WorkoutEditor } from "@/components/WorkoutEditor";
+import { libraryQuery } from "@/lib/library";
+import { loadWorkout } from "@/lib/programs";
+import logo from "@/assets/logo.png";
+export const Route=createFileRoute("/_authenticated/coach/templates/$templateId")({head:()=>pageHead("Program builder"),component:ProgramEditor});
+function ProgramEditor(){
+ const {templateId}=Route.useParams();const qc=useQueryClient();const [selected,setSelected]=useState("");
+ const {data,isLoading}=useQuery({queryKey:["program",templateId],queryFn:async()=>{const r=await supabase.from("programs").select("*, program_workouts(*)").eq("id",templateId).single();if(r.error)throw r.error;return r.data;}});
+ const {data:library}=useQuery(libraryQuery);
+ const [name,setName]=useState(""),[description,setDescription]=useState(""),[cover,setCover]=useState(""),[week,setWeek]=useState(1),[day,setDay]=useState(1),[weeks,setWeeks]=useState(1);
+ useEffect(()=>{if(data){setName(data.name);setDescription(data.description);setCover(data.cover_url);setWeeks(Math.max(1,...data.program_workouts.map(w=>w.week)));}},[data]);
+ const {data:workout}=useQuery({queryKey:["workout-tree",selected],enabled:!!selected,queryFn:()=>loadWorkout(selected)});
+ const back=<Link to="/coach/templates" aria-label="Back"><ArrowLeft/></Link>;
+ async function action(fn:()=>PromiseLike<{error:unknown}>){try{const r=await fn();if(r.error)throw r.error;await qc.invalidateQueries();toast.success("Saved");}catch(e){toast.error(e instanceof Error?e.message:"Could not save. That day may already have a workout.");}}
+ if(isLoading||!data)return <AppShell title="Program" back={back}><Loading/></AppShell>;
+ return <AppShell title="Program builder" back={back}>
+ <div className="mb-5 flex items-center gap-3"><img src={cover||logo} alt="Program cover" className="h-20 w-20 rounded-lg object-cover"/><div className="min-w-0 flex-1"><Label>Program name</Label><Input value={name} onChange={e=>setName(e.target.value)}/></div></div>
+ <div className="space-y-2"><Label>Description</Label><Textarea value={description} onChange={e=>setDescription(e.target.value)}/><Label>Cover image URL</Label><Input type="url" value={cover} onChange={e=>setCover(e.target.value)} placeholder="https://"/><Button onClick={()=>action(()=>supabase.from("programs").update({name,description,cover_url:cover}).eq("id",templateId))}>Save program</Button></div>
+ <div className="my-5 flex flex-wrap gap-2"><Button variant="outline" onClick={()=>action(()=>supabase.rpc("duplicate_program",{_program:templateId}))}><Copy/> Duplicate program</Button><Button variant="ghost" onClick={async()=>{if(!confirm("Delete this program? Client copies and logs will be kept."))return;const r=await supabase.from("programs").delete().eq("id",templateId);if(r.error){toast.error(r.error.message);return;}window.location.assign("/coach/templates");}}><Trash2/> Delete</Button></div>
+ <section className="border-t py-4"><div className="flex items-center justify-between"><h2 className="text-2xl font-bold">Weeks & days</h2><Button variant="outline" onClick={()=>{setWeeks(w=>w+1);setWeek(weeks+1);setDay(1);}}><Plus/> Week</Button></div>
+ {Array.from({length:weeks},(_,i)=>i+1).map(n=><div key={n} className="mt-3"><h3 className="mb-2 font-bold">Week {n}</h3><div className="flex flex-wrap gap-2">{data.program_workouts.filter(w=>w.week===n).sort((a,b)=>a.day-b.day).map(w=><Button key={w.id} variant={selected===w.id?"default":"outline"} onClick={()=>setSelected(w.id)}>Day {w.day}{w.title?` · ${w.title}`:""}</Button>)}</div></div>)}
+ <div className="mt-4 flex flex-wrap items-end gap-2"><div><Label>Week</Label><Input className="w-20" type="number" min={1} value={week} onChange={e=>setWeek(Number(e.target.value))}/></div><div><Label>Day</Label><Input className="w-20" type="number" min={1} max={7} value={day} onChange={e=>setDay(Number(e.target.value))}/></div><Button variant="outline" onClick={()=>action(()=>supabase.from("program_workouts").insert({program_id:templateId,week,day}).select("id").single().then(r=>{if(r.data)setSelected(r.data.id);return r;}))}><Plus/> Day</Button>{selected&&<Button variant="outline" onClick={()=>action(()=>supabase.rpc("duplicate_program_workout",{_workout:selected,_program:templateId,_week:week,_day:day}))}><Copy/> Copy to day</Button>}</div>
+ </section>
+ {workout&&<><WorkoutEditor key={workout.id} initial={workout} library={library?.exercises??[]}/><Button className="mt-4" variant="ghost" onClick={()=>{if(confirm("Delete this workout? Client copies will be kept."))void action(()=>supabase.from("program_workouts").delete().eq("id",selected)).then(()=>setSelected(""));}}><Trash2/> Delete workout</Button></>}
+ </AppShell>;
 }

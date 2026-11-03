@@ -51,7 +51,7 @@ export function AppShell({ title, back, children }: { title: string; back?: Reac
     : me?.role === "coach"
       ? [
           { to: "/coach", label: "Dashboard", icon: Home },
-          { to: "/coach/templates", label: "Plans", icon: LayoutList },
+          { to: "/coach/templates", label: "Programs", icon: LayoutList },
           { to: "/library", label: "Library", icon: BookOpen },
         ]
       : [

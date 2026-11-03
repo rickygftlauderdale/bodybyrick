@@ -64,6 +64,48 @@
       "when": 1793675405741,
       "tag": "0008_p1_qualify_exercise_video_object_name",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1793676516626,
+      "tag": "0009_p2_program_structure",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1793676538307,
+      "tag": "0010_p2_atomic_assignment_and_duplicates",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1793676561159,
+      "tag": "0011_p2_legacy_backfill_session_compatibility",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1793676786977,
+      "tag": "0012_p2_atomic_editor_save",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1793676854824,
+      "tag": "0013_p2_editor_row_validation",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1793676911196,
+      "tag": "0014_p2_protect_started_workout_copies",
+      "breakpoints": true
     }
   ]
 }
