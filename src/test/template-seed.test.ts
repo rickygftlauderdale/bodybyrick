@@ -18,7 +18,7 @@ beforeAll(async () => {
     CREATE FUNCTION is_coach_of(uuid) RETURNS boolean LANGUAGE sql AS $$ SELECT false $$;
     CREATE TABLE workout_sessions(id uuid PRIMARY KEY DEFAULT gen_random_uuid()); CREATE TABLE session_sets(id uuid PRIMARY KEY DEFAULT gen_random_uuid());`);
   await db.exec(readFileSync("drizzle/migrations/0009_p2_program_structure.sql", "utf8"));
-  for (const f of ["0015_seed_program_template_functions", "0016_set_target_ranges", "0017_normalize_template_set_targets"]) await db.exec(readFileSync(`drizzle/migrations/${f}.sql`, "utf8"));
+  for (const f of ["0015_seed_program_template_functions", "0016_set_target_ranges", "0017_normalize_template_set_targets", "0020_beginner_simpler_workouts"]) await db.exec(readFileSync(`drizzle/migrations/${f}.sql`, "utf8"));
 }, 60000);
 afterAll(() => db.close());
 
@@ -46,5 +46,29 @@ describe.sequential("starter template seed", () => {
   it("refuses a non-coach target", async () => {
     await expect(db.query("SELECT seed_bodybyrick_library($1,$2::jsonb)", [client, JSON.stringify(seed.library)])).rejects.toThrow(/not a coach/);
     await expect(db.query("SELECT seed_bodybyrick_program($1,$2::jsonb)", [client, JSON.stringify(seed.programs[0])])).rejects.toThrow(/not a coach/);
+  });
+  it("beginner programs carry simpler names and plain how-to lines, still linked to the library", async () => {
+    const r = await db.query<{ total: number; howto: number; linked: number }>(
+      `SELECT count(*)::int total,
+              count(*) filter (where e.notes like 'How to do it:%')::int howto,
+              count(*) filter (where e.exercise_id is not null)::int linked
+       FROM program_exercises e
+       JOIN program_blocks b ON b.id = e.block_id
+       JOIN program_workouts w ON w.id = b.workout_id
+       JOIN programs p ON p.id = w.program_id
+       WHERE right(trim(p.name), 8) = 'Beginner'`);
+    expect(r.rows[0]).toEqual({ total: 744, howto: 744, linked: 744 });
+    // display names are the simpler snapshot; the library keeps the original name
+    const ren = await db.query<{ n: number; bad: number }>(
+      `SELECT count(*)::int n,
+              count(*) filter (where x.name = e.name)::int bad
+       FROM program_exercises e
+       JOIN program_blocks b ON b.id = e.block_id
+       JOIN program_workouts w ON w.id = b.workout_id
+       JOIN programs p ON p.id = w.program_id
+       JOIN exercises x ON x.id = e.exercise_id
+       WHERE right(trim(p.name), 8) = 'Beginner' AND e.name <> x.name`);
+    expect(ren.rows[0].n).toBe(144);
+    expect(ren.rows[0].bad).toBe(0);
   });
 });
