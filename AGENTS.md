@@ -11,7 +11,7 @@
 
 ## Architecture rules
 - Data access goes through the browser client with RLS; privileged work (client invites) and AI calls live in `src/lib/coach.functions.ts` server functions. Why: RLS is the single source of client-data access control.
-- No sign-up ever gets the coach role (`handle_new_user` only makes a profile); clients get role + coach link from invite server functions, share-link joins start pending; active and unexpired leaving links retain app access. Why: owner-controlled admission and paid-period removal without metadata privileges.
+- No sign-up ever gets the coach role (`handle_new_user` only makes a profile); clients get role + coach link from invite server functions, share-link joins start pending; eligible links also require billing authorization for coaching data. Why: owner-controlled admission without metadata privileges.
 - Session/check-in ownership, submission locking and notifications are enforced in DB triggers (`guard_session`, `guard_checkin`). Why: clients and coaches can't tamper with each other's fields.
 - Check-in screenshots live in the private `checkin-photos` bucket under `{client_id}/{checkin_id}/`. Why: storage policies key off the first folder.
 - Payments run through built-in Stripe: `src/lib/payments.functions.ts` (checkout/cancel/switch), webhook at `src/routes/api/public/payments/webhook.ts` writes `subscriptions` and marks `payment_requests` paid. Why: the webhook is the only writer of billing state, so the app never trusts the browser about payments.
