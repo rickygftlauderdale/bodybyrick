@@ -15,6 +15,22 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
 
+// A failed module-script import (stale cached page after a publish, or a
+// dropped network request) blanks the screen before any app code runs.
+// Reload once per path so the page recovers, without looping while offline.
+const recoverFailedImportScript = `(function(){
+  var key='bbr-module-import-retry';
+  window.addEventListener('error', function(e){
+    var t = e.target;
+    if (!t || t.tagName !== 'SCRIPT' || !t.src) return;
+    try {
+      if (sessionStorage.getItem(key) === window.location.pathname) return;
+      sessionStorage.setItem(key, window.location.pathname);
+    } catch (x) { return; }
+    window.location.reload();
+  }, true);
+})();`;
+
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
