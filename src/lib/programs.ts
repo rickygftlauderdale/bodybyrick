@@ -40,7 +40,7 @@ export async function saveWorkout(before: WorkoutTree, after: WorkoutTree, clien
   }
   for (let i=0;i<tables.length;i++) {
     const table=tables[i], diff=diffs[i]; if (!table || !diff) continue;
-    for(const row of diff.updated) { const r=await supabase.from(table).update(row).eq("id",row.id); if(r.error)throw r.error; }
+    for(const row of diff.updated) { const r=await supabase.from(table).update(row as never).eq("id",row.id); if(r.error)throw r.error; }
     if(diff.inserted.length) { const r=await supabase.from(table).insert(diff.inserted as never); if(r.error)throw r.error; }
   }
 }
