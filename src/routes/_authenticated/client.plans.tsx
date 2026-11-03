@@ -8,14 +8,14 @@ import { AppShell, Empty, Loading, Section, pageHead } from "@/components/AppShe
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { EmbeddedPay, PaymentTestModeBanner, paymentsEnv } from "@/components/Billing";
-import { PLANS, TRIAL_DAYS, planName } from "@/lib/billing";
+import { PLANS, TRIAL_DAYS, planName, checkoutMode, type CheckoutMode } from "@/lib/billing";
 import { getStripeEnvironment } from "@/lib/stripe";
 import { fmtDate, useMe } from "@/lib/me";
 import { cancelPlan, changePlan, createPlanCheckout, createSessionOfferCheckout, keepPlan, openBillingPortal } from "@/lib/payments.functions";
 
 export const Route = createFileRoute("/_authenticated/client/plans")({
   head: () => pageHead("Your plan"),
-  validateSearch: (s: Record<string, unknown>): { checkout?: string | undefined } => ({ checkout: typeof s["checkout"] === "string" ? s["checkout"] : undefined }),
+  validateSearch: (s: Record<string, unknown>) => ({ checkout: typeof s["checkout"] === "string" ? s["checkout"] : undefined, mode: checkoutMode(s["mode"]) }),
   component: PlansPage,
 });
 
@@ -23,7 +23,9 @@ const LIVE = ["active", "trialing", "past_due", "unpaid", "incomplete", "paused"
 
 function PlansPage() {
   const { data: me } = useMe();
-  const { checkout } = Route.useSearch();
+  const { checkout, mode } = Route.useSearch();
+  const [selectedMode, setSelectedMode] = useState<CheckoutMode>(mode);
+  useEffect(() => { setSelectedMode(mode); }, [mode]);
   const qc = useQueryClient();
   const [pay, setPay] = useState<null | { key: string; fetch: () => Promise<string> }>(null);
   const [busy, setBusy] = useState(false);
@@ -39,10 +41,11 @@ function PlansPage() {
     enabled: !!me,
     refetchInterval: checkout ? 3000 : false,
     queryFn: async () => {
+      if (!me) throw new Error("Sign in to view your plan.");
       const env = paymentsEnv();
       const [s, r] = await Promise.all([
-        supabase.from("subscriptions").select("*").eq("user_id", me!.id).eq("environment", env).order("created_at", { ascending: false }),
-        supabase.from("payment_requests").select("*").eq("client_id", me!.id).order("created_at", { ascending: false }),
+        supabase.from("subscriptions").select("*").eq("user_id", me.id).eq("environment", env).order("created_at", { ascending: false }),
+        supabase.from("payment_requests").select("*").eq("client_id", me.id).order("created_at", { ascending: false }),
       ]);
       return { subs: s.data ?? [], offers: r.data ?? [] };
     },
@@ -139,7 +142,13 @@ function PlansPage() {
       )}
 
       <Section title={sub ? "Switch plan" : "Choose a plan"}>
-        {!sub && !usedTrial && <p className="mb-3 text-sm text-muted-foreground">Start with a {TRIAL_DAYS}-day free trial. Your card is saved now and charged monthly after the trial unless you cancel. In-person sessions start once you're paying.</p>}
+        {!sub && !usedTrial && <div className="mb-3">
+          <div className="mb-3 grid grid-cols-2 gap-2" role="group" aria-label="Payment start">
+            <Button variant={selectedMode === "trial" ? "default" : "outline"} aria-pressed={selectedMode === "trial"} onClick={() => setSelectedMode("trial")}>{TRIAL_DAYS}-day trial</Button>
+            <Button variant={selectedMode === "pay_now" ? "default" : "outline"} aria-pressed={selectedMode === "pay_now"} onClick={() => setSelectedMode("pay_now")}>Pay now</Button>
+          </div>
+          <p className="text-sm text-muted-foreground">{selectedMode === "trial" ? `Your card is saved now and charged monthly after the ${TRIAL_DAYS}-day trial unless you cancel. The trial covers online coaching only.` : "No free trial. Your first monthly payment is due at checkout, then renews monthly. Cancellation requires 30 days’ notice."}</p>
+        </div>}
         <div className="space-y-3">
           {PLANS.map((p) => {
             const current = sub?.price_id === p.priceId;
@@ -157,8 +166,8 @@ function PlansPage() {
                       Switch to this plan
                     </Button>
                   ) : (
-                    <Button onClick={() => setPay({ key: p.priceId, fetch: async () => secret(await startPlan({ data: { priceId: p.priceId, returnUrl, environment: getStripeEnvironment() } })) })}>
-                      {usedTrial ? "Subscribe" : `Start ${TRIAL_DAYS}-day free trial`}
+                    <Button onClick={() => setPay({ key: `${p.priceId}-${selectedMode}`, fetch: async () => secret(await startPlan({ data: { priceId: p.priceId, mode: usedTrial ? "pay_now" : selectedMode, returnUrl, environment: getStripeEnvironment() } })) })}>
+                      {usedTrial || selectedMode === "pay_now" ? `Pay $${p.price} & join now` : `Start ${TRIAL_DAYS}-day free trial`}
                     </Button>
                   )}
                 </div>

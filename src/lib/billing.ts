@@ -8,6 +8,11 @@ export const PLANS = [
 export type PlanPriceId = (typeof PLANS)[number]["priceId"];
 export const PLAN_IDS: readonly string[] = PLANS.map((p) => p.priceId);
 export const TRIAL_DAYS = 14;
+export type CheckoutMode = "trial" | "pay_now";
+export const checkoutMode = (value: unknown): CheckoutMode => value === "pay_now" ? "pay_now" : "trial";
+export function planTrialOptions(mode: CheckoutMode, firstTime: boolean): { trial_period_days?: number } {
+  return mode === "trial" && firstTime ? { trial_period_days: TRIAL_DAYS } : {};
+}
 export const CANCEL_NOTICE_DAYS = 30;
 export const STANDARD_SESSION_PRICE = 150;
 

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import logo from "@/assets/logo.png";
+import { checkoutMode } from "@/lib/billing";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -19,11 +20,13 @@ export const Route = createFileRoute("/auth")({
     ],
   }),
   component: AuthPage,
+  validateSearch: (s: Record<string, unknown>) => ({ billingMode: s["billingMode"] === "trial" || s["billingMode"] === "pay_now" ? checkoutMode(s["billingMode"]) : undefined }),
 });
 
 
 function AuthPage() {
   const navigate = useNavigate();
+  const { billingMode } = Route.useSearch();
   const [mode, setMode] = useState<"signin" | "signup" | "forgot">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -40,7 +43,8 @@ function AuthPage() {
         : error.message;
       return void toast.error(msg);
     }
-    navigate({ to: "/app" });
+    if (billingMode) navigate({ to: "/client/plans", search: { mode: billingMode } });
+    else navigate({ to: "/app" });
   }
 
   async function submit(ev: React.FormEvent) {
