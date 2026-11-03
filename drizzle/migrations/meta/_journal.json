@@ -64,6 +64,13 @@
       "when": 1793675405741,
       "tag": "0008_p1_qualify_exercise_video_object_name",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1793676516626,
+      "tag": "0009_p2_program_structure",
+      "breakpoints": true
     }
   ]
 }

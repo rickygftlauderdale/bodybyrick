@@ -88,6 +88,228 @@ export type Database = {
         }
         Relationships: []
       }
+      client_blocks: {
+        Row: {
+          id: string
+          kind: string
+          label: string
+          position: number
+          section_type: string
+          source_block_id: string | null
+          workout_id: string
+        }
+        Insert: {
+          id?: string
+          kind?: string
+          label?: string
+          position?: number
+          section_type?: string
+          source_block_id?: string | null
+          workout_id: string
+        }
+        Update: {
+          id?: string
+          kind?: string
+          label?: string
+          position?: number
+          section_type?: string
+          source_block_id?: string | null
+          workout_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_blocks_source_block_id_fkey"
+            columns: ["source_block_id"]
+            isOneToOne: false
+            referencedRelation: "program_blocks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_blocks_workout_id_fkey"
+            columns: ["workout_id"]
+            isOneToOne: false
+            referencedRelation: "client_workouts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      client_exercises: {
+        Row: {
+          block_id: string
+          exercise_id: string | null
+          id: string
+          instructions: string
+          name: string
+          notes: string
+          position: number
+          source_exercise_id: string | null
+        }
+        Insert: {
+          block_id: string
+          exercise_id?: string | null
+          id?: string
+          instructions?: string
+          name: string
+          notes?: string
+          position?: number
+          source_exercise_id?: string | null
+        }
+        Update: {
+          block_id?: string
+          exercise_id?: string | null
+          id?: string
+          instructions?: string
+          name?: string
+          notes?: string
+          position?: number
+          source_exercise_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_exercises_block_id_fkey"
+            columns: ["block_id"]
+            isOneToOne: false
+            referencedRelation: "client_blocks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_exercises_exercise_id_fkey"
+            columns: ["exercise_id"]
+            isOneToOne: false
+            referencedRelation: "exercises"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_exercises_source_exercise_id_fkey"
+            columns: ["source_exercise_id"]
+            isOneToOne: false
+            referencedRelation: "program_exercises"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      client_sets: {
+        Row: {
+          duration_sec: number | null
+          exercise_row_id: string
+          id: string
+          note: string
+          pct_1rm: number | null
+          reps_max: number | null
+          reps_min: number | null
+          rir: number | null
+          rpe: number | null
+          set_number: number
+          source_set_id: string | null
+          target_weight_kg: number | null
+        }
+        Insert: {
+          duration_sec?: number | null
+          exercise_row_id: string
+          id?: string
+          note?: string
+          pct_1rm?: number | null
+          reps_max?: number | null
+          reps_min?: number | null
+          rir?: number | null
+          rpe?: number | null
+          set_number: number
+          source_set_id?: string | null
+          target_weight_kg?: number | null
+        }
+        Update: {
+          duration_sec?: number | null
+          exercise_row_id?: string
+          id?: string
+          note?: string
+          pct_1rm?: number | null
+          reps_max?: number | null
+          reps_min?: number | null
+          rir?: number | null
+          rpe?: number | null
+          set_number?: number
+          source_set_id?: string | null
+          target_weight_kg?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_sets_exercise_row_id_fkey"
+            columns: ["exercise_row_id"]
+            isOneToOne: false
+            referencedRelation: "client_exercises"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_sets_source_set_id_fkey"
+            columns: ["source_set_id"]
+            isOneToOne: false
+            referencedRelation: "program_sets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      client_workouts: {
+        Row: {
+          client_id: string
+          coach_id: string
+          cover_url: string
+          created_at: string
+          day: number
+          id: string
+          instructions: string
+          legacy_assignment_id: string | null
+          original_date: string | null
+          program_name: string
+          scheduled_date: string
+          source_program_workout_id: string | null
+          status: string
+          title: string
+          week: number
+        }
+        Insert: {
+          client_id: string
+          coach_id?: string
+          cover_url?: string
+          created_at?: string
+          day?: number
+          id?: string
+          instructions?: string
+          legacy_assignment_id?: string | null
+          original_date?: string | null
+          program_name?: string
+          scheduled_date?: string
+          source_program_workout_id?: string | null
+          status?: string
+          title?: string
+          week?: number
+        }
+        Update: {
+          client_id?: string
+          coach_id?: string
+          cover_url?: string
+          created_at?: string
+          day?: number
+          id?: string
+          instructions?: string
+          legacy_assignment_id?: string | null
+          original_date?: string | null
+          program_name?: string
+          scheduled_date?: string
+          source_program_workout_id?: string | null
+          status?: string
+          title?: string
+          week?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_workouts_source_program_workout_id_fkey"
+            columns: ["source_program_workout_id"]
+            isOneToOne: false
+            referencedRelation: "program_workouts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       coach_clients: {
         Row: {
           checkin_interval_weeks: number
@@ -315,8 +537,201 @@ export type Database = {
         }
         Relationships: []
       }
+      program_blocks: {
+        Row: {
+          id: string
+          kind: string
+          label: string
+          position: number
+          section_type: string
+          workout_id: string
+        }
+        Insert: {
+          id?: string
+          kind?: string
+          label?: string
+          position?: number
+          section_type?: string
+          workout_id: string
+        }
+        Update: {
+          id?: string
+          kind?: string
+          label?: string
+          position?: number
+          section_type?: string
+          workout_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "program_blocks_workout_id_fkey"
+            columns: ["workout_id"]
+            isOneToOne: false
+            referencedRelation: "program_workouts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      program_exercises: {
+        Row: {
+          block_id: string
+          exercise_id: string | null
+          id: string
+          instructions: string
+          name: string
+          notes: string
+          position: number
+        }
+        Insert: {
+          block_id: string
+          exercise_id?: string | null
+          id?: string
+          instructions?: string
+          name: string
+          notes?: string
+          position?: number
+        }
+        Update: {
+          block_id?: string
+          exercise_id?: string | null
+          id?: string
+          instructions?: string
+          name?: string
+          notes?: string
+          position?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "program_exercises_block_id_fkey"
+            columns: ["block_id"]
+            isOneToOne: false
+            referencedRelation: "program_blocks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "program_exercises_exercise_id_fkey"
+            columns: ["exercise_id"]
+            isOneToOne: false
+            referencedRelation: "exercises"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      program_sets: {
+        Row: {
+          duration_sec: number | null
+          exercise_row_id: string
+          id: string
+          note: string
+          pct_1rm: number | null
+          reps_max: number | null
+          reps_min: number | null
+          rir: number | null
+          rpe: number | null
+          set_number: number
+          target_weight_kg: number | null
+        }
+        Insert: {
+          duration_sec?: number | null
+          exercise_row_id: string
+          id?: string
+          note?: string
+          pct_1rm?: number | null
+          reps_max?: number | null
+          reps_min?: number | null
+          rir?: number | null
+          rpe?: number | null
+          set_number: number
+          target_weight_kg?: number | null
+        }
+        Update: {
+          duration_sec?: number | null
+          exercise_row_id?: string
+          id?: string
+          note?: string
+          pct_1rm?: number | null
+          reps_max?: number | null
+          reps_min?: number | null
+          rir?: number | null
+          rpe?: number | null
+          set_number?: number
+          target_weight_kg?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "program_sets_exercise_row_id_fkey"
+            columns: ["exercise_row_id"]
+            isOneToOne: false
+            referencedRelation: "program_exercises"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      program_workouts: {
+        Row: {
+          day: number
+          id: string
+          instructions: string
+          program_id: string
+          title: string
+          week: number
+        }
+        Insert: {
+          day?: number
+          id?: string
+          instructions?: string
+          program_id: string
+          title?: string
+          week?: number
+        }
+        Update: {
+          day?: number
+          id?: string
+          instructions?: string
+          program_id?: string
+          title?: string
+          week?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "program_workouts_program_id_fkey"
+            columns: ["program_id"]
+            isOneToOne: false
+            referencedRelation: "programs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      programs: {
+        Row: {
+          coach_id: string
+          cover_url: string
+          created_at: string
+          description: string
+          id: string
+          name: string
+        }
+        Insert: {
+          coach_id?: string
+          cover_url?: string
+          created_at?: string
+          description?: string
+          id?: string
+          name: string
+        }
+        Update: {
+          coach_id?: string
+          cover_url?: string
+          created_at?: string
+          description?: string
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
       session_sets: {
         Row: {
+          client_set_id: string | null
           comment: string
           exercise_name: string
           exercise_position: number
@@ -327,6 +742,7 @@ export type Database = {
           weight: number | null
         }
         Insert: {
+          client_set_id?: string | null
           comment?: string
           exercise_name: string
           exercise_position?: number
@@ -337,6 +753,7 @@ export type Database = {
           weight?: number | null
         }
         Update: {
+          client_set_id?: string | null
           comment?: string
           exercise_name?: string
           exercise_position?: number
@@ -347,6 +764,13 @@ export type Database = {
           weight?: number | null
         }
         Relationships: [
+          {
+            foreignKeyName: "session_sets_client_set_id_fkey"
+            columns: ["client_set_id"]
+            isOneToOne: false
+            referencedRelation: "client_sets"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "session_sets_session_id_fkey"
             columns: ["session_id"]
@@ -471,6 +895,7 @@ export type Database = {
           assignment_id: string | null
           client_comment: string
           client_id: string
+          client_workout_id: string | null
           coach_feedback: string
           coach_id: string | null
           created_at: string
@@ -486,6 +911,7 @@ export type Database = {
           assignment_id?: string | null
           client_comment?: string
           client_id?: string
+          client_workout_id?: string | null
           coach_feedback?: string
           coach_id?: string | null
           created_at?: string
@@ -501,6 +927,7 @@ export type Database = {
           assignment_id?: string | null
           client_comment?: string
           client_id?: string
+          client_workout_id?: string | null
           coach_feedback?: string
           coach_id?: string | null
           created_at?: string
@@ -518,6 +945,13 @@ export type Database = {
             columns: ["assignment_id"]
             isOneToOne: true
             referencedRelation: "assignments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workout_sessions_client_workout_id_fkey"
+            columns: ["client_workout_id"]
+            isOneToOne: false
+            referencedRelation: "client_workouts"
             referencedColumns: ["id"]
           },
           {
