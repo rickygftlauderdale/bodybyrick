@@ -14,6 +14,8 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as SetPasswordRouteImport } from './routes/set-password'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
+import { Route as AuthenticatedLibraryRouteImport } from './routes/_authenticated/library'
+import { Route as AuthenticatedMeRouteImport } from './routes/_authenticated/me'
 import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated/notifications'
 import { Route as JoinCodeRouteImport } from './routes/join.$code'
 import { Route as AuthenticatedClientIndexRouteImport } from './routes/_authenticated/client.index'
@@ -51,6 +53,16 @@ const SetPasswordRoute = SetPasswordRouteImport.update({
 const AuthenticatedAppRoute = AuthenticatedAppRouteImport.update({
   id: '/app',
   path: '/app',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedLibraryRoute = AuthenticatedLibraryRouteImport.update({
+  id: '/library',
+  path: '/library',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedMeRoute = AuthenticatedMeRouteImport.update({
+  id: '/me',
+  path: '/me',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedNotificationsRoute =
@@ -141,6 +153,8 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/set-password': typeof SetPasswordRoute
   '/app': typeof AuthenticatedAppRoute
+  '/library': typeof AuthenticatedLibraryRoute
+  '/me': typeof AuthenticatedMeRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/join/$code': typeof JoinCodeRoute
   '/client/checkins': typeof AuthenticatedClientCheckinsRoute
@@ -161,6 +175,8 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/set-password': typeof SetPasswordRoute
   '/app': typeof AuthenticatedAppRoute
+  '/library': typeof AuthenticatedLibraryRoute
+  '/me': typeof AuthenticatedMeRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/join/$code': typeof JoinCodeRoute
   '/client/checkins': typeof AuthenticatedClientCheckinsRoute
@@ -183,6 +199,8 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/set-password': typeof SetPasswordRoute
   '/_authenticated/app': typeof AuthenticatedAppRoute
+  '/_authenticated/library': typeof AuthenticatedLibraryRoute
+  '/_authenticated/me': typeof AuthenticatedMeRoute
   '/_authenticated/notifications': typeof AuthenticatedNotificationsRoute
   '/join/$code': typeof JoinCodeRoute
   '/_authenticated/client/checkins': typeof AuthenticatedClientCheckinsRoute
@@ -205,6 +223,8 @@ export interface FileRouteTypes {
     | '/auth'
     | '/set-password'
     | '/app'
+    | '/library'
+    | '/me'
     | '/notifications'
     | '/join/$code'
     | '/client/checkins'
@@ -225,6 +245,8 @@ export interface FileRouteTypes {
     | '/auth'
     | '/set-password'
     | '/app'
+    | '/library'
+    | '/me'
     | '/notifications'
     | '/join/$code'
     | '/client/checkins'
@@ -246,6 +268,8 @@ export interface FileRouteTypes {
     | '/auth'
     | '/set-password'
     | '/_authenticated/app'
+    | '/_authenticated/library'
+    | '/_authenticated/me'
     | '/_authenticated/notifications'
     | '/join/$code'
     | '/_authenticated/client/checkins'
@@ -306,6 +330,20 @@ declare module '@tanstack/react-router' {
       path: '/app'
       fullPath: '/app'
       preLoaderRoute: typeof AuthenticatedAppRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/library': {
+      id: '/_authenticated/library'
+      path: '/library'
+      fullPath: '/library'
+      preLoaderRoute: typeof AuthenticatedLibraryRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/me': {
+      id: '/_authenticated/me'
+      path: '/me'
+      fullPath: '/me'
+      preLoaderRoute: typeof AuthenticatedMeRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/notifications': {
@@ -411,6 +449,8 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAppRoute: typeof AuthenticatedAppRoute
+  AuthenticatedLibraryRoute: typeof AuthenticatedLibraryRoute
+  AuthenticatedMeRoute: typeof AuthenticatedMeRoute
   AuthenticatedNotificationsRoute: typeof AuthenticatedNotificationsRoute
   AuthenticatedClientCheckinsRoute: typeof AuthenticatedClientCheckinsRoute
   AuthenticatedClientPlansRoute: typeof AuthenticatedClientPlansRoute
@@ -427,6 +467,8 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAppRoute: AuthenticatedAppRoute,
+  AuthenticatedLibraryRoute: AuthenticatedLibraryRoute,
+  AuthenticatedMeRoute: AuthenticatedMeRoute,
   AuthenticatedNotificationsRoute: AuthenticatedNotificationsRoute,
   AuthenticatedClientCheckinsRoute: AuthenticatedClientCheckinsRoute,
   AuthenticatedClientPlansRoute: AuthenticatedClientPlansRoute,
