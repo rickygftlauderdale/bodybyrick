@@ -1,7 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { queryOptions } from "@tanstack/react-query";
 import type { Tables, Json } from "@/integrations/supabase/types";
-import { formatPrescription } from "@/lib/program-prescriptions";
+import { formatTarget } from "@/lib/set-targets";
 
 export type SetTarget = Tables<"program_sets">;
 export type ExerciseRow = Tables<"program_exercises"> & { sets: SetTarget[] };
@@ -28,7 +28,7 @@ export function changedRows(before: RowData[], after: RowData[]) {
   return { deleted: before.filter(row=>!after.some(next=>next.id===row.id)).map(row=>row.id), inserted: after.filter(row=>!previous.has(row.id)), updated: after.filter(row=>previous.has(row.id) && JSON.stringify(previous.get(row.id))!==JSON.stringify(row)) };
 }
 function rows(w: WorkoutTree): RowData[][] {
-  return [[{ id: w.id, title: w.title, instructions: w.instructions }], w.blocks.map((b,i)=>({id:b.id,workout_id:w.id,position:i,label:String.fromCharCode(65+i),section_type:b.section_type,kind:b.kind})), w.blocks.flatMap(b=>b.exercises.map((e,i)=>({id:e.id,block_id:b.id,position:i,exercise_id:e.exercise_id,name:e.name,instructions:e.instructions,notes:e.notes}))), w.blocks.flatMap(b=>b.exercises.flatMap(e=>e.sets.map((s,i)=>({id:s.id,exercise_row_id:e.id,set_number:i+1,reps_min:s.reps_min,reps_max:s.reps_max,duration_sec:s.duration_sec,target_weight_kg:s.target_weight_kg,rpe:s.rpe,rir:s.rir,pct_1rm:s.pct_1rm,note:s.note}))))];
+  return [[{ id: w.id, title: w.title, instructions: w.instructions }], w.blocks.map((b,i)=>({id:b.id,workout_id:w.id,position:i,label:String.fromCharCode(65+i),section_type:b.section_type,kind:b.kind})), w.blocks.flatMap(b=>b.exercises.map((e,i)=>({id:e.id,block_id:b.id,position:i,exercise_id:e.exercise_id,name:e.name,instructions:e.instructions,notes:e.notes}))), w.blocks.flatMap(b=>b.exercises.flatMap(e=>e.sets.map((s,i)=>({id:s.id,exercise_row_id:e.id,set_number:i+1,reps_min:s.reps_min,reps_max:s.reps_max,duration_sec:s.duration_sec,duration_max_sec:s.duration_max_sec,target_weight_kg:s.target_weight_kg,rpe:s.rpe,rpe_max:s.rpe_max,rir:s.rir,rir_max:s.rir_max,pct_1rm:s.pct_1rm,rest_sec:s.rest_sec,rest_max_sec:s.rest_max_sec,per_side:s.per_side,note:s.note}))))];
 }
 export async function saveWorkout(before: WorkoutTree, after: WorkoutTree, client: boolean) {
   const old = rows(before), next = rows(after), tables=tableNames[client ? "client" : "program"];
@@ -37,7 +37,7 @@ export async function saveWorkout(before: WorkoutTree, after: WorkoutTree, clien
   if(result.error)throw result.error;
 }
 export function loggerExercises(w: WorkoutTree) {
-  return w.blocks.flatMap(b=>b.exercises).map((e,i)=>({ ...e, position:i, target_sets:e.sets.length, target_reps:formatPrescription(e.sets[0] ?? {reps_min:null,reps_max:null,duration_sec:null}) }));
+  return w.blocks.flatMap(b=>b.exercises).map((e,i)=>({ ...e, position:i, target_sets:e.sets.length, target_reps:e.sets[0] ? formatTarget(e.sets[0],{repsWord:false,rest:false}) : "" }));
 }
 
 type PreviousSet = {
