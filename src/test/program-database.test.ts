@@ -25,9 +25,9 @@ describe.sequential("P2 real Postgres copy rules",()=>{
     const diffs=[{deleted:[],inserted:[],updated:[{id:workout,title:"Temporary"}]},{deleted:[],inserted:[],updated:[]},{deleted:[],inserted:[],updated:[]},{deleted:[],inserted:[],updated:[{id:set,rpe:11}]}];
     await expect(db.query("SELECT save_workout_changes(false,$1::jsonb)",[JSON.stringify(diffs)])).rejects.toThrow();
     expect((await db.query<{title:string}>("SELECT title FROM program_workouts WHERE id=$1",[workout])).rows[0]?.title).toBe("Original");
-    diffs[0].updated=[]; diffs[3].updated=[{id:set,rpe:8}];
-    await db.query("SELECT save_workout_changes(false,$1::jsonb)",[JSON.stringify(diffs)]);
-    expect((await db.query<{rpe:number}>("SELECT rpe FROM program_sets WHERE id=$1",[set])).rows[0]?.rpe).toBe(8);
+    const valid=[{deleted:[],inserted:[],updated:[]},{deleted:[],inserted:[],updated:[]},{deleted:[],inserted:[],updated:[]},{deleted:[],inserted:[],updated:[{id:set,rpe:8}]}];
+    await db.query("SELECT save_workout_changes(false,$1::jsonb)",[JSON.stringify(valid)]);
+    expect((await db.query<{rpe:number}>("SELECT rpe::int AS rpe FROM program_sets WHERE id=$1",[set])).rows[0]?.rpe).toBe(8);
   });
   it("clients can only read their own eligible copies and cannot write them",async()=>{
     await db.exec(`GRANT USAGE ON SCHEMA auth TO authenticated; GRANT SELECT ON coach_clients TO authenticated; SET ROLE authenticated; SET test.uid='${client}';`);
