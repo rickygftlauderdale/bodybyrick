@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { type StripeEnv, verifyWebhook, createStripeClient } from "@/lib/stripe.server";
 import { planName } from "@/lib/billing";
+import { checkoutGrantsAccess } from "@/lib/checkout-access";
 
 const iso = (s?: number | null) => (s ? new Date(s * 1000).toISOString() : null);
 
@@ -90,7 +91,7 @@ export const Route = createFileRoute("/api/public/payments/webhook")({
                 const stripe = createStripeClient(env);
                 const sub = await stripe.subscriptions.retrieve(typeof obj.subscription === "string" ? obj.subscription : obj.subscription.id);
                 if (sub.metadata["userId"] !== obj.metadata.userId || (typeof sub.customer === "string" ? sub.customer : sub.customer.id) !== (typeof obj.customer === "string" ? obj.customer : obj.customer?.id)) throw new Error("Checkout ownership mismatch");
-                if (obj.payment_status === "paid" || (sub.status === "trialing" && obj.payment_method_collection === "always")) {
+                if (checkoutGrantsAccess(obj, sub.status)) {
                   await upsertSub(sub, env);
                   const db = await admin();
                   const { error } = await db.from("subscriptions").update({ checkout_verified: true }).eq("stripe_subscription_id", sub.id).eq("user_id", obj.metadata.userId).eq("environment", env);
