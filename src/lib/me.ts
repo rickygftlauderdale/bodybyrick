@@ -6,6 +6,7 @@ export type Me = {
   email: string;
   name: string;
   role: "coach" | "client" | null;
+  linkStatus: string | null;
 };
 
 export const meQuery = queryOptions({
@@ -14,16 +15,17 @@ export const meQuery = queryOptions({
     const { data } = await supabase.auth.getUser();
     const user = data.user;
     if (!user) return null;
-    const [{ data: roles }, { data: profile }] = await Promise.all([
+    const [{ data: roles }, { data: profile }, { data: linkStatus }] = await Promise.all([
       supabase.from("user_roles").select("role").eq("user_id", user.id),
       supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle(),
+      supabase.rpc("my_link_status"),
     ]);
     const role = roles?.some((r) => r.role === "coach")
       ? "coach"
       : roles?.some((r) => r.role === "client")
         ? "client"
         : null;
-    return { id: user.id, email: user.email ?? "", name: profile?.full_name || user.email || "", role };
+    return { id: user.id, email: user.email ?? "", name: profile?.full_name || user.email || "", role, linkStatus: (linkStatus as string | null) ?? null };
   },
   staleTime: 60_000,
 });

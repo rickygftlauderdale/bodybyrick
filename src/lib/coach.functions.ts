@@ -187,11 +187,41 @@ export const joinByInvite = createServerFn({ method: "POST" })
       await supabaseAdmin.from("profiles").upsert({ id: uid, full_name: data.name, email: data.email });
       const role = await supabaseAdmin.from("user_roles").insert({ user_id: uid, role: "client" });
       if (role.error) throw new Error("role");
-      const linkRow = await supabaseAdmin.from("coach_clients").insert({ coach_id: link.coach_id, client_id: uid });
+      const linkRow = await supabaseAdmin.from("coach_clients").insert({ coach_id: link.coach_id, client_id: uid, status: "pending" });
       if (linkRow.error) throw new Error("link");
     } catch {
       await supabaseAdmin.auth.admin.deleteUser(uid);
       throw new Error("We couldn't finish setting up your account. If you already train with a coach, sign in instead.");
+    }
+    await supabaseAdmin.from("notifications").insert({
+      user_id: link.coach_id, title: `${data.name} wants to join`, body: "Approve or decline them on your dashboard.", link: "/coach",
+    });
+    return { ok: true };
+  });
+
+export const decideClient = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { clientId: string; approve: boolean }) => {
+    const clientId = String(input?.clientId ?? "").trim();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(clientId)) throw new Error("Bad client id");
+    return { clientId, approve: input.approve === true };
+  })
+  .handler(async ({ data, context }) => {
+    await assertCoach(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: row } = await supabaseAdmin.from("coach_clients").select("status")
+      .eq("coach_id", context.userId).eq("client_id", data.clientId).maybeSingle();
+    if (!row || row.status !== "pending") throw new Error("That request was already handled.");
+    if (!data.approve) {
+      const { error } = await supabaseAdmin.auth.admin.updateUserById(data.clientId, { ban_duration: "876480h" });
+      if (error) throw new Error("We couldn't block their sign-in. Please try again.");
+    }
+    await supabaseAdmin.from("coach_clients").update({ status: data.approve ? "active" : "declined" })
+      .eq("coach_id", context.userId).eq("client_id", data.clientId);
+    if (data.approve) {
+      await supabaseAdmin.from("notifications").insert({
+        user_id: data.clientId, title: "You're in! Coach Rick approved you", body: "Pick a plan to start your 14-day free trial.", link: "/client/plans",
+      });
     }
     return { ok: true };
   });
@@ -214,6 +244,20 @@ export const removeClient = createServerFn({ method: "POST" })
     if (!link) throw new Error("That client isn't on your list.");
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // Let any paid plan run to the end of the current month, then stop. Withdraw open session offers.
+    const { data: subs } = await supabaseAdmin.from("subscriptions").select("stripe_subscription_id, environment, status")
+      .eq("user_id", data.clientId).in("status", ["active", "trialing", "past_due"]);
+    if (subs?.length) {
+      const { createStripeClient, getStripeErrorMessage } = await import("@/lib/stripe.server");
+      for (const s of subs) {
+        try {
+          await createStripeClient(s.environment as "sandbox" | "live").subscriptions.update(s.stripe_subscription_id, { cancel_at_period_end: true });
+        } catch (e) {
+          throw new Error("Couldn't stop their plan: " + getStripeErrorMessage(e));
+        }
+      }
+    }
+    await supabaseAdmin.from("payment_requests").delete().eq("client_id", data.clientId).eq("status", "pending");
     const { error: banErr } = await supabaseAdmin.auth.admin.updateUserById(data.clientId, { ban_duration: "876480h" });
     if (banErr) throw new Error("We couldn't stop their sign-in. Please try again.");
     const { error: unlinkErr } = await supabaseAdmin

@@ -22,3 +22,13 @@
 - [x] New visual look: dark Lakers purple + championship gold, gold dumbbell logo + app icon
 - [x] Republish so the live site carries the new look
 - [x] Whole app unified to purple/gold (landing hero now matches the rest)
+
+## TrainHeroic-style upgrade (see approved plan)
+- [x] P0 Access fixes: coach lock, pending approval for link sign-ups, remove = plan ends at month end + offers withdrawn
+- [ ] P1 Exercise library (links + uploads) + lb default / kg toggle
+- [ ] P2 Programs → weeks → days, blocks, copy-on-assign
+- [ ] P3 Training tab (week strip, move session)
+- [ ] P4 One-exercise-per-screen logger, timers, PRs
+- [ ] P5 Session overview, summary, History/PRs
+- [ ] P6 Notifications + settings (needs: sender domain for email, reminder timing)
+- [ ] P7 Chat

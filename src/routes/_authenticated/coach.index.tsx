@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { billingFlag } from "@/lib/billing";
 import { BillingBadge, paymentsEnv } from "@/components/Billing";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { getShareLink, inviteClient, updateShareLink } from "@/lib/coach.functions";
+import { decideClient, getShareLink, inviteClient, updateShareLink } from "@/lib/coach.functions";
 import { checkinDue, fmtDate, todayISO, useMe } from "@/lib/me";
 
 export const Route = createFileRoute("/_authenticated/coach/")({
@@ -27,7 +27,7 @@ function useDashboard(coachId?: string) {
     enabled: !!coachId,
     queryFn: async () => {
       const [links, assignments, sessions, checkins] = await Promise.all([
-        supabase.from("coach_clients").select("client_id, checkin_interval_weeks").eq("coach_id", coachId!),
+        supabase.from("coach_clients").select("client_id, checkin_interval_weeks, status").eq("coach_id", coachId!),
         supabase
           .from("assignments")
           .select("id, client_id, scheduled_date, status, workout_templates(name)")
@@ -52,7 +52,8 @@ function useDashboard(coachId?: string) {
       const names = Object.fromEntries((profiles ?? []).map((p) => [p.id, p.full_name || p.email]));
       const billing: Record<string, ReturnType<typeof billingFlag>> = {};
       for (const id of ids) billing[id] = billingFlag((subs ?? []).find((s) => s.user_id === id));
-      return { links: links.data ?? [], assignments: assignments.data ?? [], sessions: sessions.data ?? [], checkins: checkins.data ?? [], names, billing };
+      const all = links.data ?? [];
+      return { pending: all.filter((l) => l.status === "pending"), links: all.filter((l) => l.status === "active"), assignments: assignments.data ?? [], sessions: sessions.data ?? [], checkins: checkins.data ?? [], names, billing };
     },
   });
 }
@@ -79,6 +80,8 @@ function CoachDashboard() {
       <p className="mb-6 text-xs text-muted-foreground">
         Submitted sessions are what clients report — use them for coaching, not as proof the workout happened.
       </p>
+
+      {data.pending.length > 0 && <PendingRequests pending={data.pending} names={names} />}
 
       <Section title="Submitted — needs feedback">
         {needsFeedback.length === 0 ? <Empty>All caught up.</Empty> : (
@@ -276,5 +279,37 @@ function InviteDialog() {
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function PendingRequests({ pending, names }: { pending: { client_id: string }[]; names: Record<string, string> }) {
+  const decide = useServerFn(decideClient);
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState<string | null>(null);
+  async function act(clientId: string, approve: boolean) {
+    if (!approve && !confirm("Decline this sign-up? They won't be able to sign in.")) return;
+    setBusy(clientId);
+    try {
+      await decide({ data: { clientId, approve } });
+      toast.success(approve ? "Approved — their app is unlocked" : "Declined");
+      qc.invalidateQueries({ queryKey: ["coach-dashboard"] });
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  }
+  return (
+    <Section title="Pending requests">
+      <ul className="divide-y rounded-xl border border-volt/40 bg-card">
+        {pending.map((p) => (
+          <li key={p.client_id} className="flex items-center gap-2 p-3">
+            <span className="min-w-0 flex-1 truncate font-semibold">{names[p.client_id] ?? "New sign-up"}</span>
+            <Button size="sm" variant="ghost" disabled={busy === p.client_id} onClick={() => act(p.client_id, false)}>Decline</Button>
+            <Button size="sm" variant="volt" disabled={busy === p.client_id} onClick={() => act(p.client_id, true)}>Approve</Button>
+          </li>
+        ))}
+      </ul>
+    </Section>
   );
 }

@@ -44,8 +44,10 @@ export function AppShell({ title, back, children }: { title: string; back?: Reac
     navigate({ to: "/auth", replace: true });
   }
 
-  const nav =
-    me?.role === "coach"
+  const pending = me?.role === "client" && me.linkStatus !== "active";
+  const nav = pending
+    ? []
+    : me?.role === "coach"
       ? [
           { to: "/coach", label: "Dashboard", icon: Home },
           { to: "/coach/templates", label: "Plans", icon: LayoutList },
@@ -78,7 +80,7 @@ export function AppShell({ title, back, children }: { title: string; back?: Reac
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-3xl px-4 py-5">{children}</main>
+      <main className="mx-auto max-w-3xl px-4 py-5">{pending ? <PendingNotice /> : children}</main>
       <nav className="fixed inset-x-0 bottom-0 z-20 border-t bg-ink pb-[env(safe-area-inset-bottom)] text-ink-foreground">
         <div className="mx-auto flex max-w-3xl">
           {nav.map((n) => (
@@ -117,4 +119,15 @@ export function Empty({ children }: { children: ReactNode }) {
 
 export function Loading() {
   return <div className="py-10 text-center text-sm text-muted-foreground">Loading…</div>;
+}
+
+export function PendingNotice() {
+  return (
+    <div className="mx-auto max-w-sm rounded-2xl border bg-card p-6 text-center">
+      <div className="font-display text-2xl font-bold uppercase">Almost there</div>
+      <p className="mt-2 text-sm text-muted-foreground">
+        Coach Rick needs to approve your account. You'll get a notification here as soon as you're in — then you can pick a plan and start your 14-day free trial.
+      </p>
+    </div>
+  );
 }
