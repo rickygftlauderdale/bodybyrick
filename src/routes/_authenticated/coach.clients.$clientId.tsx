@@ -43,17 +43,17 @@ function ClientDetail() {
       const [p, link, a, s, c, t] = await Promise.all([
         supabase.from("profiles").select("full_name, email").eq("id", clientId).single(),
         supabase.from("coach_clients").select("checkin_interval_weeks").eq("client_id", clientId).single(),
-        supabase.from("assignments").select("id, scheduled_date, status, note, workout_templates(name)").eq("client_id", clientId).eq("status", "assigned").order("scheduled_date"),
+        supabase.from("client_workouts").select("id, scheduled_date, status, instructions, title, program_name, week, day").eq("client_id", clientId).eq("status", "assigned").order("scheduled_date"),
         supabase.from("workout_sessions").select("id, name, session_date, status, coach_feedback, session_sets(weight, reps)").eq("client_id", clientId).order("session_date", { ascending: false }),
         supabase.from("checkins").select("*").eq("client_id", clientId).order("created_at", { ascending: false }),
-        supabase.from("workout_templates").select("id, name").order("name"),
+        supabase.from("programs").select("id, name").order("name"),
       ]);
       return { profile: p.data, interval: link.data?.checkin_interval_weeks ?? 1, assignments: a.data ?? [], sessions: s.data ?? [], checkins: c.data ?? [], templates: t.data ?? [] };
     },
   });
   const [tpl, setTpl] = useState("");
   const [date, setDate] = useState(todayISO());
-  const [note, setNote] = useState("");
+
   const refresh = () => qc.invalidateQueries({ queryKey: ["client", clientId] });
 
   const back = (
@@ -64,11 +64,11 @@ function ClientDetail() {
 
   async function assign(e: React.FormEvent) {
     e.preventDefault();
-    if (!tpl) return void toast.error("Pick a template");
-    const { error } = await supabase.from("assignments").insert({ client_id: clientId, template_id: tpl, scheduled_date: date, note });
+    if (!tpl) return void toast.error("Pick a program");
+    const { error } = await supabase.rpc("assign_program", { _client: clientId, _program: tpl, _start_date: date });
     if (error) return void toast.error(error.message);
-    toast.success("Workout assigned");
-    setNote("");
+    toast.success("Program assigned");
+
     refresh();
     qc.invalidateQueries({ queryKey: ["coach-dashboard"] });
   }
@@ -95,24 +95,24 @@ function ClientDetail() {
         </div>
       </div>
 
-      <Section title="Assign a workout">
+      <Section title="Assign a program">
         <form onSubmit={assign} className="grid gap-2 rounded-xl border bg-card p-3 sm:grid-cols-[1fr_auto]">
           <Select value={tpl} onValueChange={setTpl}>
-            <SelectTrigger><SelectValue placeholder="Choose template" /></SelectTrigger>
+            <SelectTrigger><SelectValue placeholder="Choose program" /></SelectTrigger>
             <SelectContent>{data.templates.map((t) => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}</SelectContent>
           </Select>
           <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-          <Input className="sm:col-span-2" placeholder="Note for this session (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
+
           <Button type="submit" className="sm:col-span-2">Assign</Button>
         </form>
         {data.assignments.length > 0 && (
           <ul className="mt-3 divide-y rounded-xl border bg-card">
             {data.assignments.map((a) => (
               <li key={a.id} className="flex items-center gap-2 p-3 text-sm">
-                <div className="flex-1"><span className="font-semibold">{a.workout_templates?.name}</span> · {fmtDate(a.scheduled_date)}</div>
+                <Link to="/coach/workouts/$workoutId" params={{workoutId:a.id}} className="flex-1"><span className="font-semibold">{a.title || `Week ${a.week} Day ${a.day}`}</span> · {fmtDate(a.scheduled_date)}<span className="block text-xs text-muted-foreground">{a.program_name} · Edit client copy</span></Link>
                 {a.scheduled_date < todayISO() && <Badge variant="destructive">Overdue</Badge>}
                 <Button size="icon" variant="ghost" aria-label="Remove assignment"
-                  onClick={async () => { await supabase.from("assignments").delete().eq("id", a.id); refresh(); }}><Trash2 /></Button>
+                  onClick={async () => { await supabase.from("client_workouts").delete().eq("id", a.id); refresh(); }}><Trash2 /></Button>
               </li>
             ))}
           </ul>

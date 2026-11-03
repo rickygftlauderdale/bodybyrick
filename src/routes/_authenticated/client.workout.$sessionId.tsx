@@ -14,6 +14,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
 import { useMe } from "@/lib/me";
+import { loadWorkout, loggerExercises } from "@/lib/programs";
+import { formatPrescription } from "@/lib/program-prescriptions";
 import { displayWeight, toKg } from "@/lib/units";
 
 export const Route = createFileRoute("/_authenticated/client/workout/$sessionId")({
@@ -35,16 +37,10 @@ function LogWorkout() {
     queryFn: async () => {
       const { data: s } = await supabase.from("workout_sessions").select("*, session_sets(*)").eq("id", sessionId).single();
       if (!s) return null;
-      const { data: exs } = s.template_id
-        ? await supabase.from("template_exercises").select("*").eq("template_id", s.template_id).order("position")
-        : { data: [] };
-      // last submitted session of same plan, for "last time" hints
-      const { data: prev } = s.template_id
-        ? await supabase.from("workout_sessions").select("session_sets(exercise_position, set_number, weight, reps)")
-            .eq("template_id", s.template_id).eq("status", "submitted").neq("id", s.id)
-            .order("session_date", { ascending: false }).limit(1).maybeSingle()
-        : { data: null };
-      return { session: s, exercises: exs ?? [], prev: prev?.session_sets ?? [] };
+      const copy = s.client_workout_id ? await loadWorkout(s.client_workout_id, true) : null;
+      const exs = copy ? loggerExercises(copy) : [];
+      return { session: s, exercises: exs, prev: [], instructions: copy?.instructions ?? "" };
+
     },
   });
 
@@ -69,12 +65,13 @@ function LogWorkout() {
 
   if (isLoading) return <AppShell title="Workout"><Loading /></AppShell>;
   if (!data) return <AppShell title="Workout"><p>Workout not found.</p></AppShell>;
-  const { session, exercises, prev } = data;
+  const { session, exercises } = data;
   const locked = session.status === "submitted";
 
   const rowFor = (pos: number, name: string, set: number) => {
     const c = cells[key(pos, set)];
     return {
+      client_set_id: exercises.find(e=>e.position===pos)?.sets.find(s=>s.set_number===set)?.id ?? null,
       session_id: sessionId, exercise_position: pos, exercise_name: name, set_number: set,
       weight: c?.canonicalWeight !== undefined ? c.canonicalWeight : c?.weight ? toKg(Number(c.weight.replace(",", ".")), unit) : null,
       reps: c?.reps ? parseInt(c.reps, 10) : null,
@@ -129,6 +126,7 @@ function LogWorkout() {
   return (
     <AppShell title={session.name} back={back}>
       {locked && <p className="mb-4 rounded-lg bg-secondary p-3 text-sm">This workout was submitted and can no longer be edited.</p>}
+      {data.instructions && <p className="mb-4 rounded-lg bg-secondary p-3 text-sm">{data.instructions}</p>}
       <div className="space-y-4">
         {exercises.map((e) => {
           const n = Math.max(e.target_sets, extra[e.position] ?? 0);
@@ -138,13 +136,14 @@ function LogWorkout() {
                 <h2 className="text-2xl font-extrabold">{e.name}</h2>
                 <span className="shrink-0 font-display text-lg font-bold text-muted-foreground">{e.target_sets} × {e.target_reps}</span>
               </div>
+              {e.notes && <p className="mt-1 text-sm text-primary">{e.notes}</p>}
               {e.instructions && <p className="mt-1 text-sm text-muted-foreground">{e.instructions}</p>}
               <div className="mt-3 grid grid-cols-[2rem_1fr_1fr_2.5rem] items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                 <span>Set</span><span>{unit}</span><span>Reps</span><span />
               </div>
               {Array.from({ length: n }, (_, i) => i + 1).map((set) => {
                 const c = cells[key(e.position, set)];
-                const p = prev.find((x) => x.exercise_position === e.position && x.set_number === set);
+                const prescription = e.sets.find(s=>s.set_number===set);
                 const done = c?.saved && (c.weight || c.reps);
                 return (
                   <div key={set} className="mt-2">
@@ -154,14 +153,14 @@ function LogWorkout() {
                       </span>
                       <Input
                         inputMode="decimal" disabled={locked} className="h-12 text-center text-lg font-semibold tabular"
-                        placeholder={displayWeight(p?.weight, unit) || "–"} value={c?.weight ?? ""}
+                        placeholder={displayWeight(prescription?.target_weight_kg, unit) || "–"} value={c?.weight ?? ""}
                         onChange={(ev) => setCell(e.position, set, { weight: ev.target.value })}
                         onBlur={() => saveCell(e.position, e.name, set)}
                         aria-label={`${e.name} set ${set} weight`}
                       />
                       <Input
                         inputMode="numeric" disabled={locked} className="h-12 text-center text-lg font-semibold tabular"
-                        placeholder={p?.reps?.toString() ?? e.target_reps} value={c?.reps ?? ""}
+                        placeholder={prescription ? formatPrescription(prescription) : e.target_reps} value={c?.reps ?? ""}
                         onChange={(ev) => setCell(e.position, set, { reps: ev.target.value.replace(/\D/g, "") })}
                         onBlur={() => saveCell(e.position, e.name, set)}
                         aria-label={`${e.name} set ${set} reps`}
@@ -171,6 +170,7 @@ function LogWorkout() {
                         <MessageSquarePlus className={cn(c?.comment && "text-foreground", !c?.comment && "text-muted-foreground")} />
                       </Button>
                     </div>
+                    {prescription && <p className="ml-10 mt-1 text-xs text-muted-foreground">{[prescription.rpe != null ? `RPE ${prescription.rpe}` : "", prescription.rir != null ? `RIR ${prescription.rir}` : "", prescription.pct_1rm != null ? `${prescription.pct_1rm}% of max` : "", prescription.note].filter(Boolean).join(" · ")}</p>}
                     {(notes[key(e.position, set)] || c?.comment) && (
                       <Input className="ml-10 mt-1.5 w-[calc(100%-2.5rem)]" disabled={locked} placeholder="Note for this set"
                         value={c?.comment ?? ""} onChange={(ev) => setCell(e.position, set, { comment: ev.target.value })}
