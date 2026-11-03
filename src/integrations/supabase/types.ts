@@ -150,6 +150,78 @@ export type Database = {
           },
         ]
       }
+      exercise_alternates: {
+        Row: {
+          alternate_id: string
+          exercise_id: string
+        }
+        Insert: {
+          alternate_id: string
+          exercise_id: string
+        }
+        Update: {
+          alternate_id?: string
+          exercise_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exercise_alternates_alternate_id_fkey"
+            columns: ["alternate_id"]
+            isOneToOne: false
+            referencedRelation: "exercises"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exercise_alternates_exercise_id_fkey"
+            columns: ["exercise_id"]
+            isOneToOne: false
+            referencedRelation: "exercises"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      exercises: {
+        Row: {
+          created_at: string
+          created_by: string
+          cues: string
+          id: string
+          instructions: string
+          last_used_at: string | null
+          name: string
+          tracking_type: string
+          updated_at: string
+          video_path: string | null
+          video_url: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string
+          cues?: string
+          id?: string
+          instructions?: string
+          last_used_at?: string | null
+          name: string
+          tracking_type?: string
+          updated_at?: string
+          video_path?: string | null
+          video_url?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          cues?: string
+          id?: string
+          instructions?: string
+          last_used_at?: string | null
+          name?: string
+          tracking_type?: string
+          updated_at?: string
+          video_path?: string | null
+          video_url?: string | null
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           body: string
@@ -225,18 +297,21 @@ export type Database = {
           email: string
           full_name: string
           id: string
+          unit: string
         }
         Insert: {
           created_at?: string
           email?: string
           full_name?: string
           id: string
+          unit?: string
         }
         Update: {
           created_at?: string
           email?: string
           full_name?: string
           id?: string
+          unit?: string
         }
         Relationships: []
       }
@@ -483,6 +558,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_read_exercise_owner: { Args: { _owner: string }; Returns: boolean }
       can_view_template: { Args: { _template: string }; Returns: boolean }
       coach_of: { Args: { _client: string }; Returns: string }
       has_role: {
@@ -494,6 +570,10 @@ export type Database = {
       }
       is_coach_of: { Args: { _client: string }; Returns: boolean }
       my_link_status: { Args: never; Returns: string }
+      save_exercise_alternates: {
+        Args: { _alternates: string[]; _exercise: string }
+        Returns: undefined
+      }
     }
     Enums: {
       app_role: "coach" | "client"

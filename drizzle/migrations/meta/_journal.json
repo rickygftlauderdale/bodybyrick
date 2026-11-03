@@ -43,6 +43,13 @@
       "when": 1793674572506,
       "tag": "0005_p0_deferred_client_removal",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1793674969105,
+      "tag": "0006_p1_exercise_library_units",
+      "breakpoints": true
     }
   ]
 }
