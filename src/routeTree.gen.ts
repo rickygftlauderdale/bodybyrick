@@ -19,6 +19,7 @@ import { Route as AuthenticatedMeRouteImport } from './routes/_authenticated/me'
 import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated/notifications'
 import { Route as JoinCodeRouteImport } from './routes/join.$code'
 import { Route as AuthenticatedClientIndexRouteImport } from './routes/_authenticated/client.index'
+import { Route as AuthenticatedClientChatRouteImport } from './routes/_authenticated/client.chat'
 import { Route as AuthenticatedClientCheckinsRouteImport } from './routes/_authenticated/client.checkins'
 import { Route as AuthenticatedClientPlansRouteImport } from './routes/_authenticated/client.plans'
 import { Route as AuthenticatedCoachIndexRouteImport } from './routes/_authenticated/coach.index'
@@ -83,6 +84,11 @@ const AuthenticatedClientIndexRoute =
     path: '/client/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedClientChatRoute = AuthenticatedClientChatRouteImport.update({
+  id: '/client/chat',
+  path: '/client/chat',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedClientCheckinsRoute =
   AuthenticatedClientCheckinsRouteImport.update({
     id: '/client/checkins',
@@ -164,6 +170,7 @@ export interface FileRoutesByFullPath {
   '/me': typeof AuthenticatedMeRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/join/$code': typeof JoinCodeRoute
+  '/client/chat': typeof AuthenticatedClientChatRoute
   '/client/checkins': typeof AuthenticatedClientCheckinsRoute
   '/client/plans': typeof AuthenticatedClientPlansRoute
   '/client/': typeof AuthenticatedClientIndexRoute
@@ -187,6 +194,7 @@ export interface FileRoutesByTo {
   '/me': typeof AuthenticatedMeRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/join/$code': typeof JoinCodeRoute
+  '/client/chat': typeof AuthenticatedClientChatRoute
   '/client/checkins': typeof AuthenticatedClientCheckinsRoute
   '/client/plans': typeof AuthenticatedClientPlansRoute
   '/client': typeof AuthenticatedClientIndexRoute
@@ -212,6 +220,7 @@ export interface FileRoutesById {
   '/_authenticated/me': typeof AuthenticatedMeRoute
   '/_authenticated/notifications': typeof AuthenticatedNotificationsRoute
   '/join/$code': typeof JoinCodeRoute
+  '/_authenticated/client/chat': typeof AuthenticatedClientChatRoute
   '/_authenticated/client/checkins': typeof AuthenticatedClientCheckinsRoute
   '/_authenticated/client/plans': typeof AuthenticatedClientPlansRoute
   '/_authenticated/client/': typeof AuthenticatedClientIndexRoute
@@ -237,6 +246,7 @@ export interface FileRouteTypes {
     | '/me'
     | '/notifications'
     | '/join/$code'
+    | '/client/chat'
     | '/client/checkins'
     | '/client/plans'
     | '/client/'
@@ -260,6 +270,7 @@ export interface FileRouteTypes {
     | '/me'
     | '/notifications'
     | '/join/$code'
+    | '/client/chat'
     | '/client/checkins'
     | '/client/plans'
     | '/client'
@@ -284,6 +295,7 @@ export interface FileRouteTypes {
     | '/_authenticated/me'
     | '/_authenticated/notifications'
     | '/join/$code'
+    | '/_authenticated/client/chat'
     | '/_authenticated/client/checkins'
     | '/_authenticated/client/plans'
     | '/_authenticated/client/'
@@ -380,6 +392,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedClientIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/client/chat': {
+      id: '/_authenticated/client/chat'
+      path: '/client/chat'
+      fullPath: '/client/chat'
+      preLoaderRoute: typeof AuthenticatedClientChatRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/client/checkins': {
       id: '/_authenticated/client/checkins'
       path: '/client/checkins'
@@ -472,6 +491,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedLibraryRoute: typeof AuthenticatedLibraryRoute
   AuthenticatedMeRoute: typeof AuthenticatedMeRoute
   AuthenticatedNotificationsRoute: typeof AuthenticatedNotificationsRoute
+  AuthenticatedClientChatRoute: typeof AuthenticatedClientChatRoute
   AuthenticatedClientCheckinsRoute: typeof AuthenticatedClientCheckinsRoute
   AuthenticatedClientPlansRoute: typeof AuthenticatedClientPlansRoute
   AuthenticatedClientIndexRoute: typeof AuthenticatedClientIndexRoute
@@ -491,6 +511,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedLibraryRoute: AuthenticatedLibraryRoute,
   AuthenticatedMeRoute: AuthenticatedMeRoute,
   AuthenticatedNotificationsRoute: AuthenticatedNotificationsRoute,
+  AuthenticatedClientChatRoute: AuthenticatedClientChatRoute,
   AuthenticatedClientCheckinsRoute: AuthenticatedClientCheckinsRoute,
   AuthenticatedClientPlansRoute: AuthenticatedClientPlansRoute,
   AuthenticatedClientIndexRoute: AuthenticatedClientIndexRoute,

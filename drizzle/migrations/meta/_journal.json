@@ -127,6 +127,13 @@
       "when": 1793694442221,
       "tag": "0017_normalize_template_set_targets",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1793694689697,
+      "tag": "0018_p3_client_move_skip",
+      "breakpoints": true
     }
   ]
 }

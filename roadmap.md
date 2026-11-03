@@ -32,7 +32,7 @@
 - [ ] P2 signed-in desktop/mobile end-to-end: builder → assign → edit client copy → log/submit → coach review (blocked: coach preview session authorization unavailable); real non-empty legacy backfill and cover image URLs remain unverified
 - [x] Step 1: starter template seed functions + repo JSON + coach Restore button (live no-op run unverified: no signed-in coach session)
 - [x] Step 2: rest/range/per-side set targets, editor inputs, compact target text, starter templates normalized (signed-in editor/logger view unverified)
-- [ ] P3 Training tab (week strip, move session; reuse session comment, skipped stays greyed with Unskip, move to any date)
+- [x] P3 Training tab: month/Today/week strip/dots, session cards, move/skip with original date, comments, new client nav + Me hub (signed-in click-through unverified)
 - [ ] P4 One-exercise-per-screen logger, timers, PRs
 - [ ] P5 Session overview, summary, History/PRs
 - [ ] P6 Notifications + settings (needs: sender domain for email, reminder timing)
