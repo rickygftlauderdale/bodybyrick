@@ -57,6 +57,7 @@ export type Database = {
       }
       checkins: {
         Row: {
+          answers: Json
           client_id: string
           coach_id: string | null
           coach_reply: string
@@ -65,8 +66,10 @@ export type Database = {
           photo_paths: string[]
           replied_at: string | null
           summary: string
+          video_path: string | null
         }
         Insert: {
+          answers?: Json
           client_id?: string
           coach_id?: string | null
           coach_reply?: string
@@ -75,8 +78,10 @@ export type Database = {
           photo_paths?: string[]
           replied_at?: string | null
           summary: string
+          video_path?: string | null
         }
         Update: {
+          answers?: Json
           client_id?: string
           coach_id?: string | null
           coach_reply?: string
@@ -85,6 +90,7 @@ export type Database = {
           photo_paths?: string[]
           replied_at?: string | null
           summary?: string
+          video_path?: string | null
         }
         Relationships: []
       }
