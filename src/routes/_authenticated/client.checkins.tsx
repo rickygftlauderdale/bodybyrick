@@ -160,7 +160,7 @@ function Checkins() {
               onChange={(e) => { const list = Array.from(e.target.files ?? []).filter((f) => f.size <= 10 * 1024 * 1024); setFiles((fs) => [...fs, ...list].slice(0, 8)); e.target.value = ""; }} />
           </label>
           <div className="space-y-1.5">
-            <span className="eyebrow">Summary</span>
+            <span className="eyebrow">Nutrition summary</span>
             <Textarea rows={4} required maxLength={2000} value={summary} onChange={(e) => setSummary(e.target.value)}
               placeholder="Average calories & protein, how logging went, hunger, energy…" />
           </div>
