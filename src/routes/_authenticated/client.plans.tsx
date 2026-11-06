@@ -179,6 +179,7 @@ function PlansPage() {
             );
           })}
         </div>
+        <p className="mt-3 text-center text-sm font-semibold text-primary">Cancel at any time!</p>
       </Section>
       {data.offers.some((o) => o.status === "paid") && (
         <Section title="Paid sessions">
