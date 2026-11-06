@@ -94,6 +94,7 @@ function JoinPage() {
             <p className="mt-1 text-sm text-muted-foreground">
               {mode === "pay_now" ? "Join without a free trial. After coach approval, choose a plan and pay your first month at checkout." : "Start with a 14-day free trial after coach approval and monthly-plan checkout with a card."}
             </p>
+            <p className="mt-2 text-sm font-semibold text-primary">Cancel at any time!</p>
             <form onSubmit={submit} className="mt-6 space-y-4">
               <div className="space-y-1.5">
                 <Label htmlFor="name">Your name</Label>
