@@ -86,6 +86,7 @@ function JoinPage() {
             <p className="mt-2 text-sm text-muted-foreground">
               Continue with your existing account to choose your plan.
             </p>
+            <p className="mt-2 text-sm font-semibold text-primary">Cancel at any time!</p>
             <Button asChild className="mt-4"><Link to="/client/plans" search={{ mode }}>Choose a plan</Link></Button>
           </>
         ) : (
