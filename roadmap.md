@@ -48,8 +48,8 @@
 
 ## New asks
 - [x] Set up manifest-only Add to Home Screen with branded phone icons, full-screen /app launch and safe-area spacing; phone launch, manifest and icons verified, no service worker; not published.
-- [ ] Create short branded launch video for LinkedIn, X or Product Hunt (waiting for video style choice).
-- [ ] Provide current sign-up link for Ricardo's Instagram story.
+- [ ] Create short branded launch video for LinkedIn, X or Product Hunt: generated-scenes style selected; waiting for presenter choice and required script approval.
+- [x] Provide current trial sign-up link for Ricardo's Instagram story; published join page responds 200.
 - [x] Fix blank-screen "Importing a module script failed": transient script-import failure; added one-time auto-reload on failed script import in __root.tsx (build OK; published site needs republish to carry it)
 - [x] Beginner programs simplified: all 7 "– Beginner" starter programs got simpler exercise names (e.g. Trap Bar Deadlift → Hex Bar Deadlift) and a plain "How to do it:" line above each coach note; migration 0020 + seed JSON updated in sync; live DB verified (744/744 rows, 144 renames, library links intact); 113 tests pass. Rosa's already-assigned copies intentionally unchanged (copy-on-assign isolation).
 - [ ] Offer: also simplify the workouts already assigned to clients (Rosa's current Training tab) — not done, needs owner decision since it rewrites client copies
