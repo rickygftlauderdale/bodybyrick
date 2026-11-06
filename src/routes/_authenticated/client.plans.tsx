@@ -151,6 +151,7 @@ function PlansPage() {
             <Button variant={selectedMode === "pay_now" ? "default" : "outline"} aria-pressed={selectedMode === "pay_now"} onClick={() => setSelectedMode("pay_now")}>Pay now</Button>
           </div>
           <p className="text-sm text-muted-foreground">{selectedMode === "trial" ? `Your card is saved now and charged monthly after the ${TRIAL_DAYS}-day trial unless you cancel. The trial covers online coaching only.` : "No free trial. Your first monthly payment is due at checkout, then renews monthly. Cancellation requires 30 days’ notice."}</p>
+          <p className="mt-2 text-sm font-semibold text-primary">Cancel at any time!</p>
         </div>}
         <div className="space-y-3">
           {PLANS.map((p) => {
@@ -178,6 +179,7 @@ function PlansPage() {
             );
           })}
         </div>
+        <p className="mt-3 text-center text-sm font-semibold text-primary">Cancel at any time!</p>
       </Section>
       {data.offers.some((o) => o.status === "paid") && (
         <Section title="Paid sessions">
