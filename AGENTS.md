@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Architecture rules
+- Home-screen installation uses a manifest and opaque app icons only, launching the existing /app role redirect; do not add an app-shell service worker or offline caching. Why: phone-style launch must preserve billing/auth guards and avoid stale previews.
 - Data access goes through the browser client with RLS; privileged work (client invites) and AI calls live in `src/lib/coach.functions.ts` server functions. Why: RLS is the single source of client-data access control.
 - No sign-up ever gets the coach role (`handle_new_user` only makes a profile); clients get role + coach link from invite server functions, share-link joins start pending; eligible links also require billing authorization for coaching data. Why: owner-controlled admission without metadata privileges.
 - Session/check-in ownership, submission locking and notifications are enforced in DB triggers (`guard_session`, `guard_checkin`). Why: clients and coaches can't tamper with each other's fields.

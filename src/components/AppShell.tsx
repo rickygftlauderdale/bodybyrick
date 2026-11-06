@@ -69,8 +69,8 @@ export function AppShell({ title, back, children }: { title: string; back?: Reac
         ];
 
   return (
-    <div className="min-h-screen pb-24">
-      <header className="sticky top-0 z-20 border-b bg-background/90 backdrop-blur">
+    <div className="min-h-screen pb-[calc(6rem+env(safe-area-inset-bottom))]">
+      <header className="sticky top-0 z-20 border-b bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur">
         <div className="mx-auto flex h-14 max-w-3xl items-center gap-2 px-4">
           {back}
           <h1 className="truncate text-2xl font-bold">{title}</h1>
