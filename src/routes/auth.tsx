@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import logo from "@/assets/logo.png";
 import { checkoutMode, type CheckoutMode } from "@/lib/billing";
+import { SavedSignIn } from "@/components/SavedSignIn";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -73,6 +74,7 @@ function AuthPage() {
   }
 
   return (
+    <SavedSignIn billingMode={billingMode}>
     <main className="min-h-screen bg-background">
       <div className="mx-auto max-w-sm px-6 pt-12 pb-10">
         <Link to="/" className="flex items-center gap-2">
@@ -96,13 +98,14 @@ function AuthPage() {
           )}
           <div className="space-y-1.5">
             <Label htmlFor="email">Email</Label>
-            <Input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <Input id="email" name="email" type="email" autoComplete={mode === "signin" ? "username" : "email"} value={email} onChange={(e) => setEmail(e.target.value)} required />
           </div>
           {mode !== "forgot" && (
             <div className="space-y-1.5">
               <Label htmlFor="password">Password</Label>
               <Input
                 id="password"
+                name="password"
                 type="password"
                 autoComplete={mode === "signup" ? "new-password" : "current-password"}
                 minLength={8}
@@ -128,5 +131,6 @@ function AuthPage() {
 
       </div>
     </main>
+    </SavedSignIn>
   );
 }
