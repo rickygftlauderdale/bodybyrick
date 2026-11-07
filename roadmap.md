@@ -47,6 +47,7 @@
 - [ ] P7 Chat
 
 ## New asks
+- [ ] Start consistent Instagram-only Story posting using the three approved-copy videos — confirm finished-video approval, cadence, first date/time, and supported publishing connection before scheduling.
 - [x] Send Ricardo the app link while the three Story videos render: https://bodybyrick.lovable.app.
 - [x] Create and inspect two purple-and-gold “BBR” mamba snake logos; owner selected Snake through BBR for Stories. App logo unchanged.
 - [x] Create three purple-and-gold Instagram Stories (nutrition 13s, workouts 13.5s, trial 13s) with selected snake logo and instrumental music; agent checked all scenes, outputs confirmed 1080×1920 with audio and grouped in launch collection. Illustrative phone graphics, app logo unchanged.
