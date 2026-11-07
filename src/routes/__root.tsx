@@ -20,15 +20,26 @@ import { supabase } from "@/integrations/supabase/client";
 // Reload once per path so the page recovers, without looping while offline.
 const recoverFailedImportScript = `(function(){
   var key='bbr-module-import-retry';
-  window.addEventListener('error', function(e){
-    var t = e.target;
-    if (!t || t.tagName !== 'SCRIPT' || !t.src) return;
+  function recover(e){
     try {
       if (sessionStorage.getItem(key) === window.location.pathname) return;
       sessionStorage.setItem(key, window.location.pathname);
     } catch (x) { return; }
+    if (e && e.cancelable) e.preventDefault();
     window.location.reload();
+  }
+  function isImportFailure(error){
+    var message=error && error.message ? error.message : String(error || '');
+    return /Importing a module script failed|Failed to fetch dynamically imported module|error loading dynamically imported module|Unable to preload CSS|Loading chunk .* failed/i.test(message);
+  }
+  window.addEventListener('error', function(e){
+    var t = e.target;
+    if ((t && t.tagName === 'SCRIPT' && t.src) || isImportFailure(e.error || e.message)) recover(e);
   }, true);
+  window.addEventListener('unhandledrejection', function(e){
+    if (isImportFailure(e.reason)) recover(e);
+  });
+  window.addEventListener('vite:preloadError', function(e){ recover(e); });
 })();`;
 
 function NotFoundComponent() {
