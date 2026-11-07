@@ -49,7 +49,8 @@
 ## New asks
 - [x] Send Ricardo the app link while the three Story videos render: https://bodybyrick.lovable.app.
 - [x] Create and inspect two purple-and-gold “BBR” mamba snake logos; owner selected Snake through BBR for Stories. App logo unchanged.
-- [ ] Create three approved purple-and-gold Instagram Stories (nutrition, simple workouts, 14-day trial) with the selected snake logo. No Facebook posts or scheduling without owner approval.
+- [x] Create three purple-and-gold Instagram Stories (nutrition 13s, workouts 13.5s, trial 13s) with selected snake logo and instrumental music; agent checked all scenes, outputs confirmed 1080×1920 with audio and grouped in launch collection. Illustrative phone graphics, app logo unchanged.
+- [ ] Approve finished Story videos and agree posting schedule before enabling automatic Instagram-only Stories — waiting for owner review and timing. Nothing posted; no Facebook promotion.
 - [x] Set up manifest-only Add to Home Screen with branded phone icons, full-screen /app launch and safe-area spacing; phone launch, manifest and icons verified, no service worker; not published.
 - [x] Create short branded launch video for LinkedIn, X, Product Hunt and Instagram: generated presenter from uploaded photos, verified script captions, wide 19.8s and vertical 21.1s exports, both around -14 LUFS; publishing requested.
 - [x] Provide current trial sign-up link for Ricardo's Instagram story; published join page responds 200.
