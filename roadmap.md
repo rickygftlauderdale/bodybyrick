@@ -47,6 +47,7 @@
 - [ ] P7 Chat
 
 ## New asks
+- [x] Send Ricardo the app link while the three Story videos render: https://bodybyrick.lovable.app.
 - [x] Create and inspect two purple-and-gold “BBR” mamba snake logos; owner selected Snake through BBR for Stories. App logo unchanged.
 - [ ] Create three approved purple-and-gold Instagram Stories (nutrition, simple workouts, 14-day trial) with the selected snake logo. No Facebook posts or scheduling without owner approval.
 - [x] Set up manifest-only Add to Home Screen with branded phone icons, full-screen /app launch and safe-area spacing; phone launch, manifest and icons verified, no service worker; not published.
