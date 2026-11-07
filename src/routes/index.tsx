@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Dumbbell, ClipboardCheck, MessageSquareText, Salad } from "lucide-react";
 import logo from "@/assets/logo.png";
+import { SavedSignIn } from "@/components/SavedSignIn";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -32,6 +33,7 @@ const features = [
 
 function Index() {
   return (
+    <SavedSignIn>
     <main className="min-h-screen bg-background text-foreground">
       <div className="mx-auto flex min-h-screen max-w-xl flex-col px-6 pb-10 pt-12">
         <div className="flex items-center gap-2">
@@ -63,5 +65,6 @@ function Index() {
         </div>
       </div>
     </main>
+    </SavedSignIn>
   );
 }
