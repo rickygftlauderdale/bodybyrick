@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { CheckoutMode } from "@/lib/billing";
 
 /** Resume a validated saved login; never bypass the existing /app access gate. */
-export function SavedSignIn({ children, billingMode }: { children: ReactNode; billingMode?: CheckoutMode }) {
+export function SavedSignIn({ children, billingMode }: { children: ReactNode; billingMode?: CheckoutMode | undefined }) {
   const { data: user, isPending } = useQuery({
     queryKey: ["saved-sign-in"],
     queryFn: async () => {
