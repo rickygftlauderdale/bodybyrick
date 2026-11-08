@@ -17,6 +17,26 @@ beforeEach(()=>{
  api.saveFood.mockResolvedValue({ok:true});
 });
 describe("search and typed barcode share portion logging (mocked server)",()=>{
+ it.each([false,true])("no-results barcode=%s reaches custom food and refreshed saved entry",async barcode=>{
+  api.searchFood.mockResolvedValue({error:null,foods:[]});
+  const qc=new QueryClient({defaultOptions:{queries:{retry:false}}});
+  const view=render(<QueryClientProvider client={qc}><FoodDiary /></QueryClientProvider>);
+  await waitFor(()=>expect(view.queryByText("Loading diary…")).toBeNull());
+  fireEvent.click(view.getByRole("button",{name:"Add food to breakfast"}));
+  fireEvent.change(view.getByLabelText(barcode?"UPC or EAN barcode":"Search USDA foods"),{target:{value:barcode?"036000291452":"Unknown"}});
+  fireEvent.click(view.getByRole("button",{name:barcode?"Find":"Search foods"}));
+  await view.findByText(barcode?/No exact barcode match/:/No foods found/);
+  fireEvent.click(view.getByRole("button",{name:"Enter custom food"}));
+  for(const [label,value] of [["Food or meal name","Custom bowl"],["Serving description","1 bowl"],["Quantity of servings","1.5"],["calories per serving (kcal)","200"],["protein per serving (g)","10"],["Total carbs per serving (g)","30"],["fat per serving (g)","0"]]) fireEvent.change(view.getByLabelText(label ?? ""),{target:{value}});
+  fireEvent.click(view.getByRole("button",{name:"Review custom food"}));
+  expect(view.getByText("Total carbs: 45")).toBeTruthy();
+  const custom={id:null,name:"Custom bowl",brand:"",source:"Custom",basis:"serving",values:{calories:200,protein:10,carbs:30,fat:0},servingDescription:"1 bowl",servingGrams:null,portions:[]};
+  api.getDiary.mockResolvedValue({entries:[{id:"fixture",food:custom,amount:1.5,unit:"serving",portion_quantity:1.5,portion_unit:"serving (1 bowl)",portion_grams:null,meal:"breakfast",calories:300,protein:15,carbs:45,fat:0}],targets:null,recent:[{food:custom}],favorites:[]});
+  fireEvent.click(view.getByRole("button",{name:"Log food"}));
+  await waitFor(()=>expect(api.saveFood).toHaveBeenCalledWith({data:expect.objectContaining({food:custom,amount:1.5,unit:"serving"})}));
+  await view.findByText("1.5 serving (1 bowl) · Custom");
+  expect(api.getDiary).toHaveBeenCalledTimes(2);
+ });
  it.each([false,true])("logs fractional cups from barcode=%s and reloads diary",async barcode=>{
   const qc=new QueryClient({defaultOptions:{queries:{retry:false}}});
   const view=render(<QueryClientProvider client={qc}><FoodDiary /></QueryClientProvider>);
