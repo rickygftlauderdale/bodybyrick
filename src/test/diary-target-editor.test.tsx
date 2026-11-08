@@ -38,7 +38,7 @@ describe("target editor persistence and errors (isolated mutation)", () => {
     expect(save).not.toHaveBeenCalled();
   });
   it("failed save does not invalidate or lose entered values", async () => {
-    save.mockRejectedValue(new Error("Access denied"));
+    save.mockImplementation(async () => { throw new Error("Access denied"); });
     const view = open();
     fireEvent.change(view.getByLabelText("protein (g)"), { target: { value: "50" } });
     fireEvent.click(view.getByRole("button", { name: "Save targets" }));

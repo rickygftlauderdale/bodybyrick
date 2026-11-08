@@ -30,7 +30,7 @@ export function DiaryTargetEditor({ clientId, targets }: { clientId: string; tar
       event.preventDefault();
       setError("");
       mutation.reset();
-      try { mutation.mutate({ data: parseTargetFields(clientId, fields) }); }
+      try { void mutation.mutateAsync({ data: parseTargetFields(clientId, fields) }).catch(() => {}); }
       catch (e) { setError(e instanceof z.ZodError ? e.issues.map(i => `${i.path[0]}: ${i.message}`).join(" ") : "Check your target values."); }
     }}>
       <fieldset disabled={mutation.isPending} className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-describedby="target-guidance">
