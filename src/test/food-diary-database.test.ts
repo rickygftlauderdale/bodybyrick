@@ -6,7 +6,7 @@ const db=new PGlite();
 const coach="1fe3ff05-5438-40ba-a02b-fc96ced83984",client="00000000-0000-0000-0000-000000000002",other="00000000-0000-0000-0000-000000000003",unassigned="00000000-0000-0000-0000-000000000004",fakeCoach="00000000-0000-0000-0000-000000000005";
 beforeAll(async()=>{
  await db.exec(`CREATE ROLE authenticated;CREATE ROLE service_role;CREATE SCHEMA auth;GRANT USAGE ON SCHEMA auth TO authenticated;
- CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$SELECT nullif(current_setting('test.uid',true),'')::uuid$$;
+ CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$SELECT nullif(current_setting('request.jwt.claims',true),'')::jsonb->>'sub'$$;
  CREATE FUNCTION has_role(uuid,text) RETURNS boolean LANGUAGE sql AS $$SELECT CASE WHEN $2='coach' THEN $1 IN ('${coach}'::uuid,'${fakeCoach}'::uuid) ELSE $1 IN ('${client}'::uuid,'${other}'::uuid,'${unassigned}'::uuid) END$$;
  CREATE FUNCTION has_coaching_access() RETURNS boolean LANGUAGE sql AS $$SELECT coalesce(current_setting('test.access',true),'true')<>'false'$$;
  CREATE TABLE coach_clients(client_id uuid,coach_id uuid,status text);
