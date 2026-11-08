@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest, setResponseHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { diaryPreviewHost, meals, normalizeGtin, scaleFood, type Food } from "./food-diary";
+import { diaryPreviewHost, meals, normalizeGtin, portionGrams, scaleFood, type Food } from "./food-diary";
 import { diaryTargetsSchema } from "./food-diary-targets";
 const nutrient = z.number().finite().min(0).max(1000000).nullable();
 const values = z.object({ calories: nutrient, protein: nutrient, carbs: nutrient, fat: nutrient });
@@ -69,7 +69,8 @@ export const saveFood = createServerFn({ method: "POST" }).middleware([requireSu
   if (data.clientId !== context.userId) throw new Error("You can only log your own foods.");
   // These are explicit client-reported diary entries, not verified intake.
   const totals = scaleFood(data.food as Food, data.amount, data.unit);
-  const result = await context.supabase.from("food_diary_entries").insert({ client_id: context.userId, diary_date: data.date, meal: data.meal, food: data.food, amount: data.amount, unit: data.unit, ...totals });
+  const grams = data.unit === "serving" && !data.food.servingGrams ? null : portionGrams(data.food as Food, data.amount, data.unit);
+  const result = await context.supabase.from("food_diary_entries").insert({ client_id: context.userId, diary_date: data.date, meal: data.meal, food: data.food, amount: data.amount, unit: data.unit, portion_quantity: data.amount, portion_unit: data.unit === "serving" ? "label serving" : data.unit, portion_grams: grams, ...totals });
   if (result.error) throw new Error("Couldn't save this food. Check access and try again.");
   return { ok: true };
 });
