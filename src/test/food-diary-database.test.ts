@@ -22,6 +22,9 @@ beforeAll(async()=>{
  await db.exec(accessMigration.slice(start,end));
  await db.exec(readFileSync("drizzle/migrations/0022_preview_food_diary.sql","utf8"));
  await db.exec(readFileSync("drizzle/migrations/0023_diary_portion_metadata.sql","utf8"));
+ // Hosted effective grants are broader than the original migration. Exercise
+ // RLS even with CRUD granted, rather than mistaking privilege denial for RLS.
+ await db.exec(`GRANT SELECT,INSERT,UPDATE,DELETE ON food_diary_entries,food_diary_targets TO authenticated,anon`);
  await db.exec(`INSERT INTO food_diary_entries(client_id,diary_date,meal,food,amount,unit) VALUES('${client}','2026-11-08','breakfast','{}',1,'serving'),('${other}','2026-11-08','breakfast','{}',1,'serving'); SET ROLE authenticated;SET request.jwt.claims='{"sub":"${client}","role":"authenticated"}';`);
 },30000);
 afterAll(()=>db.close());
@@ -79,8 +82,8 @@ describe.sequential("diary RLS against actual migration",()=>{
  });
  it("clients cannot update cross-client entries or delete coach targets",async()=>{
   await db.exec(`SET request.jwt.claims='{"sub":"${client}","role":"authenticated"}'`);
-  await expect(db.exec(`UPDATE food_diary_entries SET calories=999 WHERE client_id='${other}'`)).rejects.toThrow(/permission denied/);
-  await expect(db.exec(`DELETE FROM food_diary_targets WHERE client_id='${client}'`)).rejects.toThrow(/permission denied/);
+  expect((await db.query(`UPDATE food_diary_entries SET calories=999 WHERE client_id='${other}' RETURNING id`)).rows).toHaveLength(0);
+  expect((await db.query(`DELETE FROM food_diary_targets WHERE client_id='${client}' RETURNING client_id`)).rows).toHaveLength(0);
   await expect(db.exec(`INSERT INTO food_diary_targets(client_id,coach_id,protein) VALUES('${client}','${coach}',1)`)).rejects.toThrow(/row-level security/);
  });
  it("assigned coach cannot reassign target client ownership",async()=>{
@@ -97,6 +100,12 @@ describe.sequential("diary RLS against actual migration",()=>{
   const result=await db.query(`INSERT INTO food_diary_entries(client_id,diary_date,meal,food,amount,unit,portion_quantity,portion_unit,portion_grams,calories) VALUES('${client}','2026-11-08','lunch','{}',1.5,'cup',1.5,'cup',360,180) RETURNING id,portion_quantity,portion_unit,portion_grams,calories`);
   expect(result.rows[0]).toMatchObject({portion_quantity:"1.5",portion_unit:"cup",portion_grams:"360",calories:"180"});
   expect((await db.query(`SELECT portion_quantity FROM food_diary_entries WHERE meal='breakfast'`)).rows).toEqual([{portion_quantity:null}]);
+ });
+ it("anonymous role cannot read diary or targets despite table grants",async()=>{
+  await db.exec(`RESET ROLE;SET ROLE anon;SET request.jwt.claims='{}'`);
+  expect((await db.query("SELECT * FROM food_diary_entries")).rows).toHaveLength(0);
+  expect((await db.query("SELECT * FROM food_diary_targets")).rows).toHaveLength(0);
+  await db.exec(`RESET ROLE;SET ROLE authenticated`);
  });
 
 });
