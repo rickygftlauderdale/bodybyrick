@@ -16,7 +16,7 @@ const context = (userId = coachId) => ({ userId, supabase: {
 } });
 // Test the actual handler with an isolated client, not a live account/session.
 const invoke = saveDiaryTargets as unknown as (args: { data: unknown; context: ReturnType<typeof context> }) => Promise<unknown>;
-beforeEach(() => { state.host = "localhost"; state.coach = true; state.assigned = true; state.writes = []; });
+beforeEach(() => { state.host = "bodybyrickfitness.com"; state.coach = true; state.assigned = true; state.writes = []; });
 describe("daily target validation", () => {
   it("loads blank vs explicit zero without coercion", () => expect(targetFields(base)).toEqual({ calories: "2100", protein: "0", carbs: "125.5", fat: "" }));
   it("clear produces only null nutrient targets", () => expect(parseTargetFields(clientId, targetFields(null))).toEqual({ clientId, calories: null, protein: null, carbs: null, fat: null }));
@@ -31,7 +31,7 @@ describe("daily target validation", () => {
     expect(() => diaryTargetsSchema.parse({ ...base, protein: "0" })).toThrow();
   });
 });
-describe("actual target handler authorization and gate", () => {
+describe("production target handler authorization", () => {
   it("upserts only targets using authenticated coach id and returns saved values", async () => {
     expect(await invoke({ data: base, context: context() })).toEqual({ calories: 2100, protein: 0, carbs: 125.5, fat: null });
     expect(state.writes).toEqual([expect.objectContaining({ client_id: clientId, coach_id: coachId, protein: 0, fat: null })]);
@@ -40,5 +40,5 @@ describe("actual target handler authorization and gate", () => {
   it("rejects client self-targets before writing", async () => { await expect(invoke({ data: base, context: context(clientId) })).rejects.toThrow(/assigned coach/); expect(state.writes).toHaveLength(0); });
   it("rejects client modifying another client", async () => { state.coach = false; await expect(invoke({ data: base, context: context() })).rejects.toThrow(/assigned clients/); expect(state.writes).toHaveLength(0); });
   it("rejects unassigned coach", async () => { state.assigned = false; await expect(invoke({ data: base, context: context() })).rejects.toThrow(/assigned clients/); expect(state.writes).toHaveLength(0); });
-  it("rejects published host before writing", async () => { state.host = "bodybyrickfitness.com"; await expect(invoke({ data: base, context: context() })).rejects.toThrow(/preview-only/); expect(state.writes).toHaveLength(0); });
+  it.each(["bodybyrickfitness.com", "www.bodybyrickfitness.com", "bodybyrick.lovable.app"])("allows assigned coach on production host %s", async host => { state.host = host; await expect(invoke({ data: base, context: context() })).resolves.toMatchObject({ calories: 2100, protein: 0 }); expect(state.writes).toHaveLength(1); });
 });

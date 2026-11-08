@@ -8,7 +8,6 @@ import { AppShell, Loading, pageHead } from "@/components/AppShell";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useMe } from "@/lib/me";
 import { supabase } from "@/integrations/supabase/client";
-import { PreviewDiaryLink } from "@/components/FoodDiary";
 export const Route = createFileRoute("/_authenticated/me")({
   head: () => pageHead("My profile", "Your Body By Rick profile and personal weight-unit preference."),
   component: Profile,
@@ -30,7 +29,7 @@ function Profile() {
     {me.role === "client" && <nav className="divide-y border-b">
       <Link to="/client/plans" className="flex items-center gap-3 py-4 font-semibold"><CreditCard className="h-5 w-5 text-primary" /> Plan & billing<ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" /></Link>
       <Link to="/client/checkins" className="flex items-center gap-3 py-4 font-semibold"><Salad className="h-5 w-5 text-primary" /> Nutrition check-ins<ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" /></Link>
-      <PreviewDiaryLink><Button asChild variant="ghost" className="h-auto w-full justify-start py-4"><Link to="/client/diary"><Salad className="h-5 w-5 text-primary" /> Food diary · Preview<ChevronRight className="ml-auto h-4 w-4" /></Link></Button></PreviewDiaryLink>
+      <Button asChild variant="ghost" className="h-auto w-full justify-start py-4"><Link to="/client/diary"><Salad className="h-5 w-5 text-primary" /> Food diary<ChevronRight className="ml-auto h-4 w-4" /></Link></Button>
     </nav>}
     <Button variant="outline" className="mt-6 w-full" onClick={signOut}><LogOut /> Sign out</Button>
   </>}</AppShell>;

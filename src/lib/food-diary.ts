@@ -47,10 +47,6 @@ export function normalizeGtin(input: string): string | null {
   return s.padStart(14, "0");
 }
 export const exactUpc = (a: string, b: string) => normalizeGtin(a) !== null && normalizeGtin(a) === normalizeGtin(b);
-export function diaryPreviewHost(host: string) {
-  const h = host.toLowerCase();
-  return h === "localhost" || h === "127.0.0.1" || h === "id-preview--7ce14447-7164-4c3b-ba2f-582e651c7b4e.lovable.app";
-}
 type FdcDetail = { fdcId: number; description: string; brandOwner?: string; dataType: string; servingSize?: number; servingSizeUnit?: string; householdServingFullText?: string; labelNutrients?: Record<string, { value?: number }>; foodNutrients?: { nutrient: { id: number; unitName: string }; amount?: number }[]; foodPortions?: { amount?: number; gramWeight?: number; portionDescription?: string; modifier?: string; measureUnit?: { name: string } }[] };
 const value = (n: unknown): number | null => typeof n === "number" && Number.isFinite(n) && n >= 0 ? n : null;
 export function parseFdc(food: FdcDetail): Food {
