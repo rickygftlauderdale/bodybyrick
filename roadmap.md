@@ -47,6 +47,7 @@
 - [ ] P7 Chat
 
 ## New asks
+- [ ] Preview-only USDA diary + manual entry + barcode + assigned-coach history; safe additive schema, focused/regression tests; USDA_API_KEY missing, actual turn credits pending.
 - [ ] Start Instagram-only Stories: all three finished videos approved; daily at 9 a.m. Chicago time, first today as soon as ready. Blocked: no organic Instagram publishing connection verified; nothing posted or scheduled.
 - [x] Send Ricardo the app link while the three Story videos render: https://bodybyrick.lovable.app.
 - [x] Create and inspect two purple-and-gold “BBR” mamba snake logos; owner selected Snake through BBR for Stories. App logo unchanged.
