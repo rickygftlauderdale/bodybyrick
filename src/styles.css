@@ -47,11 +47,21 @@
   --color-sidebar-ring: var(--sidebar-ring);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
+  --color-diary-surface: var(--diary-surface);
+  --color-diary-track: var(--diary-track);
+  --color-diary-foreground: var(--diary-foreground);
 }
 
 /* Body By Rick: deep Lakers purple surfaces, championship gold accents */
 :root {
   --radius: 0.75rem;
+  --diary-surface: oklch(0.235 0.008 285);
+  --diary-track: oklch(0.34 0.012 285);
+  --diary-foreground: oklch(0.96 0.005 285);
+  --diary-calories: oklch(0.72 0.14 245);
+  --diary-carbs: oklch(0.77 0.12 180);
+  --diary-fat: oklch(0.73 0.15 305);
+  --diary-protein: oklch(0.78 0.14 60);
   --background: oklch(0.16 0.04 292);
   --foreground: oklch(0.95 0.015 90);
   --card: oklch(0.21 0.045 292);
@@ -120,3 +130,21 @@
 @utility tabular {
   font-variant-numeric: tabular-nums;
 }
+
+.diary-progress {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 0.5rem;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--diary-track);
+}
+.diary-progress::-webkit-progress-bar { background: var(--diary-track); border-radius: 999px; }
+.diary-progress::-webkit-progress-value { background: var(--diary-progress-fill); border-radius: 999px; }
+.diary-progress::-moz-progress-bar { background: var(--diary-progress-fill); border-radius: 999px; }
+.diary-progress-calories { --diary-progress-fill: var(--diary-calories); }
+.diary-progress-carbs { --diary-progress-fill: var(--diary-carbs); }
+.diary-progress-fat { --diary-progress-fill: var(--diary-fat); }
+.diary-progress-protein { --diary-progress-fill: var(--diary-protein); }

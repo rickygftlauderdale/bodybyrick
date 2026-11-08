@@ -5,6 +5,7 @@ import { Camera, Plus, Search, Star, Trash2 } from "lucide-react";
 import { AppShell } from "./AppShell";
 import { BarcodeScanner } from "./BarcodeScanner";
 import { DiaryTargetEditor } from "./DiaryTargetEditor";
+import { DiaryTotals } from "./DiaryTotals";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
@@ -45,9 +46,7 @@ export function FoodDiary({ clientId }: { clientId?: string }) {
     {!enabled ? <p role="status">Food diary is available in preview only.</p> : <>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-3xl font-bold">Daily nutrition</h2><p className="text-sm text-muted-foreground">{coach ? "Client-reported food history" : "Your food diary"} · Preview</p></div><div><Label htmlFor="diary-date">Date</Label><Input id="diary-date" type="date" value={date} onChange={e => { setDate(e.target.value); setAdd(false); }} /></div></div>
       {diary.isPending ? <p role="status">Loading diary…</p> : diary.isError ? <div role="alert"><p>Unable to load this diary. It may not be available to your account.</p><Button variant="outline" onClick={() => diary.refetch()}>Retry</Button></div> : <>
-        <section className="grid grid-cols-2 gap-4 border-y py-4 sm:grid-cols-4" aria-label="Daily totals">
-          {nutrients.map(n => <div key={n}><p className="capitalize text-sm text-muted-foreground">{n}{n === "calories" ? " (kcal)" : " (g)"}</p><p className="text-2xl font-bold text-primary">{show(totals.values[n])}</p><p className="text-xs text-muted-foreground">Target: {diary.data?.targets?.[n] == null ? "Unset" : show(diary.data.targets[n])}</p></div>)}
-        </section>
+        <DiaryTotals values={totals.values} targets={diary.data?.targets ?? null} />
         {totals.incomplete && <p role="status" className="mt-2 text-sm text-warning">Some nutrients are unavailable; affected daily totals are incomplete.</p>}
         {!diary.data?.targets && <p className="mt-2 text-sm text-muted-foreground">Nutrition targets have not been assigned.</p>}
         {coach && me?.role === "coach" && <DiaryTargetEditor key={owner} clientId={owner} targets={diary.data?.targets ?? null} />}
