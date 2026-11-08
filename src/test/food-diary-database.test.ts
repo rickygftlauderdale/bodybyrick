@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 const db=new PGlite();
 const coach="1fe3ff05-5438-40ba-a02b-fc96ced83984",client="00000000-0000-0000-0000-000000000002",other="00000000-0000-0000-0000-000000000003",unassigned="00000000-0000-0000-0000-000000000004",fakeCoach="00000000-0000-0000-0000-000000000005";
 beforeAll(async()=>{
- await db.exec(`CREATE ROLE authenticated;CREATE ROLE service_role;CREATE SCHEMA auth;GRANT USAGE ON SCHEMA auth TO authenticated;
+ await db.exec(`CREATE ROLE authenticated;CREATE ROLE anon;CREATE ROLE service_role;CREATE SCHEMA auth;GRANT USAGE ON SCHEMA auth TO authenticated;
  CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$SELECT (nullif(current_setting('request.jwt.claims',true),'')::jsonb->>'sub')::uuid$$;
  CREATE TYPE app_role AS ENUM ('coach','client');
  CREATE TABLE user_roles(user_id uuid,role app_role);
