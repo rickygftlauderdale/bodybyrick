@@ -47,7 +47,7 @@
 - [ ] P7 Chat
 
 ## New asks
-- [ ] Preview-only custom foods: serving descriptions, fractional quantities, validated per-serving nutrition, existing favorites/recent and isolated RLS/UI tests; no real data changes or publication.
+- [x] Preview-only custom foods: required serving descriptions, fractional quantities, shared client/server per-serving validation, existing favorites/recent; 224 tests pass across 28 files including no-results search/barcode UI and isolated authenticated-role custom RLS. No migrations, real data changes or publication; hosted signed-in refresh not repeated.
 - [x] Preview-only USDA portions/ounces and quantity labels; additive 0023 metadata verified; 208 tests pass across 26 files, including 22 isolated authenticated/anon-role database checks and two mocked picker flows. Hosted policies/grants inspected; no authorization gap found. Actual-user end-to-end and physical camera not repeated; no real data changes or publication.
 - [x] Preview-only shared calorie/macro cards: remaining/overage, zero/unset/missing handling, native accessible progress; 189 tests pass (7 new), automatic build OK, isolated desktop/320/390px rendering checked; no publication or data changes, signed-in flow not repeated.
 - [x] Small preview-only assigned-coach daily calorie/macro editor: secure save/load/clear, zero grams vs unset, cache refresh; 182 tests pass across 23 files, automatic type/build OK. No migrations, publication or real-client target assignments; signed-in editor checks not run.
