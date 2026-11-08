@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DiaryTargetEditor } from "@/components/DiaryTargetEditor";
 const { save } = vi.hoisted(() => ({ save: vi.fn() }));
@@ -38,10 +38,10 @@ describe("target editor persistence and errors (isolated mutation)", () => {
     expect(save).not.toHaveBeenCalled();
   });
   it("failed save does not invalidate or lose entered values", async () => {
-    save.mockRejectedValue("Access denied");
+    save.mockRejectedValue(new Error("Access denied"));
     const view = open();
     fireEvent.change(view.getByLabelText("protein (g)"), { target: { value: "50" } });
-    fireEvent.click(view.getByRole("button", { name: "Save targets" }));
+    await act(async () => { fireEvent.click(view.getByRole("button", { name: "Save targets" })); });
     await waitFor(() => { expect(view.getByRole("alert")).toBeInTheDocument(); });
     expect(view.invalidate).not.toHaveBeenCalled();
     expect(view.getByLabelText("protein (g)")).toHaveValue("50");

@@ -18,6 +18,7 @@ export function DiaryTargetEditor({ clientId, targets }: { clientId: string; tar
   const mutation = useMutation({
     throwOnError: false,
     mutationFn: (input: Parameters<typeof save>[0]) => save(input),
+    onError: e => { setError(e instanceof Error ? e.message : "Couldn't save targets. Try again."); },
     onSuccess: async saved => {
       setFields(targetFields(saved));
       await queryClient.invalidateQueries({ queryKey: ["food-diary", clientId] });
@@ -44,7 +45,6 @@ export function DiaryTargetEditor({ clientId, targets }: { clientId: string; tar
         <Button type="button" variant="outline" disabled={mutation.isPending} onClick={() => { setFields(blankTargetFields()); setError(""); mutation.reset(); }}>Clear fields</Button>
       </div>
       {error && <p role="alert" className="mt-2 text-sm text-warning">{error}</p>}
-      {mutation.isError && <p role="alert" className="mt-2 text-sm text-warning">{mutation.error instanceof Error ? mutation.error.message : "Couldn't save targets. Try again."}</p>}
       {mutation.isSuccess && <p role="status" className="mt-2 text-sm text-primary">Daily targets saved.</p>}
     </form>
   </section>;
