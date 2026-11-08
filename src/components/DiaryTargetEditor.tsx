@@ -16,6 +16,7 @@ export function DiaryTargetEditor({ clientId, targets }: { clientId: string; tar
   const save = useServerFn(saveDiaryTargets);
   const queryClient = useQueryClient();
   const mutation = useMutation({
+    throwOnError: false,
     mutationFn: (input: Parameters<typeof save>[0]) => save(input),
     onSuccess: async saved => {
       setFields(targetFields(saved));
