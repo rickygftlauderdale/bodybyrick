@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Architecture rules
+- Diary uses authenticated preview-host-gated functions, owner RLS, Rick-only active assignments and server-only USDA keys. Why: the experiment must preserve live behavior and never infer targets.
 - Public home and sign-in screens resume a server-validated saved browser session through the existing /app or billing gates; use the generated persistent client and never store passwords or bypass access checks. Why: returning users should not re-enter credentials while auth and billing remain enforced.
 - Home-screen installation uses a manifest and opaque app icons only, launching the existing /app role redirect; do not add an app-shell service worker or offline caching. Why: phone-style launch must preserve billing/auth guards and avoid stale previews.
 - Data access goes through the browser client with RLS; privileged work (client invites) and AI calls live in `src/lib/coach.functions.ts` server functions. Why: RLS is the single source of client-data access control.

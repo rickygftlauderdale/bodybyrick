@@ -501,6 +501,102 @@ export type Database = {
         }
         Relationships: []
       }
+      food_diary_entries: {
+        Row: {
+          amount: number
+          calories: number | null
+          carbs: number | null
+          client_id: string
+          created_at: string
+          diary_date: string
+          fat: number | null
+          food: Json
+          id: string
+          meal: string
+          protein: number | null
+          unit: string
+        }
+        Insert: {
+          amount: number
+          calories?: number | null
+          carbs?: number | null
+          client_id: string
+          created_at?: string
+          diary_date: string
+          fat?: number | null
+          food: Json
+          id?: string
+          meal: string
+          protein?: number | null
+          unit: string
+        }
+        Update: {
+          amount?: number
+          calories?: number | null
+          carbs?: number | null
+          client_id?: string
+          created_at?: string
+          diary_date?: string
+          fat?: number | null
+          food?: Json
+          id?: string
+          meal?: string
+          protein?: number | null
+          unit?: string
+        }
+        Relationships: []
+      }
+      food_diary_favorites: {
+        Row: {
+          client_id: string
+          created_at: string
+          food: Json
+          id: string
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          food: Json
+          id?: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          food?: Json
+          id?: string
+        }
+        Relationships: []
+      }
+      food_diary_targets: {
+        Row: {
+          calories: number | null
+          carbs: number | null
+          client_id: string
+          coach_id: string
+          fat: number | null
+          protein: number | null
+          updated_at: string
+        }
+        Insert: {
+          calories?: number | null
+          carbs?: number | null
+          client_id: string
+          coach_id: string
+          fat?: number | null
+          protein?: number | null
+          updated_at?: string
+        }
+        Update: {
+          calories?: number | null
+          carbs?: number | null
+          client_id?: string
+          coach_id?: string
+          fat?: number | null
+          protein?: number | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           body: string
@@ -1090,6 +1186,7 @@ export type Database = {
         Args: { _client: string; _date: string; _source: string }
         Returns: string
       }
+      diary_can_read: { Args: { _client: string }; Returns: boolean }
       duplicate_program: { Args: { _program: string }; Returns: string }
       duplicate_program_workout: {
         Args: {
