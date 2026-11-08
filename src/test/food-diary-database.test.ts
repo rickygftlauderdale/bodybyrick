@@ -28,4 +28,37 @@ describe.sequential("diary RLS against actual migration",()=>{
  it("billing lock denies client entries",async()=>{await db.exec(`SET test.uid='${client}';SET test.access='false'`);expect(await read()).toHaveLength(0);await db.exec(`SET test.access='true'`);});
  it("clients cannot delete another client's entries",async()=>{await db.exec(`DELETE FROM food_diary_entries WHERE client_id='${other}';RESET ROLE;`);expect((await db.query(`SELECT * FROM food_diary_entries WHERE client_id='${other}'`)).rows).toHaveLength(1);await db.exec(`SET ROLE authenticated`);});
  it("assigned coach can set real targets but not log intake",async()=>{await db.exec(`SET test.uid='${coach}';INSERT INTO food_diary_targets(client_id,coach_id,calories) VALUES('${client}','${coach}',2150);`);expect((await db.query<{calories:string}>("SELECT calories FROM food_diary_targets")).rows[0]?.calories).toBe("2150");await expect(db.exec(`INSERT INTO food_diary_entries(client_id,diary_date,meal,food,amount,unit) VALUES('${client}','2026-11-08','lunch','{}',1,'serving')`)).rejects.toThrow(/row-level security/);});
+ it("coach upsert/load preserves zero grams, updates existing row, and does not alter intake",async()=>{
+  await db.exec(`INSERT INTO food_diary_targets(client_id,coach_id,calories,protein,carbs,fat) VALUES('${client}','${coach}',2200,0,150.5,NULL) ON CONFLICT(client_id) DO UPDATE SET calories=excluded.calories,protein=excluded.protein,carbs=excluded.carbs,fat=excluded.fat`);
+  expect((await db.query("SELECT calories,protein,carbs,fat FROM food_diary_targets")).rows).toEqual([{calories:"2200",protein:"0",carbs:"150.5",fat:null}]);
+  expect(await read()).toEqual([{client_id:client}]);
+ });
+ it("clients read assigned targets but cannot change own or others' targets",async()=>{
+  await db.exec(`SET test.uid='${client}'`);
+  expect((await db.query("SELECT protein FROM food_diary_targets")).rows).toEqual([{protein:"0"}]);
+  expect((await db.query(`UPDATE food_diary_targets SET protein=999 WHERE client_id='${client}' RETURNING client_id`)).rows).toHaveLength(0);
+  await expect(db.exec(`INSERT INTO food_diary_targets(client_id,coach_id,protein) VALUES('${other}','${client}',1)`)).rejects.toThrow(/row-level security/);
+ });
+ it("unassigned coach, fake coach and spoofed coach ownership cannot write targets",async()=>{
+  await db.exec(`SET test.uid='${coach}'`);
+  await expect(db.exec(`INSERT INTO food_diary_targets(client_id,coach_id,protein) VALUES('${other}','${coach}',1)`)).rejects.toThrow(/row-level security/);
+  await expect(db.exec(`UPDATE food_diary_targets SET coach_id='${fakeCoach}' WHERE client_id='${client}'`)).rejects.toThrow(/row-level security/);
+  await db.exec(`SET test.uid='${fakeCoach}'`);
+  await expect(db.exec(`INSERT INTO food_diary_targets(client_id,coach_id,protein) VALUES('${other}','${fakeCoach}',1)`)).rejects.toThrow(/row-level security/);
+  expect((await db.query(`UPDATE food_diary_targets SET protein=999 WHERE client_id='${client}' RETURNING client_id`)).rows).toHaveLength(0);
+ });
+ it("inactive assignment denies target updates",async()=>{
+  await db.exec(`RESET ROLE;UPDATE coach_clients SET status='pending' WHERE client_id='${client}';SET ROLE authenticated;SET test.uid='${coach}'`);
+  expect((await db.query(`UPDATE food_diary_targets SET protein=999 WHERE client_id='${client}' RETURNING client_id`)).rows).toHaveLength(0);
+  await db.exec(`RESET ROLE;UPDATE coach_clients SET status='active' WHERE client_id='${client}';SET ROLE authenticated;`);
+ });
+ it("database preserves positive calories rule and nonnegative grams",async()=>{
+  await expect(db.exec(`UPDATE food_diary_targets SET calories=0 WHERE client_id='${client}'`)).rejects.toThrow(/check constraint/);
+  await expect(db.exec(`UPDATE food_diary_targets SET fat=-1 WHERE client_id='${client}'`)).rejects.toThrow(/check constraint/);
+ });
+ it("coach clears to unset without deleting targets or food entries; client sees unset",async()=>{
+  await db.exec(`UPDATE food_diary_targets SET calories=NULL,protein=NULL,carbs=NULL,fat=NULL WHERE client_id='${client}';SET test.uid='${client}'`);
+  expect((await db.query("SELECT calories,protein,carbs,fat FROM food_diary_targets")).rows).toEqual([{calories:null,protein:null,carbs:null,fat:null}]);
+  expect(await read()).toEqual([{client_id:client}]);
+ });
 });
