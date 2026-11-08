@@ -47,6 +47,7 @@
 - [ ] P7 Chat
 
 ## New asks
+- [ ] Small preview-only assigned-coach daily calorie/macro editor: secure save/load/clear, preserve zero grams and unset, isolated validation/RLS tests; no publication or real-client target assignments.
 - [x] Preview-only diary, manual entries, USDA search/detail plumbing, exact UPC/EAN matching, ZXing camera, recent/favorites/copy meal and Rick-only active assigned-client history; additive 0022 applied; existing workouts/checkins/programs/subscriptions counts unchanged; 150 tests passing. No publication.
 - [ ] USDA live search/detail/barcode end-to-end: blocked by missing USDA_API_KEY; use secure Project Settings → Secrets, never chat.
 - [ ] Signed-in diary save/read-back and coach mobile history checks: blocked by account authorization unavailable; physical iPhone camera testing also unavailable.
