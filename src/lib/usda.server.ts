@@ -4,7 +4,7 @@ export async function usdaRequest(key: string | undefined, path: string, body?: 
   try {
     // USDA accepts the documented API key query parameter. Never log the URL,
     // raw fetch errors or provider responses (which may contain the key).
-    const response = await fetcher(`https://api.nal.usda.gov/fdc/v1/${path}?api_key=${encodeURIComponent(key)}`, { method: body ? "POST" : "GET", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(15000) });
+    const response = await fetcher(`https://api.nal.usda.gov/fdc/v1/${path}?api_key=${encodeURIComponent(key)}`, { method: body ? "POST" : "GET", headers: { "Content-Type": "application/json" }, ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(15000) });
     if (!response.ok) return { error: response.status === 429 ? "USDA request limit reached. Try again later or add food manually." : "USDA is unavailable. Try again or add food manually.", code: response.status === 429 ? "quota" : "api" } as const;
     return { data: await response.json() };
   } catch { return { error: "USDA could not be reached. Try again or add food manually.", code: "network" } as const; }
