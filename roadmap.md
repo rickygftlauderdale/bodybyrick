@@ -47,10 +47,10 @@
 - [ ] P7 Chat
 
 ## New asks
-- [ ] Small preview-only assigned-coach daily calorie/macro editor: secure save/load/clear, preserve zero grams and unset, isolated validation/RLS tests; no publication or real-client target assignments.
+- [x] Small preview-only assigned-coach daily calorie/macro editor: secure save/load/clear, zero grams vs unset, cache refresh; 182 tests pass across 23 files, automatic type/build OK. No migrations, publication or real-client target assignments; signed-in editor checks not run.
 - [x] Preview-only diary, manual entries, USDA search/detail plumbing, exact UPC/EAN matching, ZXing camera, recent/favorites/copy meal and Rick-only active assigned-client history; additive 0022 applied; existing workouts/checkins/programs/subscriptions counts unchanged; 150 tests passing. No publication.
-- [ ] USDA live search/detail/barcode end-to-end: blocked by missing USDA_API_KEY; use secure Project Settings → Secrets, never chat.
-- [ ] Signed-in diary save/read-back and coach mobile history checks: blocked by account authorization unavailable; physical iPhone camera testing also unavailable.
+- [x] USDA real search/detail/exact barcode requests verified previously; owner confirmed Tester Lopez save/refresh, phone gummies barcode and matching coach totals.
+- [ ] Physical iPhone camera verification by agent remains unavailable; owner reported successful phone barcode use.
 - [ ] Start Instagram-only Stories: all three finished videos approved; daily at 9 a.m. Chicago time, first today as soon as ready. Blocked: no organic Instagram publishing connection verified; nothing posted or scheduled.
 - [x] Send Ricardo the app link while the three Story videos render: https://bodybyrick.lovable.app.
 - [x] Create and inspect two purple-and-gold “BBR” mamba snake logos; owner selected Snake through BBR for Stories. App logo unchanged.
