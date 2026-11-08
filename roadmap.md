@@ -47,6 +47,7 @@
 - [ ] P7 Chat
 
 ## New asks
+- [ ] Preview-only shared calorie/macro cards: accessible progress, remaining/overage, zero/unset/missing handling; focused tests and regressions; no publication or data changes.
 - [x] Small preview-only assigned-coach daily calorie/macro editor: secure save/load/clear, zero grams vs unset, cache refresh; 182 tests pass across 23 files, automatic type/build OK. No migrations, publication or real-client target assignments; signed-in editor checks not run.
 - [x] Preview-only diary, manual entries, USDA search/detail plumbing, exact UPC/EAN matching, ZXing camera, recent/favorites/copy meal and Rick-only active assigned-client history; additive 0022 applied; existing workouts/checkins/programs/subscriptions counts unchanged; 150 tests passing. No publication.
 - [x] USDA real search/detail/exact barcode requests verified previously; owner confirmed Tester Lopez save/refresh, phone gummies barcode and matching coach totals.
