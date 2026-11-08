@@ -21,12 +21,14 @@ import { Route as JoinCodeRouteImport } from './routes/join.$code'
 import { Route as AuthenticatedClientIndexRouteImport } from './routes/_authenticated/client.index'
 import { Route as AuthenticatedClientChatRouteImport } from './routes/_authenticated/client.chat'
 import { Route as AuthenticatedClientCheckinsRouteImport } from './routes/_authenticated/client.checkins'
+import { Route as AuthenticatedClientDiaryRouteImport } from './routes/_authenticated/client.diary'
 import { Route as AuthenticatedClientPlansRouteImport } from './routes/_authenticated/client.plans'
 import { Route as AuthenticatedCoachIndexRouteImport } from './routes/_authenticated/coach.index'
 import { Route as AuthenticatedClientHistoryIndexRouteImport } from './routes/_authenticated/client.history.index'
 import { Route as AuthenticatedClientHistorySessionIdRouteImport } from './routes/_authenticated/client.history.$sessionId'
 import { Route as AuthenticatedClientWorkoutSessionIdRouteImport } from './routes/_authenticated/client.workout.$sessionId'
 import { Route as AuthenticatedCoachClientsClientIdRouteImport } from './routes/_authenticated/coach.clients.$clientId'
+import { Route as AuthenticatedCoachDiaryClientIdRouteImport } from './routes/_authenticated/coach.diary.$clientId'
 import { Route as AuthenticatedCoachSessionsSessionIdRouteImport } from './routes/_authenticated/coach.sessions.$sessionId'
 import { Route as AuthenticatedCoachTemplatesIndexRouteImport } from './routes/_authenticated/coach.templates.index'
 import { Route as AuthenticatedCoachTemplatesTemplateIdRouteImport } from './routes/_authenticated/coach.templates.$templateId'
@@ -95,6 +97,12 @@ const AuthenticatedClientCheckinsRoute =
     path: '/client/checkins',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedClientDiaryRoute =
+  AuthenticatedClientDiaryRouteImport.update({
+    id: '/client/diary',
+    path: '/client/diary',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedClientPlansRoute =
   AuthenticatedClientPlansRouteImport.update({
     id: '/client/plans',
@@ -128,6 +136,12 @@ const AuthenticatedCoachClientsClientIdRoute =
   AuthenticatedCoachClientsClientIdRouteImport.update({
     id: '/coach/clients/$clientId',
     path: '/coach/clients/$clientId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedCoachDiaryClientIdRoute =
+  AuthenticatedCoachDiaryClientIdRouteImport.update({
+    id: '/coach/diary/$clientId',
+    path: '/coach/diary/$clientId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedCoachSessionsSessionIdRoute =
@@ -172,12 +186,14 @@ export interface FileRoutesByFullPath {
   '/join/$code': typeof JoinCodeRoute
   '/client/chat': typeof AuthenticatedClientChatRoute
   '/client/checkins': typeof AuthenticatedClientCheckinsRoute
+  '/client/diary': typeof AuthenticatedClientDiaryRoute
   '/client/plans': typeof AuthenticatedClientPlansRoute
   '/client/': typeof AuthenticatedClientIndexRoute
   '/coach/': typeof AuthenticatedCoachIndexRoute
   '/client/history/$sessionId': typeof AuthenticatedClientHistorySessionIdRoute
   '/client/workout/$sessionId': typeof AuthenticatedClientWorkoutSessionIdRoute
   '/coach/clients/$clientId': typeof AuthenticatedCoachClientsClientIdRoute
+  '/coach/diary/$clientId': typeof AuthenticatedCoachDiaryClientIdRoute
   '/coach/sessions/$sessionId': typeof AuthenticatedCoachSessionsSessionIdRoute
   '/coach/templates/$templateId': typeof AuthenticatedCoachTemplatesTemplateIdRoute
   '/coach/workouts/$workoutId': typeof AuthenticatedCoachWorkoutsWorkoutIdRoute
@@ -196,12 +212,14 @@ export interface FileRoutesByTo {
   '/join/$code': typeof JoinCodeRoute
   '/client/chat': typeof AuthenticatedClientChatRoute
   '/client/checkins': typeof AuthenticatedClientCheckinsRoute
+  '/client/diary': typeof AuthenticatedClientDiaryRoute
   '/client/plans': typeof AuthenticatedClientPlansRoute
   '/client': typeof AuthenticatedClientIndexRoute
   '/coach': typeof AuthenticatedCoachIndexRoute
   '/client/history/$sessionId': typeof AuthenticatedClientHistorySessionIdRoute
   '/client/workout/$sessionId': typeof AuthenticatedClientWorkoutSessionIdRoute
   '/coach/clients/$clientId': typeof AuthenticatedCoachClientsClientIdRoute
+  '/coach/diary/$clientId': typeof AuthenticatedCoachDiaryClientIdRoute
   '/coach/sessions/$sessionId': typeof AuthenticatedCoachSessionsSessionIdRoute
   '/coach/templates/$templateId': typeof AuthenticatedCoachTemplatesTemplateIdRoute
   '/coach/workouts/$workoutId': typeof AuthenticatedCoachWorkoutsWorkoutIdRoute
@@ -222,12 +240,14 @@ export interface FileRoutesById {
   '/join/$code': typeof JoinCodeRoute
   '/_authenticated/client/chat': typeof AuthenticatedClientChatRoute
   '/_authenticated/client/checkins': typeof AuthenticatedClientCheckinsRoute
+  '/_authenticated/client/diary': typeof AuthenticatedClientDiaryRoute
   '/_authenticated/client/plans': typeof AuthenticatedClientPlansRoute
   '/_authenticated/client/': typeof AuthenticatedClientIndexRoute
   '/_authenticated/coach/': typeof AuthenticatedCoachIndexRoute
   '/_authenticated/client/history/$sessionId': typeof AuthenticatedClientHistorySessionIdRoute
   '/_authenticated/client/workout/$sessionId': typeof AuthenticatedClientWorkoutSessionIdRoute
   '/_authenticated/coach/clients/$clientId': typeof AuthenticatedCoachClientsClientIdRoute
+  '/_authenticated/coach/diary/$clientId': typeof AuthenticatedCoachDiaryClientIdRoute
   '/_authenticated/coach/sessions/$sessionId': typeof AuthenticatedCoachSessionsSessionIdRoute
   '/_authenticated/coach/templates/$templateId': typeof AuthenticatedCoachTemplatesTemplateIdRoute
   '/_authenticated/coach/workouts/$workoutId': typeof AuthenticatedCoachWorkoutsWorkoutIdRoute
@@ -248,12 +268,14 @@ export interface FileRouteTypes {
     | '/join/$code'
     | '/client/chat'
     | '/client/checkins'
+    | '/client/diary'
     | '/client/plans'
     | '/client/'
     | '/coach/'
     | '/client/history/$sessionId'
     | '/client/workout/$sessionId'
     | '/coach/clients/$clientId'
+    | '/coach/diary/$clientId'
     | '/coach/sessions/$sessionId'
     | '/coach/templates/$templateId'
     | '/coach/workouts/$workoutId'
@@ -272,12 +294,14 @@ export interface FileRouteTypes {
     | '/join/$code'
     | '/client/chat'
     | '/client/checkins'
+    | '/client/diary'
     | '/client/plans'
     | '/client'
     | '/coach'
     | '/client/history/$sessionId'
     | '/client/workout/$sessionId'
     | '/coach/clients/$clientId'
+    | '/coach/diary/$clientId'
     | '/coach/sessions/$sessionId'
     | '/coach/templates/$templateId'
     | '/coach/workouts/$workoutId'
@@ -297,12 +321,14 @@ export interface FileRouteTypes {
     | '/join/$code'
     | '/_authenticated/client/chat'
     | '/_authenticated/client/checkins'
+    | '/_authenticated/client/diary'
     | '/_authenticated/client/plans'
     | '/_authenticated/client/'
     | '/_authenticated/coach/'
     | '/_authenticated/client/history/$sessionId'
     | '/_authenticated/client/workout/$sessionId'
     | '/_authenticated/coach/clients/$clientId'
+    | '/_authenticated/coach/diary/$clientId'
     | '/_authenticated/coach/sessions/$sessionId'
     | '/_authenticated/coach/templates/$templateId'
     | '/_authenticated/coach/workouts/$workoutId'
@@ -406,6 +432,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedClientCheckinsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/client/diary': {
+      id: '/_authenticated/client/diary'
+      path: '/client/diary'
+      fullPath: '/client/diary'
+      preLoaderRoute: typeof AuthenticatedClientDiaryRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/client/plans': {
       id: '/_authenticated/client/plans'
       path: '/client/plans'
@@ -446,6 +479,13 @@ declare module '@tanstack/react-router' {
       path: '/coach/clients/$clientId'
       fullPath: '/coach/clients/$clientId'
       preLoaderRoute: typeof AuthenticatedCoachClientsClientIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/coach/diary/$clientId': {
+      id: '/_authenticated/coach/diary/$clientId'
+      path: '/coach/diary/$clientId'
+      fullPath: '/coach/diary/$clientId'
+      preLoaderRoute: typeof AuthenticatedCoachDiaryClientIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/coach/sessions/$sessionId': {
@@ -493,12 +533,14 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedNotificationsRoute: typeof AuthenticatedNotificationsRoute
   AuthenticatedClientChatRoute: typeof AuthenticatedClientChatRoute
   AuthenticatedClientCheckinsRoute: typeof AuthenticatedClientCheckinsRoute
+  AuthenticatedClientDiaryRoute: typeof AuthenticatedClientDiaryRoute
   AuthenticatedClientPlansRoute: typeof AuthenticatedClientPlansRoute
   AuthenticatedClientIndexRoute: typeof AuthenticatedClientIndexRoute
   AuthenticatedCoachIndexRoute: typeof AuthenticatedCoachIndexRoute
   AuthenticatedClientHistorySessionIdRoute: typeof AuthenticatedClientHistorySessionIdRoute
   AuthenticatedClientWorkoutSessionIdRoute: typeof AuthenticatedClientWorkoutSessionIdRoute
   AuthenticatedCoachClientsClientIdRoute: typeof AuthenticatedCoachClientsClientIdRoute
+  AuthenticatedCoachDiaryClientIdRoute: typeof AuthenticatedCoachDiaryClientIdRoute
   AuthenticatedCoachSessionsSessionIdRoute: typeof AuthenticatedCoachSessionsSessionIdRoute
   AuthenticatedCoachTemplatesTemplateIdRoute: typeof AuthenticatedCoachTemplatesTemplateIdRoute
   AuthenticatedCoachWorkoutsWorkoutIdRoute: typeof AuthenticatedCoachWorkoutsWorkoutIdRoute
@@ -513,6 +555,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedNotificationsRoute: AuthenticatedNotificationsRoute,
   AuthenticatedClientChatRoute: AuthenticatedClientChatRoute,
   AuthenticatedClientCheckinsRoute: AuthenticatedClientCheckinsRoute,
+  AuthenticatedClientDiaryRoute: AuthenticatedClientDiaryRoute,
   AuthenticatedClientPlansRoute: AuthenticatedClientPlansRoute,
   AuthenticatedClientIndexRoute: AuthenticatedClientIndexRoute,
   AuthenticatedCoachIndexRoute: AuthenticatedCoachIndexRoute,
@@ -522,6 +565,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
     AuthenticatedClientWorkoutSessionIdRoute,
   AuthenticatedCoachClientsClientIdRoute:
     AuthenticatedCoachClientsClientIdRoute,
+  AuthenticatedCoachDiaryClientIdRoute: AuthenticatedCoachDiaryClientIdRoute,
   AuthenticatedCoachSessionsSessionIdRoute:
     AuthenticatedCoachSessionsSessionIdRoute,
   AuthenticatedCoachTemplatesTemplateIdRoute:
