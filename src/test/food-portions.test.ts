@@ -1,0 +1,18 @@
+// @vitest-environment node
+import { describe, expect, it } from "vitest";
+import { entryPortion, OUNCE_GRAMS, parseFdc, portionGrams, portionUnits, scaleFood, totalNutrients, type Food } from "../lib/food-diary";
+const food: Food = { id: 1, name: "Fixture", brand: "", source: "Foundation", basis: "100g", values: { calories: 200, protein: 10, carbs: 20, fat: 5 }, portions: [], servingGrams: null };
+describe("validated food portions", () => {
+  it("converts weight ounces at exactly 28.3495 grams", () => { expect(OUNCE_GRAMS).toBe(28.3495); expect(portionGrams(food, 1.25, "oz")).toBe(35.436875); expect(scaleFood(food, 1, "oz").carbs).toBeCloseTo(5.6699); });
+  it("offers weight units even without household measures", () => expect(portionUnits(food).map(p=>p.value)).toEqual(["g", "oz"]));
+  it("scales fractional named USDA food portions from gramWeight/amount", () => { const f=parseFdc({fdcId:1,description:"Fixture",dataType:"Foundation",foodPortions:[{amount:2,gramWeight:480,measureUnit:{name:"cup"}}]}); expect(portionGrams(f,1.5,"cup")).toBe(360); });
+  it("keeps free-form USDA portion descriptions as whole portions", () => { const f=parseFdc({fdcId:1,description:"Fixture",dataType:"Foundation",foodPortions:[{amount:2,gramWeight:60,portionDescription:"small slices"}]}); expect(portionGrams(f,0.5,"2 × small slices")).toBe(30); });
+  it("uses branded gram label and documented fractional household measure", () => { const f=parseFdc({fdcId:1,description:"Fixture",dataType:"Branded",servingSize:120,servingSizeUnit:"g",householdServingFullText:"1/2 cup",labelNutrients:{calories:{value:100},carbohydrates:{value:12}}}); expect(scaleFood(f,0.5,"serving").calories).toBe(50); expect(portionGrams(f,1.5,"cup")).toBe(360); expect(scaleFood(f,1.5,"cup").carbs).toBe(36); });
+  it("uses ounce label weights without density", () => { const f=parseFdc({fdcId:1,description:"Fixture",dataType:"Branded",servingSize:2,servingSizeUnit:"oz"}); expect(f.servingGrams).toBe(56.699); });
+  it("never treats mL or cups as grams without a food-specific weight", () => { const f=parseFdc({fdcId:1,description:"Fixture",dataType:"Branded",servingSize:240,servingSizeUnit:"mL",householdServingFullText:"1 cup",labelNutrients:{calories:{value:100}}}); expect(f.servingGrams).toBeNull(); expect(f.portions).toEqual([]); expect(()=>portionGrams(f,1,"cup")).toThrow(/conversion/); expect(()=>scaleFood(f,240,"g")).toThrow(/conversion/); });
+  it("rejects missing, zero, infinite or invalid USDA portion weights", () => { const f=parseFdc({fdcId:1,description:"Fixture",dataType:"Foundation",foodPortions:[{amount:1,gramWeight:Infinity,measureUnit:{name:"cup"}},{amount:0,gramWeight:20},{amount:1}]}); expect(f.portions).toEqual([]); });
+  it("rejects invalid quantity instead of creating nutrition",()=>{ for(const n of [NaN, Infinity, 0, -1]) expect(()=>portionGrams(food,n,"oz")).toThrow(); });
+  it("renders quantity, unit, grams and legacy entry fallback",()=>{ expect(entryPortion({amount:1.5,unit:"cup",portion_quantity:1.5,portion_unit:"cup",portion_grams:360})).toBe("1.5 cup (360 g)"); expect(entryPortion({amount:150,unit:"g"})).toBe("150 g"); });
+  it("legacy grams and new portions total identically without rescaling stored values",()=>{const legacy=scaleFood(food,150,"g"),portion=scaleFood({...food,portions:[{label:"cup",grams:100}]},1.5,"cup");expect(portion).toEqual(legacy);expect(totalNutrients([legacy,portion]).values).toEqual({calories:600,protein:30,carbs:60,fat:15});});
+  it("preserves missing nutrients across ounce and portion scaling",()=>expect(scaleFood({...food,values:{...food.values,fat:null}},1,"oz").fat).toBeNull());
+});

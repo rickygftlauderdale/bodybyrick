@@ -1,0 +1,5 @@
+ALTER TABLE public.food_diary_entries ADD COLUMN portion_quantity numeric, ADD COLUMN portion_unit text, ADD COLUMN portion_grams numeric;
+ALTER TABLE public.food_diary_entries ADD CONSTRAINT diary_portion_quantity_valid CHECK (portion_quantity IS NULL OR (portion_quantity > 0 AND portion_quantity <= 100000)), ADD CONSTRAINT diary_portion_grams_valid CHECK (portion_grams IS NULL OR (portion_grams > 0 AND portion_grams <= 10000000000));
+COMMENT ON COLUMN public.food_diary_entries.portion_quantity IS 'Optional original selected portion quantity; legacy amount and unit remain supported.';
+COMMENT ON COLUMN public.food_diary_entries.portion_unit IS 'Optional human-readable selected unit; no inferred density.';
+COMMENT ON COLUMN public.food_diary_entries.portion_grams IS 'Optional weight calculated from validated food-specific portion or weight unit.';

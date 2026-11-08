@@ -162,6 +162,13 @@
       "when": 1794164311006,
       "tag": "0022_preview_food_diary",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1794177997950,
+      "tag": "0023_diary_portion_metadata",
+      "breakpoints": true
     }
   ]
 }

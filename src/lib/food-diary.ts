@@ -4,12 +4,29 @@ export const nutrients = ["calories", "protein", "carbs", "fat"] as const;
 export type Nutrients = Record<typeof nutrients[number], number | null>;
 export type Food = { id: number | null; name: string; brand: string; source: string; basis: "100g" | "serving"; values: Nutrients; portions: { label: string; grams: number }[]; servingGrams: number | null };
 export const emptyNutrients = (): Nutrients => ({ calories: null, protein: null, carbs: null, fat: null });
+export const OUNCE_GRAMS = 28.3495;
+export function portionGrams(food: Food, amount: number, unit: string): number {
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 100000) throw new Error("Enter a positive amount.");
+  const weight = unit === "g" ? 1 : unit === "oz" ? OUNCE_GRAMS : unit === "serving" ? food.servingGrams : food.portions.find(p => p.label === unit)?.grams;
+  if (!weight || !Number.isFinite(weight) || weight <= 0) throw new Error("No validated gram conversion for this portion.");
+  return amount * weight;
+}
+export function portionUnits(food: Food) {
+  return [{ label: "Grams", value: "g" }, { label: "Weight ounces (oz)", value: "oz" },
+    ...(food.basis === "serving" ? [{ label: "Label serving", value: "serving" }] : []),
+    ...food.portions.filter(p => Number.isFinite(p.grams) && p.grams > 0).map(p => ({ label: p.label, value: p.label }))];
+}
+export function entryPortion(row: { amount: number; unit: string; portion_quantity?: number | null; portion_unit?: string | null; portion_grams?: number | null }) {
+  if (row.portion_quantity == null || !row.portion_unit) return `${row.amount} ${row.unit}`;
+  const label = `${row.portion_quantity} ${row.portion_unit}`;
+  return row.portion_grams == null || row.portion_unit === "g" ? label : `${label} (${Number(row.portion_grams.toFixed(2))} g)`;
+}
 export function scaleFood(food: Food, amount: number, unit: string): Nutrients {
   if (!Number.isFinite(amount) || amount <= 0 || amount > 100000) throw new Error("Enter a positive amount.");
   let factor: number;
   if (unit === "serving" && food.basis === "serving") factor = amount;
   else {
-    const grams = unit === "g" ? amount : amount * (food.portions.find(p => p.label === unit)?.grams ?? NaN);
+    const grams = portionGrams(food, amount, unit);
     const basis = food.basis === "100g" ? 100 : food.servingGrams;
     if (!basis || !Number.isFinite(grams) || grams <= 0) throw new Error("No validated gram conversion for this portion.");
     factor = grams / basis;
@@ -38,7 +55,8 @@ type FdcDetail = { fdcId: number; description: string; brandOwner?: string; data
 const value = (n: unknown): number | null => typeof n === "number" && Number.isFinite(n) && n >= 0 ? n : null;
 export function parseFdc(food: FdcDetail): Food {
   const label = food.dataType === "Branded" && food.labelNutrients && Object.keys(food.labelNutrients).length > 0;
-  const servingGrams = ["g", "grm"].includes(food.servingSizeUnit?.toLowerCase() ?? "") && value(food.servingSize) ? food.servingSize ?? null : null;
+  const servingWeight = food.servingSizeUnit?.toLowerCase();
+  const servingGrams = value(food.servingSize) && ["g", "grm", "oz"].includes(servingWeight ?? "") ? (food.servingSize ?? 0) * (servingWeight === "oz" ? OUNCE_GRAMS : 1) : null;
   const ids = { calories: [1008, 2048, 2047], protein: [1003], carbs: [1005], fat: [1004] };
   const labelKeys = { calories: "calories", protein: "protein", carbs: "carbohydrates", fat: "fat" };
   const values = Object.fromEntries(nutrients.map(n => {
@@ -46,10 +64,27 @@ export function parseFdc(food: FdcDetail): Food {
     return [n, label ? value(food.labelNutrients?.[labelKeys[n]]?.value) : value(found?.amount)];
   })) as Nutrients;
   const portions: Food["portions"] = [];
-  if (servingGrams) portions.push({ label: food.householdServingFullText || "USDA serving", grams: servingGrams });
+  if (servingGrams) {
+    portions.push({ label: "label serving", grams: servingGrams });
+    // Only parse an unambiguous leading quantity tied to the documented serving mass.
+    const household = food.householdServingFullText?.match(/^\s*(\d+(?:\.\d+)?(?:\s+\d+\/\d+)?|\d+\/\d+)\s+(cups?|tbsp|tsp|tablespoons?|teaspoons?|pieces?|slices?|units?)\b/i);
+    if (household) {
+      const parts = household[1]?.split(/\s+/) ?? [];
+      const quantity = parts.reduce((sum, part) => { const [a,b] = part.split("/").map(Number); return sum + (b === undefined ? (a ?? NaN) : (a ?? NaN) / b); }, 0);
+      if (Number.isFinite(quantity) && quantity > 0 && household[2]) portions.push({ label: household[2].toLowerCase(), grams: servingGrams / quantity });
+    }
+  }
   for (const [i, p] of (food.foodPortions ?? []).entries()) {
-    if (!p.gramWeight || p.gramWeight <= 0 || !p.amount || p.amount <= 0) continue;
-    portions.push({ label: `${p.amount} ${p.portionDescription || p.modifier || p.measureUnit?.name || "portion"} (${p.gramWeight} g) · ${i + 1}`, grams: p.gramWeight });
+    if (!value(p.gramWeight) || !value(p.amount)) continue;
+    const measure = p.measureUnit?.name;
+    const reliableName = measure && !["undetermined", "not applicable"].includes(measure.toLowerCase());
+    const label = reliableName ? `${measure}${p.modifier ? ` · ${p.modifier}` : ""}` : p.portionDescription || p.modifier;
+    if (!label) continue;
+    // Named USDA measures are normalized to one unit; free-form descriptions
+    // remain the complete reported portion to avoid misreading "1 slice" etc.
+    const grams = reliableName ? (p.gramWeight ?? 0) / (p.amount ?? 1) : (p.gramWeight ?? 0);
+    const name = reliableName ? label : `${p.amount} × ${label}`;
+    portions.push({ label: portions.some(x => x.label === name) ? `${name} · ${i + 1}` : name, grams });
   }
   return { id: food.fdcId, name: food.description, brand: food.brandOwner ?? "", source: food.dataType, basis: label ? "serving" : "100g", values, portions, servingGrams };
 }
