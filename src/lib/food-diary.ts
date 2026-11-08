@@ -2,7 +2,7 @@ export const meals = ["breakfast", "lunch", "dinner", "snacks"] as const;
 export type Meal = typeof meals[number];
 export const nutrients = ["calories", "protein", "carbs", "fat"] as const;
 export type Nutrients = Record<typeof nutrients[number], number | null>;
-export type Food = { id: number | null; name: string; brand: string; source: string; basis: "100g" | "serving"; values: Nutrients; portions: { label: string; grams: number }[]; servingGrams: number | null };
+export type Food = { id: number | null; name: string; brand: string; source: string; basis: "100g" | "serving"; values: Nutrients; portions: { label: string; grams: number }[]; servingGrams: number | null; servingDescription?: string };
 export const emptyNutrients = (): Nutrients => ({ calories: null, protein: null, carbs: null, fat: null });
 export const OUNCE_GRAMS = 28.3495;
 export function portionGrams(food: Food, amount: number, unit: string): number {
@@ -13,7 +13,7 @@ export function portionGrams(food: Food, amount: number, unit: string): number {
 }
 export function portionUnits(food: Food) {
   return [{ label: "Grams", value: "g" }, { label: "Weight ounces (oz)", value: "oz" },
-    ...(food.basis === "serving" ? [{ label: "Label serving", value: "serving" }] : []),
+    ...(food.basis === "serving" ? [{ label: food.servingDescription ? `Serving (${food.servingDescription})` : "Label serving", value: "serving" }] : []),
     ...food.portions.filter(p => Number.isFinite(p.grams) && p.grams > 0).map(p => ({ label: p.label, value: p.label }))];
 }
 export function entryPortion(row: { amount: number; unit: string; portion_quantity?: number | null; portion_unit?: string | null; portion_grams?: number | null }) {

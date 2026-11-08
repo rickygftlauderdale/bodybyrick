@@ -107,5 +107,21 @@ describe.sequential("diary RLS against actual migration",()=>{
   expect((await db.query("SELECT * FROM food_diary_targets")).rows).toHaveLength(0);
   await db.exec(`RESET ROLE;SET ROLE authenticated`);
  });
+ it("custom entry persists with null grams; assigned coach reads but cannot mutate",async()=>{
+  await db.exec(`SET request.jwt.claims='{"sub":"${client}","role":"authenticated"}'`);
+  await db.exec(`INSERT INTO food_diary_entries(client_id,diary_date,meal,food,amount,unit,portion_quantity,portion_unit,calories,protein,carbs,fat) VALUES('${client}','2026-11-08','snacks','{"name":"Custom bowl","source":"Custom","servingDescription":"1 bowl"}',1.5,'serving',1.5,'serving (1 bowl)',300,15,45,0)`);
+  expect((await db.query("SELECT portion_grams,calories,carbs FROM food_diary_entries WHERE food->>'source'='Custom'")).rows).toEqual([{portion_grams:null,calories:"300",carbs:"45"}]);
+  await db.exec(`SET request.jwt.claims='{"sub":"${other}","role":"authenticated"}'`);
+  expect((await db.query("SELECT * FROM food_diary_entries WHERE food->>'source'='Custom'")).rows).toHaveLength(0);
+  expect((await db.query("DELETE FROM food_diary_entries WHERE food->>'source'='Custom' RETURNING id")).rows).toHaveLength(0);
+  await expect(db.exec(`INSERT INTO food_diary_entries(client_id,diary_date,meal,food,amount,unit) VALUES('${client}','2026-11-08','snacks','{"source":"Custom"}',1,'serving')`)).rejects.toThrow(/row-level security/);
+  await db.exec(`SET request.jwt.claims='{"sub":"${coach}","role":"authenticated"}'`);
+  expect((await db.query("SELECT * FROM food_diary_entries WHERE food->>'source'='Custom'")).rows).toHaveLength(1);
+  expect((await db.query("UPDATE food_diary_entries SET calories=999 WHERE food->>'source'='Custom' RETURNING id")).rows).toHaveLength(0);
+  expect((await db.query("DELETE FROM food_diary_entries WHERE food->>'source'='Custom' RETURNING id")).rows).toHaveLength(0);
+  await expect(db.exec(`INSERT INTO food_diary_entries(client_id,diary_date,meal,food,amount,unit) VALUES('${client}','2026-11-08','snacks','{"source":"Custom"}',1,'serving')`)).rejects.toThrow(/row-level security/);
+  await db.exec(`SET request.jwt.claims='{"sub":"${fakeCoach}","role":"authenticated"}'`);
+  expect((await db.query("SELECT * FROM food_diary_entries WHERE food->>'source'='Custom'")).rows).toHaveLength(0);
+ });
 
 });

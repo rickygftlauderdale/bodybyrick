@@ -4,9 +4,13 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { diaryPreviewHost, meals, normalizeGtin, portionGrams, scaleFood, type Food } from "./food-diary";
 import { diaryTargetsSchema } from "./food-diary-targets";
+import { customFoodSchema } from "./custom-food";
 const nutrient = z.number().finite().min(0).max(1000000).nullable();
 const values = z.object({ calories: nutrient, protein: nutrient, carbs: nutrient, fat: nutrient });
-const foodSchema = z.object({ id: z.number().int().positive().nullable(), name: z.string().trim().min(1).max(300), brand: z.string().max(300), source: z.string().max(50), basis: z.enum(["100g", "serving"]), values, portions: z.array(z.object({ label: z.string().max(300), grams: z.number().positive().max(100000) })).max(100), servingGrams: z.number().positive().nullable() });
+const foodSchema = z.object({ id: z.number().int().positive().nullable(), name: z.string().trim().min(1).max(300), brand: z.string().max(300), source: z.string().max(50), basis: z.enum(["100g", "serving"]), values, portions: z.array(z.object({ label: z.string().max(300), grams: z.number().finite().positive().max(100000) })).max(100), servingGrams: z.number().finite().positive().nullable(), servingDescription: z.string().trim().min(1).max(200).optional() }).superRefine((food, ctx) => {
+  if (food.source !== "Custom") return;
+  if (food.id !== null || food.basis !== "serving" || food.servingGrams !== null || food.portions.length !== 0 || !customFoodSchema.safeParse({ name: food.name, servingDescription: food.servingDescription, quantity: 1, ...food.values }).success) ctx.addIssue({ code: "custom", message: "Invalid custom food serving or nutrition values." });
+});
 const daySchema = z.object({ clientId: z.string().uuid(), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) });
 function preview() {
   setResponseHeader("Cache-Control", "no-store");
@@ -70,7 +74,7 @@ export const saveFood = createServerFn({ method: "POST" }).middleware([requireSu
   // These are explicit client-reported diary entries, not verified intake.
   const totals = scaleFood(data.food as Food, data.amount, data.unit);
   const grams = data.unit === "serving" && !data.food.servingGrams ? null : portionGrams(data.food as Food, data.amount, data.unit);
-  const result = await context.supabase.from("food_diary_entries").insert({ client_id: context.userId, diary_date: data.date, meal: data.meal, food: data.food, amount: data.amount, unit: data.unit, portion_quantity: data.amount, portion_unit: data.unit === "serving" ? "label serving" : data.unit, portion_grams: grams, ...totals });
+  const result = await context.supabase.from("food_diary_entries").insert({ client_id: context.userId, diary_date: data.date, meal: data.meal, food: data.food, amount: data.amount, unit: data.unit, portion_quantity: data.amount, portion_unit: data.unit === "serving" ? data.food.servingDescription ? `serving (${data.food.servingDescription})` : "label serving" : data.unit, portion_grams: grams, ...totals });
   if (result.error) throw new Error("Couldn't save this food. Check access and try again.");
   return { ok: true };
 });
