@@ -7,10 +7,19 @@ const coach="1fe3ff05-5438-40ba-a02b-fc96ced83984",client="00000000-0000-0000-00
 beforeAll(async()=>{
  await db.exec(`CREATE ROLE authenticated;CREATE ROLE service_role;CREATE SCHEMA auth;GRANT USAGE ON SCHEMA auth TO authenticated;
  CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$SELECT (nullif(current_setting('request.jwt.claims',true),'')::jsonb->>'sub')::uuid$$;
- CREATE FUNCTION has_role(uuid,text) RETURNS boolean LANGUAGE sql AS $$SELECT CASE WHEN $2='coach' THEN $1 IN ('${coach}'::uuid,'${fakeCoach}'::uuid) ELSE $1 IN ('${client}'::uuid,'${other}'::uuid,'${unassigned}'::uuid) END$$;
- CREATE FUNCTION has_coaching_access() RETURNS boolean LANGUAGE sql AS $$SELECT coalesce(current_setting('test.access',true),'true')<>'false'$$;
- CREATE TABLE coach_clients(client_id uuid,coach_id uuid,status text);
- INSERT INTO coach_clients VALUES('${client}','${coach}','active'),('${other}','${fakeCoach}','active');`);
+ CREATE TYPE app_role AS ENUM ('coach','client');
+ CREATE TABLE user_roles(user_id uuid,role app_role);
+ INSERT INTO user_roles VALUES('${coach}','coach'),('${fakeCoach}','coach'),('${client}','client'),('${other}','client'),('${unassigned}','client');
+ CREATE FUNCTION public.has_role(_user_id uuid,_role app_role) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$SELECT EXISTS(SELECT 1 FROM public.user_roles WHERE user_id=_user_id AND role=_role)$$;
+ CREATE TABLE coach_clients(client_id uuid,coach_id uuid,status text,ends_at timestamptz);
+ INSERT INTO coach_clients VALUES('${client}','${coach}','active',NULL),('${other}','${fakeCoach}','active',NULL);
+ CREATE TABLE client_billing_exceptions(client_id uuid,coach_id uuid);
+ INSERT INTO client_billing_exceptions VALUES('${client}','${coach}'),('${other}','${fakeCoach}');
+ CREATE TABLE subscriptions(user_id uuid,environment text,checkout_verified boolean,price_id text,status text,current_period_end timestamptz,cancel_at timestamptz,trial_end timestamptz);`);
+ const accessMigration=readFileSync("drizzle/migrations/0019_client_billing_access.sql","utf8");
+ const start=accessMigration.indexOf("CREATE OR REPLACE FUNCTION public.has_coaching_access()");
+ const end=accessMigration.indexOf("DO $$ DECLARE t",start);
+ await db.exec(accessMigration.slice(start,end));
  await db.exec(readFileSync("drizzle/migrations/0022_preview_food_diary.sql","utf8"));
  await db.exec(readFileSync("drizzle/migrations/0023_diary_portion_metadata.sql","utf8"));
  await db.exec(`INSERT INTO food_diary_entries(client_id,diary_date,meal,food,amount,unit) VALUES('${client}','2026-11-08','breakfast','{}',1,'serving'),('${other}','2026-11-08','breakfast','{}',1,'serving'); SET ROLE authenticated;SET request.jwt.claims='{"sub":"${client}","role":"authenticated"}';`);
@@ -26,7 +35,13 @@ describe.sequential("diary RLS against actual migration",()=>{
  it("another coach role grants no broad access",async()=>{await db.exec(`SET request.jwt.claims='{"sub":"${fakeCoach}","role":"authenticated"}'`);expect(await read()).toHaveLength(0);});
  it("unassigned client has no access",async()=>{await db.exec(`SET request.jwt.claims='{"sub":"${unassigned}","role":"authenticated"}'`);expect(await read()).toHaveLength(0);});
  it("pending and leaving links deny diary access",async()=>{for(const status of ['pending','leaving']){await db.exec(`RESET ROLE;UPDATE coach_clients SET status='${status}' WHERE client_id='${client}';SET ROLE authenticated;SET request.jwt.claims='{"sub":"${client}","role":"authenticated"}'`);expect(await read()).toHaveLength(0);}await db.exec(`RESET ROLE;UPDATE coach_clients SET status='active' WHERE client_id='${client}';SET ROLE authenticated;`);});
- it("billing lock denies client entries",async()=>{await db.exec(`SET request.jwt.claims='{"sub":"${client}","role":"authenticated"}';SET test.access='false'`);expect(await read()).toHaveLength(0);await db.exec(`SET test.access='true'`);});
+ it("billing lock denies own reads/inserts/deletes through actual access helper",async()=>{
+  await db.exec(`RESET ROLE;DELETE FROM client_billing_exceptions WHERE client_id='${client}';SET ROLE authenticated;SET request.jwt.claims='{"sub":"${client}","role":"authenticated"}'`);
+  expect(await read()).toHaveLength(0);
+  await expect(db.exec(`INSERT INTO food_diary_entries(client_id,diary_date,meal,food,amount,unit) VALUES('${client}','2026-11-08','lunch','{}',1,'g')`)).rejects.toThrow(/row-level security/);
+  expect((await db.query(`DELETE FROM food_diary_entries WHERE client_id='${client}' RETURNING id`)).rows).toHaveLength(0);
+  await db.exec(`RESET ROLE;INSERT INTO client_billing_exceptions VALUES('${client}','${coach}');SET ROLE authenticated`);
+ });
  it("clients cannot delete another client's entries",async()=>{await db.exec(`DELETE FROM food_diary_entries WHERE client_id='${other}';RESET ROLE;`);expect((await db.query(`SELECT * FROM food_diary_entries WHERE client_id='${other}'`)).rows).toHaveLength(1);await db.exec(`SET ROLE authenticated`);});
  it("assigned coach can set real targets but not log intake",async()=>{await db.exec(`SET request.jwt.claims='{"sub":"${coach}","role":"authenticated"}';INSERT INTO food_diary_targets(client_id,coach_id,calories) VALUES('${client}','${coach}',2150);`);expect((await db.query<{calories:string}>("SELECT calories FROM food_diary_targets")).rows[0]?.calories).toBe("2150");await expect(db.exec(`INSERT INTO food_diary_entries(client_id,diary_date,meal,food,amount,unit) VALUES('${client}','2026-11-08','lunch','{}',1,'serving')`)).rejects.toThrow(/row-level security/);});
  it("coach upsert/load preserves zero grams, updates existing row, and does not alter intake",async()=>{
