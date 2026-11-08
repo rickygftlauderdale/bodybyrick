@@ -16,7 +16,7 @@ export function DiaryTargetEditor({ clientId, targets }: { clientId: string; tar
   const save = useServerFn(saveDiaryTargets);
   const queryClient = useQueryClient();
   const mutation = useMutation({
-    mutationFn: save,
+    mutationFn: (input: Parameters<typeof save>[0]) => save(input),
     onSuccess: async saved => {
       setFields(targetFields(saved));
       await queryClient.invalidateQueries({ queryKey: ["food-diary", clientId] });

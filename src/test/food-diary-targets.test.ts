@@ -12,7 +12,7 @@ const coachId = "00000000-0000-0000-0000-000000000001";
 const base = { clientId, calories: 2100, protein: 0, carbs: 125.5, fat: null };
 const context = (userId = coachId) => ({ userId, supabase: {
   rpc: vi.fn(async (name: string) => ({ data: name === "has_role" ? state.coach : state.assigned, error: null })),
-  from: vi.fn(() => ({ upsert: (row: Record<string, unknown>) => { state.writes.push(row); return { select: () => ({ single: async () => ({ data: { calories: row.calories, protein: row.protein, carbs: row.carbs, fat: row.fat }, error: null }) }) }; } })),
+  from: vi.fn(() => ({ upsert: (row: Record<string, unknown>) => { state.writes.push(row); return { select: () => ({ single: async () => ({ data: { calories: row["calories"], protein: row["protein"], carbs: row["carbs"], fat: row["fat"] }, error: null }) }) }; } })),
 } });
 // Test the actual handler with an isolated client, not a live account/session.
 const invoke = saveDiaryTargets as unknown as (args: { data: unknown; context: ReturnType<typeof context> }) => Promise<unknown>;
