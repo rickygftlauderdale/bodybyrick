@@ -513,6 +513,9 @@ export type Database = {
           food: Json
           id: string
           meal: string
+          portion_grams: number | null
+          portion_quantity: number | null
+          portion_unit: string | null
           protein: number | null
           unit: string
         }
@@ -527,6 +530,9 @@ export type Database = {
           food: Json
           id?: string
           meal: string
+          portion_grams?: number | null
+          portion_quantity?: number | null
+          portion_unit?: string | null
           protein?: number | null
           unit: string
         }
@@ -541,6 +547,9 @@ export type Database = {
           food?: Json
           id?: string
           meal?: string
+          portion_grams?: number | null
+          portion_quantity?: number | null
+          portion_unit?: string | null
           protein?: number | null
           unit?: string
         }
