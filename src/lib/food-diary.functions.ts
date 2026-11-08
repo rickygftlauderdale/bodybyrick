@@ -1,8 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequest, setResponseHeader } from "@tanstack/react-start/server";
+import { setResponseHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { diaryPreviewHost, meals, normalizeGtin, portionGrams, scaleFood, type Food } from "./food-diary";
+import { meals, normalizeGtin, portionGrams, scaleFood, type Food } from "./food-diary";
 import { diaryTargetsSchema } from "./food-diary-targets";
 import { customFoodSchema } from "./custom-food";
 const nutrient = z.number().finite().min(0).max(1000000).nullable();
@@ -12,12 +12,8 @@ const foodSchema = z.object({ id: z.number().int().positive().nullable(), name: 
   if (food.id !== null || food.basis !== "serving" || food.servingGrams !== null || food.portions.length !== 0 || !customFoodSchema.safeParse({ name: food.name, servingDescription: food.servingDescription, quantity: 1, ...food.values }).success) ctx.addIssue({ code: "custom", message: "Invalid custom food serving or nutrition values." });
 });
 const daySchema = z.object({ clientId: z.string().uuid(), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) });
-function preview() {
-  setResponseHeader("Cache-Control", "no-store");
-  if (!diaryPreviewHost(new URL(getRequest().url).hostname)) throw new Error("Food diary is preview-only.");
-}
 export const saveDiaryTargets = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(diaryTargetsSchema).handler(async ({ data, context }) => {
-  preview();
+  setResponseHeader("Cache-Control", "no-store");
   if (data.clientId === context.userId) throw new Error("Only your assigned coach can set nutrition targets.");
   const [role, access] = await Promise.all([
     context.supabase.rpc("has_role", { _user_id: context.userId, _role: "coach" }),
@@ -37,7 +33,7 @@ export const saveDiaryTargets = createServerFn({ method: "POST" }).middleware([r
   return result.data;
 });
 export const getDiary = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(daySchema).handler(async ({ data, context }) => {
-  preview();
+  setResponseHeader("Cache-Control", "no-store");
   const allowed = await context.supabase.rpc("diary_can_read", { _client: data.clientId });
   if (allowed.error || !allowed.data) throw new Error("This diary is not available to your account.");
   const [entries, targets, recent, favorites] = await Promise.all([
@@ -50,7 +46,7 @@ export const getDiary = createServerFn({ method: "POST" }).middleware([requireSu
   return { entries: entries.data ?? [], targets: targets.data, recent: recent.data ?? [], favorites: favorites.data ?? [] };
 });
 export const searchFood = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(z.object({ query: z.string().trim().min(1).max(100), barcode: z.boolean().default(false) })).handler(async ({ data, context }) => {
-  preview();
+  setResponseHeader("Cache-Control", "no-store");
   const access = await context.supabase.rpc("diary_can_read", { _client: context.userId });
   if (!access.data || access.error) throw new Error("Food search is unavailable to your account.");
   if (data.barcode && !normalizeGtin(data.query)) return { error: "Enter a valid UPC or EAN, including all leading zeros.", foods: [] };
@@ -60,7 +56,7 @@ export const searchFood = createServerFn({ method: "POST" }).middleware([require
   return { error: null, foods: searchMatches(result.data, data.barcode ? data.query : undefined) };
 });
 export const getFood = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(z.number().int().positive()).handler(async ({ data, context }) => {
-  preview();
+  setResponseHeader("Cache-Control", "no-store");
   const access = await context.supabase.rpc("diary_can_read", { _client: context.userId });
   if (!access.data || access.error) throw new Error("Food search is unavailable to your account.");
   const { usdaRequest, parseFdc } = await import("./usda.server");
@@ -69,7 +65,7 @@ export const getFood = createServerFn({ method: "POST" }).middleware([requireSup
   return { error: null, food: parseFdc(result.data) };
 });
 export const saveFood = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(daySchema.extend({ meal: z.enum(meals), food: foodSchema, amount: z.number().positive().max(100000), unit: z.string().max(300) })).handler(async ({ data, context }) => {
-  preview();
+  setResponseHeader("Cache-Control", "no-store");
   if (data.clientId !== context.userId) throw new Error("You can only log your own foods.");
   // These are explicit client-reported diary entries, not verified intake.
   const totals = scaleFood(data.food as Food, data.amount, data.unit);
@@ -79,19 +75,19 @@ export const saveFood = createServerFn({ method: "POST" }).middleware([requireSu
   return { ok: true };
 });
 export const deleteFood = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(z.string().uuid()).handler(async ({ data, context }) => {
-  preview();
+  setResponseHeader("Cache-Control", "no-store");
   const r = await context.supabase.from("food_diary_entries").delete().eq("id", data).eq("client_id", context.userId);
   if (r.error) throw new Error("Couldn't remove food.");
   return { ok: true };
 });
 export const favoriteFood = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(z.object({ food: foodSchema, removeId: z.string().uuid().optional() })).handler(async ({ data, context }) => {
-  preview();
+  setResponseHeader("Cache-Control", "no-store");
   const r = data.removeId ? await context.supabase.from("food_diary_favorites").delete().eq("id", data.removeId).eq("client_id", context.userId) : await context.supabase.from("food_diary_favorites").insert({ client_id: context.userId, food: data.food });
   if (r.error) throw new Error("Couldn't update favorites.");
   return { ok: true };
 });
 export const copyMeal = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(z.object({ from: daySchema.shape.date, to: daySchema.shape.date, meal: z.enum(meals) })).handler(async ({ data, context }) => {
-  preview();
+  setResponseHeader("Cache-Control", "no-store");
   if (data.from === data.to) throw new Error("Choose a different day.");
   const rows = await context.supabase.from("food_diary_entries").select("*").eq("client_id", context.userId).eq("diary_date", data.from).eq("meal", data.meal);
   if (rows.error) throw new Error("Couldn't read that meal.");

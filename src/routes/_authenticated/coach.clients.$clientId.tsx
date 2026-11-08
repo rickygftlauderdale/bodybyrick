@@ -26,7 +26,6 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { checkinDue, fmtDate, todayISO, useMe } from "@/lib/me";
 import { displayVolume } from "@/lib/units";
-import { PreviewDiaryLink } from "@/components/FoodDiary";
 
 export const Route = createFileRoute("/_authenticated/coach/clients/$clientId")({
   head: () => pageHead("Client"),
@@ -120,7 +119,7 @@ function ClientDetail() {
         )}
       </Section>
 
-      <PreviewDiaryLink><Button asChild variant="outline" className="mb-5"><Link to="/coach/diary/$clientId" params={{ clientId }}>Food diary & history · Preview</Link></Button></PreviewDiaryLink>
+      <Button asChild variant="outline" className="mb-5"><Link to="/coach/diary/$clientId" params={{ clientId }}>Food diary & history</Link></Button>
 
       <div className="grid gap-6 md:grid-cols-2">
         <Section title="Workout history" className="mb-0">

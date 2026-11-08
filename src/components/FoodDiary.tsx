@@ -12,27 +12,21 @@ import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { useMe, todayISO } from "@/lib/me";
-import { diaryPreviewHost, emptyNutrients, entryPortion, meals, nutrients, portionUnits, scaleFood, totalNutrients, type Food, type Meal } from "@/lib/food-diary";
+import { emptyNutrients, entryPortion, meals, nutrients, portionUnits, scaleFood, totalNutrients, type Food, type Meal } from "@/lib/food-diary";
 import { copyMeal, deleteFood, favoriteFood, getDiary, getFood, saveFood, searchFood } from "@/lib/food-diary.functions";
 import { toast } from "sonner";
 type Result = { id: number; name: string; brand: string; source: string };
 const show = (v: number | null) => v === null ? "Unavailable" : Math.round(v * 10) / 10;
-export function PreviewDiaryLink({ children }: { children: React.ReactNode }) {
-  const [preview, setPreview] = useState(false);
-  useEffect(() => setPreview(diaryPreviewHost(window.location.hostname)), []);
-  return preview ? children : null;
-}
 export function FoodDiary({ clientId }: { clientId?: string }) {
   const { data: me } = useMe();
-  const [enabled, setEnabled] = useState(false);
   const [date, setDate] = useState("");
-  useEffect(() => { setEnabled(diaryPreviewHost(window.location.hostname)); setDate(todayISO()); }, []);
+  useEffect(() => { setDate(todayISO()); }, []);
   const read = useServerFn(getDiary);
   const qc = useQueryClient();
   const owner = clientId ?? me?.id ?? "";
   const coach = !!clientId;
   const key = ["food-diary", owner, date];
-  const diary = useQuery({ queryKey: key, enabled: enabled && !!owner && !!date, queryFn: () => read({ data: { clientId: owner, date } }) });
+  const diary = useQuery({ queryKey: key, enabled: !!owner && !!date, queryFn: () => read({ data: { clientId: owner, date } }) });
   const refresh = () => qc.invalidateQueries({ queryKey: ["food-diary", owner] });
   const [meal, setMeal] = useState<Meal>("breakfast");
   const [add, setAdd] = useState(false);
@@ -44,8 +38,8 @@ export function FoodDiary({ clientId }: { clientId?: string }) {
   const entries = diary.data?.entries ?? [];
   const totals = totalNutrients(entries);
   return <AppShell title={coach ? "Client food diary" : "Food diary"}>
-    {!enabled ? <p role="status">Food diary is available in preview only.</p> : <>
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-3xl font-bold">Daily nutrition</h2><p className="text-sm text-muted-foreground">{coach ? "Client-reported food history" : "Your food diary"} · Preview</p></div><div><Label htmlFor="diary-date">Date</Label><Input id="diary-date" type="date" value={date} onChange={e => { setDate(e.target.value); setAdd(false); }} /></div></div>
+    <>
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-3xl font-bold">Daily nutrition</h2><p className="text-sm text-muted-foreground">{coach ? "Client-reported food history" : "Your food diary"}</p></div><div><Label htmlFor="diary-date">Date</Label><Input id="diary-date" type="date" value={date} onChange={e => { setDate(e.target.value); setAdd(false); }} /></div></div>
       {diary.isPending ? <p role="status">Loading diary…</p> : diary.isError ? <div role="alert"><p>Unable to load this diary. It may not be available to your account.</p><Button variant="outline" onClick={() => diary.refetch()}>Retry</Button></div> : <>
         <DiaryTotals values={totals.values} targets={diary.data?.targets ?? null} />
         {totals.incomplete && <p role="status" className="mt-2 text-sm text-warning">Some nutrients are unavailable; affected daily totals are incomplete.</p>}
@@ -57,7 +51,7 @@ export function FoodDiary({ clientId }: { clientId?: string }) {
           {!coach && entries.some(e => e.meal === m) && <div className="mt-2 flex flex-wrap gap-2"><Input aria-label={`Copy ${m} to date`} type="date" className="w-auto" value={copyDate} onChange={e => setCopyDate(e.target.value)} /><Button variant="outline" disabled={busy || !copyDate || copyDate === date} onClick={() => act(async () => { await copy({ data: { from: date, to: copyDate, meal: m } }); toast.success("Meal copied"); })}>Copy meal</Button></div>}
         </section>)}
       </>}
-    </>}
+    </>
   </AppShell>;
 }
 function FoodPicker({ meal, date, clientId, recent, favorites, onSaved, onClose }: { meal: Meal; date: string; clientId: string; recent: Food[]; favorites: { id: string; food: Food }[]; onSaved: () => Promise<void>; onClose: () => void }) {

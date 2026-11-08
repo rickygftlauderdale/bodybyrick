@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
-import { diaryPreviewHost, exactUpc, normalizeGtin, parseFdc, scaleFood, totalNutrients, type Food } from "../lib/food-diary";
+import { exactUpc, normalizeGtin, parseFdc, scaleFood, totalNutrients, type Food } from "../lib/food-diary";
 import { searchMatches, usdaRequest } from "../lib/usda.server";
 const food: Food = { id: 1, name: "Test", brand: "", source: "Foundation", basis: "100g", values: { calories: 200, protein: 10, carbs: 20, fat: null }, portions: [{ label: "half cup", grams: 80 }], servingGrams: null };
 describe("food math and missing values", () => {
@@ -23,10 +23,8 @@ describe("exact GTIN matching", () => {
   it("accepts EAN8", () => expect(normalizeGtin("96385074")).toBe("00000096385074"));
   it("search rejects USDA fuzzy UPC results", () => expect(searchMatches({foods:[{fdcId:1,description:"wrong",dataType:"Branded",gtinUpc:"036000291453"},{fdcId:2,description:"right",dataType:"Branded",gtinUpc:"0036000291452"}]},"036000291452").map(f=>f.id)).toEqual([2]));
 });
-describe("setup, API failures and preview gate", () => {
+describe("setup and API failures", () => {
   it("missing key never fetches or falls back to DEMO_KEY", async () => { const fetcher=vi.fn(); const r=await usdaRequest(undefined,"foods/search",{},fetcher); expect(r).toHaveProperty("code","setup"); expect(fetcher).not.toHaveBeenCalled(); });
   it("handles quota", async () => { const r=await usdaRequest("test-only","food/1",undefined,vi.fn().mockResolvedValue(new Response("",{status:429}))); expect(r).toHaveProperty("code","quota"); });
   it("sanitizes provider/network errors", async () => { const r=await usdaRequest("test-only","food/1",undefined,vi.fn().mockRejectedValue(new Error("sensitive url"))); expect(r).toHaveProperty("code","network"); expect(JSON.stringify(r)).not.toContain("sensitive"); });
-  it("live domains and arbitrary preview hosts are blocked", () => { expect(diaryPreviewHost("bodybyrickfitness.com")).toBe(false); expect(diaryPreviewHost("bodybyrick.lovable.app")).toBe(false); expect(diaryPreviewHost("id-preview--attacker.lovable.app")).toBe(false); });
-  it("current exact preview and local test hosts pass", () => { expect(diaryPreviewHost("id-preview--7ce14447-7164-4c3b-ba2f-582e651c7b4e.lovable.app")).toBe(true); expect(diaryPreviewHost("localhost")).toBe(true); });
 });
