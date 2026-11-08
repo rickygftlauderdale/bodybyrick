@@ -3,6 +3,7 @@ import { getRequest, setResponseHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { diaryPreviewHost, meals, normalizeGtin, scaleFood, type Food } from "./food-diary";
+import { diaryTargetsSchema } from "./food-diary-targets";
 const nutrient = z.number().finite().min(0).max(1000000).nullable();
 const values = z.object({ calories: nutrient, protein: nutrient, carbs: nutrient, fat: nutrient });
 const foodSchema = z.object({ id: z.number().int().positive().nullable(), name: z.string().trim().min(1).max(300), brand: z.string().max(300), source: z.string().max(50), basis: z.enum(["100g", "serving"]), values, portions: z.array(z.object({ label: z.string().max(300), grams: z.number().positive().max(100000) })).max(100), servingGrams: z.number().positive().nullable() });
@@ -11,6 +12,26 @@ function preview() {
   setResponseHeader("Cache-Control", "no-store");
   if (!diaryPreviewHost(new URL(getRequest().url).hostname)) throw new Error("Food diary is preview-only.");
 }
+export const saveDiaryTargets = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(diaryTargetsSchema).handler(async ({ data, context }) => {
+  preview();
+  if (data.clientId === context.userId) throw new Error("Only your assigned coach can set nutrition targets.");
+  const [role, access] = await Promise.all([
+    context.supabase.rpc("has_role", { _user_id: context.userId, _role: "coach" }),
+    context.supabase.rpc("diary_can_read", { _client: data.clientId }),
+  ]);
+  if (role.error || !role.data || access.error || !access.data) throw new Error("Targets are only available for your actively assigned clients.");
+  const result = await context.supabase.from("food_diary_targets").upsert({
+    client_id: data.clientId,
+    coach_id: context.userId,
+    calories: data.calories,
+    protein: data.protein,
+    carbs: data.carbs,
+    fat: data.fat,
+    updated_at: new Date().toISOString(),
+  }, { onConflict: "client_id" }).select("calories,protein,carbs,fat").single();
+  if (result.error || !result.data) throw new Error("Couldn't save targets. Check access and try again.");
+  return result.data;
+});
 export const getDiary = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(daySchema).handler(async ({ data, context }) => {
   preview();
   const allowed = await context.supabase.rpc("diary_can_read", { _client: data.clientId });
