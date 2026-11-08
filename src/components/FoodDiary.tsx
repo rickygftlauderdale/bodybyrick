@@ -51,7 +51,7 @@ export function FoodDiary({ clientId }: { clientId?: string }) {
           {!coach && entries.some(e => e.meal === m) && <div className="mt-2 flex flex-wrap gap-2"><Input aria-label={`Copy ${m} to date`} type="date" className="w-auto" value={copyDate} onChange={e => setCopyDate(e.target.value)} /><Button variant="outline" disabled={busy || !copyDate || copyDate === date} onClick={() => act(async () => { await copy({ data: { from: date, to: copyDate, meal: m } }); toast.success("Meal copied"); })}>Copy meal</Button></div>}
         </section>)}
       </>}
-    </>}
+    </>
   </AppShell>;
 }
 function FoodPicker({ meal, date, clientId, recent, favorites, onSaved, onClose }: { meal: Meal; date: string; clientId: string; recent: Food[]; favorites: { id: string; food: Food }[]; onSaved: () => Promise<void>; onClose: () => void }) {
