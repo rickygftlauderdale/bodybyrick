@@ -42,7 +42,7 @@ describe("target editor persistence and errors (isolated mutation)", () => {
     const view = open();
     fireEvent.change(view.getByLabelText("protein (g)"), { target: { value: "50" } });
     fireEvent.click(view.getByRole("button", { name: "Save targets" }));
-    await waitFor(() => expect(save).toHaveBeenCalled());
+    await waitFor(() => { expect(save).toHaveBeenCalled(); });
     await waitFor(() => expect(view.getByRole("alert")).toBeInTheDocument());
     expect(view.invalidate).not.toHaveBeenCalled();
     expect(view.getByLabelText("protein (g)")).toHaveValue("50");
