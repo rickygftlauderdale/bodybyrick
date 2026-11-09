@@ -25,11 +25,11 @@ function Templates() {
   const restoreFn = useServerFn(restoreStarterTemplates);
   const [restoring, setRestoring] = useState(false);
   async function restore() {
-    if (!confirm("Add any missing starter exercises and programs? Nothing you already have will be changed.")) return;
+    if (!confirm("Restore missing v2 starter exercises and programs? Older templates will be archived; client workouts and history stay unchanged.")) return;
     setRestoring(true);
     try {
       const r = await restoreFn();
-      toast.success(`Added ${r.exercisesAdded} exercises and ${r.programsAdded} programs`);
+      toast.success(`Added ${r.exercisesAdded} exercises and ${r.programsAdded} programs; archived ${r.programsArchived} older templates`);
       await qc.invalidateQueries();
     } catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't restore templates"); }
     finally { setRestoring(false); }

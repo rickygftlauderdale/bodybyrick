@@ -47,6 +47,7 @@
 - [ ] P7 Chat
 
 ## New asks
+- [x] Exact v2 imported: 6 programs/84 workouts, 22 archived trees, 25 missing exercises; two approved links restored, five futures atomically remapped (11/11/11/11/14). Session ids and protected-history/nutrition/targets/billing/check-in hashes unchanged. 246 tests passed; automatic compilation OK; publishing requested for bodybyrickfitness.com (deployment completion unverified).
 - [x] Nutrition release prep: removed nutrition-only UI/server host gates and labels; authentication/access/RLS, private response caching and server-only USDA key preserved. Full suite: 239 tests across 29 files passed; automatic type/build OK. No deployment, migrations or data changes; hosted production checks await owner deployment.
 - [x] Preview-only custom foods: required serving descriptions, fractional quantities, shared client/server per-serving validation, existing favorites/recent; 224 tests pass across 28 files including no-results search/barcode UI and isolated authenticated-role custom RLS. No migrations, real data changes or publication; hosted signed-in refresh not repeated.
 - [x] Preview-only USDA portions/ounces and quantity labels; additive 0023 metadata verified; 208 tests pass across 26 files, including 22 isolated authenticated/anon-role database checks and two mocked picker flows. Hosted policies/grants inspected; no authorization gap found. Actual-user end-to-end and physical camera not repeated; no real data changes or publication.

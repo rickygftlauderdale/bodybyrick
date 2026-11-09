@@ -169,6 +169,20 @@
       "when": 1794177997950,
       "tag": "0023_diary_portion_metadata",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1794192734387,
+      "tag": "0024_v2_templates_archive_restore_remap",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1794192831438,
+      "tag": "0025_v2_library_import_payload",
+      "breakpoints": true
     }
   ]
 }

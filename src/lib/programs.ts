@@ -8,7 +8,7 @@ export type ExerciseRow = Tables<"program_exercises"> & { sets: SetTarget[] };
 export type BlockRow = Tables<"program_blocks"> & { exercises: ExerciseRow[] };
 export type WorkoutTree = { id: string; title: string; instructions: string; week: number; day: number; blocks: BlockRow[] };
 export const programsQuery = queryOptions({ queryKey: ["programs"], queryFn: async () => {
-  const result = await supabase.from("programs").select("*, program_workouts(id, week, day, title)").order("created_at");
+  const result = await supabase.from("programs").select("*, program_workouts(id, week, day, title)").is("archived_at", null).order("created_at");
   if (result.error) throw result.error;
   return result.data;
 } });

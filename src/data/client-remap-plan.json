@@ -1,0 +1,81 @@
+{
+  "anchor_monday": "2026-11-09",
+  "db_current_date_observed": "2026-11-09",
+  "post_assign_rule": "DELETE only future-unstarted replacements already done; after assign_program, DELETE new client_workouts WHERE scheduled_date <= CURRENT_DATE AND no workout_sessions (drops Mon Nov 9 only).",
+  "day_number_semantics": {
+    "beginner": {
+      "Mon": 1,
+      "Tue": 2,
+      "Thu": 4,
+      "Sat": 6,
+      "note": "NOT ordinal 1..4"
+    },
+    "intermediate_advanced": {
+      "Mon": 1,
+      "Tue": 2,
+      "Wed": 3,
+      "Fri": 5,
+      "Sat": 6,
+      "note": "NOT ordinal 1..5"
+    }
+  },
+  "clients": [
+    {
+      "initial": "A",
+      "client_id": "3fa9a419-2ae6-401c-a239-0910bc87c0d9",
+      "from": [
+        "Fat Loss \u2013 Beginner"
+      ],
+      "to": "Beginner Lose Fat",
+      "future_unstarted": 11,
+      "preserve": 1,
+      "start_monday": "2026-11-09"
+    },
+    {
+      "initial": "T",
+      "client_id": "ebdc5f0b-226f-43f6-8a5c-40a149778b3b",
+      "from": [
+        "Booty Builder \u2013 Beginner"
+      ],
+      "to": "Beginner Lose Fat",
+      "future_unstarted": 22,
+      "preserve": 2,
+      "start_monday": "2026-11-09"
+    },
+    {
+      "initial": "R1",
+      "client_id": "faa70fbc-42d8-413c-82a4-a6c5313fcb66",
+      "from": [
+        "Booty Builder \u2013 Beginner"
+      ],
+      "to": "Beginner Lose Fat",
+      "future_unstarted": 9,
+      "preserve": 3,
+      "start_monday": "2026-11-09",
+      "note": "Separate client id from R2; each gets one Beginner Lose Fat"
+    },
+    {
+      "initial": "R2",
+      "client_id": "e5365960-665a-4285-a5fd-1ff8f67602a1",
+      "from": [
+        "Booty Builder \u2013 Fat Loss \u2013 Beginner"
+      ],
+      "to": "Beginner Lose Fat",
+      "future_unstarted": 9,
+      "preserve": 3,
+      "start_monday": "2026-11-09",
+      "note": "Separate client id; not the same row as R1"
+    },
+    {
+      "initial": "P",
+      "client_id": "95116339-d6e2-43ef-9383-b563858fffe8",
+      "from": [
+        "Recomp \u2013 Intermediate"
+      ],
+      "to": "Intermediate Lose Fat",
+      "future_unstarted": 12,
+      "preserve": 4,
+      "start_monday": "2026-11-09"
+    }
+  ]
+}
