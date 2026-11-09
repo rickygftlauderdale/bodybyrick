@@ -55,6 +55,21 @@ export type Database = {
           },
         ]
       }
+      bbr_template_import_payload: {
+        Row: {
+          id: string
+          seed: Json
+        }
+        Insert: {
+          id: string
+          seed: Json
+        }
+        Update: {
+          id?: string
+          seed?: Json
+        }
+        Relationships: []
+      }
       checkins: {
         Row: {
           answers: Json
