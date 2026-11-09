@@ -323,15 +323,12 @@ export const restoreStarterTemplates = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     await assertCoach(context.supabase, context.userId);
-    const { default: seed } = await import("@/data/bodybyrick-template-seed.json");
+    const { data: owner } = await context.supabase.from("profiles").select("email").eq("id", context.userId).single();
+    if (owner?.email.toLowerCase() !== "rickygftlauderdale@gmail.com") throw new Error("Only Coach Rick can restore templates.");
+    const { default: seed } = await import("@/data/bbr-templates-v2-seed.json");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const lib = await supabaseAdmin.rpc("seed_bodybyrick_library", { p_coach: context.userId, p_library: seed.library as never });
-    if (lib.error) throw new Error("Couldn't restore the exercise library.");
-    let programsAdded = 0;
-    for (const program of seed.programs) {
-      const r = await supabaseAdmin.rpc("seed_bodybyrick_program", { p_coach: context.userId, p: program as never });
-      if (r.error) throw new Error(`Couldn't restore "${program.name}".`);
-      if (r.data) programsAdded++;
-    }
-    return { exercisesAdded: lib.data ?? 0, programsAdded };
+    const r = await supabaseAdmin.rpc("restore_bodybyrick_v2", { p_coach: context.userId, p_seed: seed as never });
+    if (r.error) throw new Error("Couldn't restore the v2 library. No templates were changed.");
+    const result = r.data as { exercisesAdded: number; programsAdded: number; programsArchived: number };
+    return result;
   });

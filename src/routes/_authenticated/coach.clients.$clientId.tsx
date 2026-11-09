@@ -46,7 +46,7 @@ function ClientDetail() {
         supabase.from("client_workouts").select("id, scheduled_date, status, instructions, title, program_name, week, day").eq("client_id", clientId).eq("status", "assigned").order("scheduled_date"),
         supabase.from("workout_sessions").select("id, name, session_date, status, coach_feedback, session_sets(weight, reps)").eq("client_id", clientId).order("session_date", { ascending: false }),
         supabase.from("checkins").select("*").eq("client_id", clientId).order("created_at", { ascending: false }),
-        supabase.from("programs").select("id, name").order("name"),
+        supabase.from("programs").select("id, name").is("archived_at", null).order("name"),
       ]);
       return { profile: p.data, interval: link.data?.checkin_interval_weeks ?? 1, assignments: a.data ?? [], sessions: s.data ?? [], checkins: c.data ?? [], templates: t.data ?? [] };
     },
