@@ -36,7 +36,7 @@ describe.sequential("exact v2 template release",()=>{
  it("preserves every structured set value and exact note",async()=>{
   const rows=(await db.query<Record<string,unknown>>("SELECT * FROM program_sets")).rows;
   for(const p of seed.programs) for(const w of p.w) for(const b of w.b) for(const e of b.e) for(const s of e.s){
-   const compact=s as Record<string,unknown>; const row=rows.find(r=>r.id===s.id);
+   const compact=s as Record<string,unknown>; const row=rows.find(r=>r['id']===s.id);
    expect(row).toBeDefined();
    for(const [short,long] of Object.entries({a:"reps_min",z:"reps_max",i:"rir",im:"rir_max",rs:"rest_sec",rm:"rest_max_sec",ps:"per_side",u:"duration_sec",um:"duration_max_sec",o:"note"})) {
     const actual=row?.[long]; const expected=compact[short]??(short==="o"?"":null);
