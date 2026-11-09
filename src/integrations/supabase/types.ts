@@ -884,6 +884,7 @@ export type Database = {
       }
       programs: {
         Row: {
+          archived_at: string | null
           coach_id: string
           cover_url: string
           created_at: string
@@ -892,6 +893,7 @@ export type Database = {
           name: string
         }
         Insert: {
+          archived_at?: string | null
           coach_id?: string
           cover_url?: string
           created_at?: string
@@ -900,6 +902,7 @@ export type Database = {
           name: string
         }
         Update: {
+          archived_at?: string | null
           coach_id?: string
           cover_url?: string
           created_at?: string
@@ -1217,6 +1220,14 @@ export type Database = {
       is_coach_of: { Args: { _client: string }; Returns: boolean }
       my_link_status: { Args: never; Returns: string }
       parse_legacy_prescription: { Args: { _text: string }; Returns: Json }
+      remap_bodybyrick_v2: {
+        Args: { p_coach: string; p_plan: Json }
+        Returns: Json
+      }
+      restore_bodybyrick_v2: {
+        Args: { p_coach: string; p_seed: Json }
+        Returns: Json
+      }
       save_exercise_alternates: {
         Args: { _alternates: string[]; _exercise: string }
         Returns: undefined
