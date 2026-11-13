@@ -234,7 +234,7 @@ export const decideClient = createServerFn({ method: "POST" })
     if (approvalError || !approved) throw new Error("Could not update this request. Please try again.");
     if (data.approve) {
       await supabaseAdmin.from("notifications").insert({
-        user_id: data.clientId, title: "You're in! Coach Rick approved you", body: approved.trial_ends_at ? "You have 14 days free — no card needed. Add a card before your trial ends to keep training." : "Choose your monthly plan to keep training.", link: "/client/plans",
+        user_id: data.clientId, title: "You're in! Coach Rick approved you", body: approved.trial_ends_at ? "You have 14 days free — no card needed. Add a card to continue after your free trial." : "Choose your monthly plan to keep training.", link: "/client/plans",
       });
     }
     return { ok: true };

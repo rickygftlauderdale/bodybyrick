@@ -44,7 +44,7 @@ export function PaymentTestModeBanner() {
   }
   return (
     <div className="w-full border-b border-primary/40 bg-primary/15 px-4 py-2 text-center text-sm">
-      Test mode — payments here are not real. Use card 4242 4242 4242 4242.
+      Test mode — payments here are not real. No payment is needed during your eligible free trial.
     </div>
   );
 }

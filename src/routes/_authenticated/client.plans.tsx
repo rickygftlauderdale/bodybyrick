@@ -103,7 +103,7 @@ function PlansPage() {
               {sub.cancel_at
                 ? `Ends ${fmtDate(sub.cancel_at)}. Your last bill only covers the days up to then.`
                 : sub.status === "trialing"
-                  ? `Trial ends ${fmtDate(sub.trial_end)} — your card is charged then.`
+                  ? `Trial ends ${fmtDate(sub.trial_end)} — your first monthly payment is scheduled then.`
                   : `Renews ${fmtDate(sub.current_period_end)}.`}
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
@@ -151,10 +151,10 @@ function PlansPage() {
             <Button variant={selectedMode === "trial" ? "default" : "outline"} aria-pressed={selectedMode === "trial"} onClick={() => setSelectedMode("trial")}>{TRIAL_DAYS}-day trial</Button>
             <Button variant={selectedMode === "pay_now" ? "default" : "outline"} aria-pressed={selectedMode === "pay_now"} onClick={() => setSelectedMode("pay_now")}>Pay now</Button>
           </div>
-          <p className="text-sm text-muted-foreground">{selectedMode === "trial" ? `Eligible new trial-link signups start ${TRIAL_DAYS} days free immediately, with no card needed. Checkout saves your card for monthly billing with your consent. The trial covers online coaching only.` : "No free trial. Your first monthly payment is due at checkout, then renews monthly. Cancellation requires 30 days’ notice."}</p>
+          <p className="text-sm text-muted-foreground">{selectedMode === "trial" ? `Eligible new trial-link signups start ${TRIAL_DAYS} days free immediately, with no card needed. Choose a plan to continue after your free trial. The trial covers online coaching only.` : "No free trial. Your first monthly payment is due at checkout, then renews monthly. Cancellation requires 30 days’ notice."}</p>
           <p className="mt-2 text-sm font-semibold text-primary">Cancel at any time!</p>
         </div>}
-        {!sub && me?.trialEndsAt && <p className="mb-3 text-sm text-muted-foreground">{remainingTrial ? `Add your card now; your first charge is on ${fmtDate(me.trialEndsAt)}. This keeps your original trial deadline, not another 14 days.` : "Your first monthly payment is due at checkout because fewer than 48 hours remain in your trial. There is no second free trial."}</p>}
+        {!sub && me?.trialEndsAt && <p className="mb-3 text-sm text-muted-foreground">{remainingTrial ? `No card needed during your free trial. If you choose checkout now, your first charge is on ${fmtDate(me.trialEndsAt)}. This keeps your original trial deadline, not another 14 days.` : "Checkout is for continued training after your free trial. If you choose checkout now, your first monthly payment is due immediately because fewer than 48 hours remain or your trial has ended. There is no second free trial."}</p>}
         <div className="space-y-3">
           {PLANS.map((p) => {
             const current = sub?.price_id === p.priceId;
@@ -173,7 +173,7 @@ function PlansPage() {
                     </Button>
                   ) : (
                     <Button onClick={() => setPay({ key: `${p.priceId}-${selectedMode}`, fetch: async () => secret(await startPlan({ data: { priceId: p.priceId, mode: usedTrial ? "pay_now" : selectedMode, returnUrl, environment: getStripeEnvironment() } })) })}>
-                      {me?.trialEndsAt ? remainingTrial ? "Add card & choose plan" : `Pay $${p.price} & continue` : usedTrial || selectedMode === "pay_now" ? `Pay $${p.price} & join now` : `Start ${TRIAL_DAYS}-day free trial`}
+                      {me?.trialEndsAt ? remainingTrial ? "Choose plan for after trial" : `Pay $${p.price} & continue` : usedTrial || selectedMode === "pay_now" ? `Pay $${p.price} & join now` : "Choose plan for after trial"}
                     </Button>
                   )}
                 </div>
@@ -192,7 +192,7 @@ function PlansPage() {
           </ul>
         </Section>
       )}
-      {!sub && data.subs.length === 0 && pendingOffers.length === 0 && <Empty>Choose a monthly plan to start coaching. If you paid Rick directly, ask him to enable your access.</Empty>}
+      {!sub && data.subs.length === 0 && pendingOffers.length === 0 && <Empty>No card needed during an eligible free trial. Choose a monthly plan to continue afterward. If you paid Rick directly, ask him to enable your access.</Empty>}
     </AppShell>
   );
 }

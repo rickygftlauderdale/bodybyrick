@@ -11,7 +11,7 @@ describe("no-card trial client access surfaces", () => {
  it("active trial retains training and provides add-card destination", () => {
   render(<AppShell title="Training"><div>Workout</div></AppShell>);
   expect(screen.getByText("Workout")).toBeTruthy();
-  expect(screen.getByRole("link", { name: "Add card" }).getAttribute("href")).toBe("/client/plans");
+  expect(screen.getByRole("link", { name: "Add card (optional)" }).getAttribute("href")).toBe("/client/plans");
  });
  it("expired unpaid training routes to plans", () => {
   vi.setSystemTime(new Date("2026-11-28T12:00:00Z")); state.me.coachingAccess = false;
@@ -21,11 +21,11 @@ describe("no-card trial client access surfaces", () => {
  it("expired unpaid client can still view plans and add card", () => {
   vi.setSystemTime(new Date("2026-11-28T12:00:00Z")); state.me.coachingAccess = false; state.path = "/client/plans";
   render(<AppShell title="Your plan"><div>Plans</div></AppShell>);
-  expect(screen.getByText("Plans")).toBeTruthy(); expect(screen.getByRole("link", { name: "Add card" }).getAttribute("href")).toBe("/client/plans");
+  expect(screen.getByText("Plans")).toBeTruthy(); expect(screen.getByRole("link", { name: "Add card to continue" }).getAttribute("href")).toBe("/client/plans");
  });
  it("payment or exception retains training after deadline", () => {
   vi.setSystemTime(new Date("2026-11-28T12:00:00Z")); state.me.noCardTrialBanner = false;
   render(<AppShell title="Training"><div>Workout</div></AppShell>);
-  expect(screen.getByText("Workout")).toBeTruthy(); expect(screen.queryByRole("link", { name: "Add card" })).toBeNull();
+  expect(screen.getByText("Workout")).toBeTruthy(); expect(screen.queryByRole("link", { name: /Add card/ })).toBeNull();
  });
 });
