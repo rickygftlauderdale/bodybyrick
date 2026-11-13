@@ -46,7 +46,7 @@ function JoinPage() {
     e.preventDefault();
     setBusy(true);
     try {
-      await joinByInviteFn({ data: { code, name, email, password } });
+      await joinByInviteFn({ data: { code, name, email, password, mode } });
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) throw error;
       navigate({ to: "/client/plans", search: { mode } });
@@ -93,7 +93,7 @@ function JoinPage() {
           <>
             <h1 className="mt-10 text-4xl font-extrabold">Train with {info.coachName}</h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              {mode === "pay_now" ? "Join without a free trial. After coach approval, choose a plan and pay your first month at checkout." : "Start with a 14-day free trial after coach approval and monthly-plan checkout with a card."}
+              {mode === "pay_now" ? "Join without a free trial. After coach approval, choose a plan and pay your first month at checkout." : "14-day free trial after coach approval. No card needed for 14 days."}
             </p>
             <p className="mt-2 text-sm font-semibold text-primary">Cancel at any time!</p>
             <form onSubmit={submit} className="mt-6 space-y-4">

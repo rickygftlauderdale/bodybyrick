@@ -8,7 +8,7 @@ import { AppShell, Empty, Loading, Section, pageHead } from "@/components/AppShe
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { EmbeddedPay, PaymentTestModeBanner, paymentsEnv } from "@/components/Billing";
-import { PLANS, TRIAL_DAYS, planName, checkoutMode, type CheckoutMode } from "@/lib/billing";
+import { PLANS, TRIAL_DAYS, noCardTrialOptions, planName, checkoutMode, type CheckoutMode } from "@/lib/billing";
 import { getStripeEnvironment } from "@/lib/stripe";
 import { fmtDate, useMe } from "@/lib/me";
 import { cancelPlan, changePlan, createPlanCheckout, createSessionOfferCheckout, keepPlan, openBillingPortal } from "@/lib/payments.functions";
@@ -56,6 +56,7 @@ function PlansPage() {
   if (isLoading || !data) return <AppShell title="Your plan"><Loading /></AppShell>;
   const sub = data.subs.find((s) => LIVE.includes(s.status)) ?? null;
   const usedTrial = data.subs.length > 0;
+  const remainingTrial = noCardTrialOptions(selectedMode, !usedTrial, me?.trialEndsAt).trial_end;
   const returnUrl = `${window.location.origin}/client/plans?checkout=done`;
   const refresh = () => qc.invalidateQueries({ queryKey: ["my-billing"] });
 
@@ -89,7 +90,7 @@ function PlansPage() {
     <AppShell title="Your plan">
       <PaymentTestModeBanner />
       {me?.coachingAccess && <p className="mb-4 text-sm text-primary">Your coaching access is enabled.</p>}
-      {!me?.coachingAccess && <p className="mb-4 text-sm text-muted-foreground">Complete payment or a card-backed trial checkout to unlock your workouts. Your account and workout history are kept.</p>}
+      {!me?.coachingAccess && <p className="mb-4 text-sm text-muted-foreground">Choose a plan and complete checkout to unlock your workouts. Your account and workout history are kept.</p>}
       {sub && (
         <Section title="Current plan">
           <div className="rounded-xl border bg-card p-4">
@@ -145,14 +146,15 @@ function PlansPage() {
       )}
 
       <Section title={sub ? "Switch plan" : "Choose a plan"}>
-        {!sub && !usedTrial && <div className="mb-3">
+        {!sub && !usedTrial && !me?.trialEndsAt && <div className="mb-3">
           <div className="mb-3 grid grid-cols-2 gap-2" role="group" aria-label="Payment start">
             <Button variant={selectedMode === "trial" ? "default" : "outline"} aria-pressed={selectedMode === "trial"} onClick={() => setSelectedMode("trial")}>{TRIAL_DAYS}-day trial</Button>
             <Button variant={selectedMode === "pay_now" ? "default" : "outline"} aria-pressed={selectedMode === "pay_now"} onClick={() => setSelectedMode("pay_now")}>Pay now</Button>
           </div>
-          <p className="text-sm text-muted-foreground">{selectedMode === "trial" ? `Your card is saved now and charged monthly after the ${TRIAL_DAYS}-day trial unless you cancel. The trial covers online coaching only.` : "No free trial. Your first monthly payment is due at checkout, then renews monthly. Cancellation requires 30 days’ notice."}</p>
+          <p className="text-sm text-muted-foreground">{selectedMode === "trial" ? `Eligible trial-link clients get ${TRIAL_DAYS} days free after coach approval, with no card needed. Checkout saves your card for monthly billing with your consent. The trial covers online coaching only.` : "No free trial. Your first monthly payment is due at checkout, then renews monthly. Cancellation requires 30 days’ notice."}</p>
           <p className="mt-2 text-sm font-semibold text-primary">Cancel at any time!</p>
         </div>}
+        {!sub && me?.trialEndsAt && <p className="mb-3 text-sm text-muted-foreground">{remainingTrial ? `Add your card now; your first charge is on ${fmtDate(me.trialEndsAt)}. This keeps your original trial deadline, not another 14 days.` : "Your first monthly payment is due at checkout because fewer than 48 hours remain in your trial. There is no second free trial."}</p>}
         <div className="space-y-3">
           {PLANS.map((p) => {
             const current = sub?.price_id === p.priceId;
@@ -171,7 +173,7 @@ function PlansPage() {
                     </Button>
                   ) : (
                     <Button onClick={() => setPay({ key: `${p.priceId}-${selectedMode}`, fetch: async () => secret(await startPlan({ data: { priceId: p.priceId, mode: usedTrial ? "pay_now" : selectedMode, returnUrl, environment: getStripeEnvironment() } })) })}>
-                      {usedTrial || selectedMode === "pay_now" ? `Pay $${p.price} & join now` : `Start ${TRIAL_DAYS}-day free trial`}
+                      {me?.trialEndsAt ? remainingTrial ? "Add card & choose plan" : `Pay $${p.price} & continue` : usedTrial || selectedMode === "pay_now" ? `Pay $${p.price} & join now` : `Start ${TRIAL_DAYS}-day free trial`}
                     </Button>
                   )}
                 </div>

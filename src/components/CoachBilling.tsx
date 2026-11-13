@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { BillingBadge, paymentsEnv } from "@/components/Billing";
-import { STANDARD_SESSION_PRICE, billingFlag, planName } from "@/lib/billing";
+import { STANDARD_SESSION_PRICE, billingFlag, planName, verifiedSubscriptionAccess } from "@/lib/billing";
 import { fmtDate } from "@/lib/me";
 
 export function CoachBilling({ clientId }: { clientId: string }) {
@@ -17,13 +17,15 @@ export function CoachBilling({ clientId }: { clientId: string }) {
   const { data } = useQuery({
     queryKey: key,
     queryFn: async () => {
-      const [s, r, exception] = await Promise.all([
+      const [s, r, exception, link, live] = await Promise.all([
         supabase.from("subscriptions").select("*").eq("user_id", clientId).eq("environment", paymentsEnv()).order("created_at", { ascending: false }).limit(1).maybeSingle(),
         supabase.from("payment_requests").select("*").eq("client_id", clientId).order("created_at", { ascending: false }),
         supabase.from("client_billing_exceptions").select("client_id").eq("client_id", clientId).maybeSingle(),
+        supabase.from("coach_clients").select("trial_ends_at").eq("client_id", clientId).maybeSingle(),
+        supabase.from("subscriptions").select("*").eq("user_id", clientId).eq("environment", "live"),
       ]);
       if (exception.error) throw exception.error;
-      return { sub: s.data, offers: r.data ?? [], exception: !!exception.data };
+      return { sub: s.data, offers: r.data ?? [], exception: !!exception.data, trialEndsAt: link.data?.trial_ends_at, covered: !!exception.data || (live.data ?? []).some(s => verifiedSubscriptionAccess(s)) };
     },
   });
   const [sessions, setSessions] = useState("1");
@@ -46,9 +48,9 @@ export function CoachBilling({ clientId }: { clientId: string }) {
   const sub = data?.sub;
   const flag = billingFlag(sub);
   return (
-    <Section title="Billing" action={<BillingBadge flag={flag} />}>
+    <Section title="Billing" action={<BillingBadge flag={flag} trialEndsAt={data?.trialEndsAt} covered={data?.covered} />}>
       <div className="rounded-xl border bg-card p-3 text-sm">
-        {!sub ? <span className="text-muted-foreground">No plan yet. Workouts require checkout or your exception.</span> : (
+        {!sub ? <span className="text-muted-foreground">No monthly plan yet. Access requires an unexpired free trial, completed checkout or your exception.</span> : (
           <span>
             <b>{planName(sub.price_id)}</b>{" · "}
             {flag === "trial" && `trial ends ${fmtDate(sub.trial_end)}`}
@@ -60,7 +62,7 @@ export function CoachBilling({ clientId }: { clientId: string }) {
         )}
       </div>
       <label className="mt-3 flex items-center justify-between gap-3 border-y py-3 text-sm"><span><b>Allow access without Stripe</b><span className="block text-muted-foreground">Paid by Zelle/cash, or an exception you approve.</span></span><Switch aria-label="Allow access without Stripe" checked={data?.exception ?? false} disabled={!data} onCheckedChange={async enabled => {
-        if (!confirm(enabled ? "Allow this client to access workouts without Stripe payment?" : "Remove this exception? The client will need a paid plan or card-backed trial.")) return;
+        if (!confirm(enabled ? "Allow this client to access workouts without Stripe payment?" : "Remove this exception? The client will need a paid plan or an unexpired free trial.")) return;
         const { data: auth } = await supabase.auth.getUser();
         if (!auth.user) return;
         const result = enabled ? await supabase.from("client_billing_exceptions").insert({ client_id: clientId, coach_id: auth.user.id }) : await supabase.from("client_billing_exceptions").delete().eq("client_id", clientId);

@@ -391,7 +391,9 @@ export type Database = {
           ends_at: string | null
           id: string
           removal_subscriptions: Json
+          signup_mode: string | null
           status: string
+          trial_ends_at: string | null
         }
         Insert: {
           checkin_interval_weeks?: number
@@ -401,7 +403,9 @@ export type Database = {
           ends_at?: string | null
           id?: string
           removal_subscriptions?: Json
+          signup_mode?: string | null
           status?: string
+          trial_ends_at?: string | null
         }
         Update: {
           checkin_interval_weeks?: number
@@ -411,7 +415,9 @@ export type Database = {
           ends_at?: string | null
           id?: string
           removal_subscriptions?: Json
+          signup_mode?: string | null
           status?: string
+          trial_ends_at?: string | null
         }
         Relationships: []
       }

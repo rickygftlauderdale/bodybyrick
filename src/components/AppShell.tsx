@@ -1,4 +1,4 @@
-import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { Link, Navigate, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { Bell, Dumbbell, Home, LayoutList, LogOut, History, BookOpen, User, MessageCircle } from "lucide-react";
@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/lib/me";
 import { cn } from "@/lib/utils";
+import { noCardTrialState } from "@/lib/billing";
 
 export function pageHead(title: string, description = "Body By Rick coaching workspace.") {
   return {
@@ -49,6 +50,8 @@ export function AppShell({ title, back, children }: { title: string; back?: Reac
   }
 
   const pending = me?.role === "client" && !["active", "leaving"].includes(me.linkStatus ?? "");
+  const trial = noCardTrialState(me?.trialEndsAt);
+  if (!pending && billingLocked && trial?.expired && !billingAllowed) return <Navigate to="/client/plans" replace />;
   const nav = pending
     ? []
     : me?.role === "coach"
@@ -90,7 +93,10 @@ export function AppShell({ title, back, children }: { title: string; back?: Reac
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-3xl px-4 py-5">{!me ? <Loading /> : pending ? me.linkStatus === "pending" ? <PendingNotice /> : <Empty>This account is no longer active. Please contact Coach Rick.</Empty> : billingLocked && !billingAllowed ? <section className="py-8 text-center"><h2 className="text-3xl font-bold">Choose your plan</h2><p className="my-4 text-muted-foreground">Complete payment or start your 14-day trial with a card to unlock your workouts. Already paid Rick directly? Ask him to enable your access.</p><Button asChild><Link to="/client/plans">Plan & billing</Link></Button></section> : children}</main>
+      <main className="mx-auto max-w-3xl px-4 py-5">
+        {!pending && me?.role === "client" && trial && me.noCardTrialBanner && <section role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 border-y border-primary/40 bg-primary/10 p-3 text-sm"><p className="min-w-0 flex-1">{trial.expired ? "Your free trial has ended — add a card and pick a plan to keep training" : `Free trial: ${trial.daysLeft} days left — no card needed yet`}</p><Button asChild size="sm"><Link to="/client/plans">Add card</Link></Button></section>}
+        {!me ? <Loading /> : pending ? me.linkStatus === "pending" ? <PendingNotice /> : <Empty>This account is no longer active. Please contact Coach Rick.</Empty> : billingLocked && !billingAllowed ? <section className="py-8 text-center"><h2 className="text-3xl font-bold">Choose your plan</h2><p className="my-4 text-muted-foreground">Choose a plan and complete checkout to unlock your workouts. Already paid Rick directly? Ask him to enable your access.</p><Button asChild><Link to="/client/plans">Plan & billing</Link></Button></section> : children}
+      </main>
       <nav className="fixed inset-x-0 bottom-0 z-20 border-t bg-ink pb-[env(safe-area-inset-bottom)] text-ink-foreground">
         <div className="mx-auto flex max-w-3xl">
           {nav.map((n) => (
@@ -136,7 +142,7 @@ export function PendingNotice() {
     <div className="mx-auto max-w-sm rounded-2xl border bg-card p-6 text-center">
       <div className="font-display text-2xl font-bold uppercase">Almost there</div>
       <p className="mt-2 text-sm text-muted-foreground">
-        Coach Rick needs to approve your account. You'll get a notification here as soon as you're in — then you can pick a plan and start your 14-day free trial.
+        Coach Rick needs to approve your account. You'll get a notification here as soon as you're in. Eligible trial-link clients get 14 days free after approval, with no card needed.
       </p>
     </div>
   );

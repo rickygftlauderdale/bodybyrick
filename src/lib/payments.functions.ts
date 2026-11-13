@@ -1,14 +1,15 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { type StripeEnv, createStripeClient, getStripeErrorMessage } from "@/lib/stripe.server";
-import { PLAN_IDS, planTrialOptions, type CheckoutMode, cancellationDate } from "@/lib/billing";
+import { PLAN_IDS, noCardTrialOptions, type CheckoutMode, cancellationDate } from "@/lib/billing";
 
 import { hasClientAccess, PAYMENT_LINK_ERROR } from "@/lib/client-access";
 
 async function assertPaymentLink(supabase: any, userId: string) {
-  const { data: link, error } = await supabase.from("coach_clients").select("status, ends_at").eq("client_id", userId).maybeSingle();
+  const { data: link, error } = await supabase.from("coach_clients").select("status, ends_at, trial_ends_at").eq("client_id", userId).maybeSingle();
   if (error || !hasClientAccess(link)) throw new Error(PAYMENT_LINK_ERROR);
   if (link.status === "leaving") throw new Error("Your plan is ending at Coach Rick’s request. Contact him before changing billing.");
+  return link;
 }
 
 type Env = { environment: StripeEnv };
@@ -78,7 +79,7 @@ export const createPlanCheckout = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }): Promise<{ clientSecret: string } | { error: string }> => {
     try {
-      await assertPaymentLink(context.supabase, context.userId);
+      const link = await assertPaymentLink(context.supabase, context.userId);
       const { supabase, userId } = context;
       const { data: rows, error: rowsError } = await supabase.from("subscriptions").select("status").eq("user_id", userId).eq("environment", data.environment);
       if (rowsError) throw rowsError;
@@ -98,7 +99,7 @@ export const createPlanCheckout = createServerFn({ method: "POST" })
         metadata: { userId, managed_payments: "false" },
         subscription_data: {
           metadata: { userId },
-          ...planTrialOptions(data.mode ?? "trial", firstTime),
+          ...noCardTrialOptions(data.mode ?? "trial", firstTime, link.trial_ends_at),
         },
       });
       return { clientSecret: session.client_secret ?? "" };

@@ -183,6 +183,13 @@
       "when": 1794192831438,
       "tag": "0025_v2_library_import_payload",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1794576669359,
+      "tag": "0026_no_card_approval_trial",
+      "breakpoints": true
     }
   ]
 }

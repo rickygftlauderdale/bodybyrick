@@ -1,12 +1,14 @@
 import { EmbeddedCheckout, EmbeddedCheckoutProvider } from "@stripe/react-stripe-js";
 import { Badge } from "@/components/ui/badge";
 import { getStripe, getStripeEnvironment, paymentsReady } from "@/lib/stripe";
-import type { billingFlag } from "@/lib/billing";
+import { noCardTrialState, type billingFlag } from "@/lib/billing";
 
 /** Environment for DB filters; falls back to sandbox only for display when payments aren't configured. */
 export const paymentsEnv = () => (paymentsReady() ? getStripeEnvironment() : "sandbox");
 
-export function BillingBadge({ flag }: { flag: ReturnType<typeof billingFlag> | undefined }) {
+export function BillingBadge({ flag, trialEndsAt, covered = false }: { flag: ReturnType<typeof billingFlag> | undefined; trialEndsAt?: string | null | undefined; covered?: boolean | undefined }) {
+  const trial = noCardTrialState(trialEndsAt);
+  if (trial && !covered) return <Badge variant={trial.expired ? "outline" : "secondary"}>{trial.expired ? "Trial ended" : `Free trial · ${trial.daysLeft} days left`}</Badge>;
   if (!flag) return null;
   const map = {
     none: ["No plan", "outline"],

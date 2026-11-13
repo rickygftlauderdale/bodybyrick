@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { checkoutMode, type CheckoutMode } from "@/lib/billing";
 import { removalMode } from "@/lib/client-access";
 import { feedbackSetLine, unitOf } from "@/lib/units";
 
@@ -154,7 +155,7 @@ export const getInviteInfo = createServerFn({ method: "GET" })
   });
 
 export const joinByInvite = createServerFn({ method: "POST" })
-  .inputValidator((input: { code: string; name: string; email: string; password: string }) => {
+  .inputValidator((input: { code: string; name: string; email: string; password: string; mode?: CheckoutMode }) => {
     const code = String(input?.code ?? "").trim();
     const name = String(input?.name ?? "").trim().slice(0, 100);
     const email = String(input?.email ?? "").trim().toLowerCase();
@@ -163,7 +164,7 @@ export const joinByInvite = createServerFn({ method: "POST" })
     if (!name) throw new Error("Enter your name.");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Enter a valid email.");
     if (password.length < 8 || password.length > 100) throw new Error("Password must be at least 8 characters.");
-    return { code, name, email, password };
+    return { code, name, email, password, mode: checkoutMode(input.mode) };
   })
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -192,7 +193,7 @@ export const joinByInvite = createServerFn({ method: "POST" })
       await supabaseAdmin.from("profiles").upsert({ id: uid, full_name: data.name, email: data.email });
       const role = await supabaseAdmin.from("user_roles").insert({ user_id: uid, role: "client" });
       if (role.error) throw new Error("role");
-      const linkRow = await supabaseAdmin.from("coach_clients").insert({ coach_id: link.coach_id, client_id: uid, status: "pending" });
+      const linkRow = await supabaseAdmin.from("coach_clients").insert({ coach_id: link.coach_id, client_id: uid, status: "pending", signup_mode: data.mode });
       if (linkRow.error) throw new Error("link");
     } catch {
       await supabaseAdmin.auth.admin.deleteUser(uid);
@@ -221,11 +222,12 @@ export const decideClient = createServerFn({ method: "POST" })
       const { error } = await supabaseAdmin.auth.admin.updateUserById(data.clientId, { ban_duration: "876480h" });
       if (error) throw new Error("We couldn't block their sign-in. Please try again.");
     }
-    await supabaseAdmin.from("coach_clients").update({ status: data.approve ? "active" : "declined" })
-      .eq("coach_id", context.userId).eq("client_id", data.clientId);
+    const { data: approved, error: approvalError } = await supabaseAdmin.from("coach_clients").update({ status: data.approve ? "active" : "declined" })
+      .eq("coach_id", context.userId).eq("client_id", data.clientId).eq("status", "pending").select("trial_ends_at").maybeSingle();
+    if (approvalError || !approved) throw new Error("Could not update this request. Please try again.");
     if (data.approve) {
       await supabaseAdmin.from("notifications").insert({
-        user_id: data.clientId, title: "You're in! Coach Rick approved you", body: "Pick a plan to start your 14-day free trial.", link: "/client/plans",
+        user_id: data.clientId, title: "You're in! Coach Rick approved you", body: approved.trial_ends_at ? "You have 14 days free — no card needed. Add a card before your trial ends to keep training." : "Choose your monthly plan to keep training.", link: "/client/plans",
       });
     }
     return { ok: true };

@@ -21,6 +21,7 @@ beforeAll(async () => {
     INSERT INTO storage.objects VALUES('exercise-videos','${client}'),('checkin-photos','${client}');`);
   for (const t of tables) await db.exec(`CREATE TABLE ${t}(client_id uuid); ALTER TABLE ${t} ENABLE ROW LEVEL SECURITY; GRANT SELECT,INSERT ON ${t} TO authenticated; CREATE POLICY scoped ON ${t} FOR ALL TO authenticated USING(client_id=auth.uid() OR has_role(auth.uid(),'coach')) WITH CHECK(client_id=auth.uid() OR has_role(auth.uid(),'coach')); INSERT INTO ${t} VALUES('${client}'),('${other}');`);
   await db.exec(readFileSync("drizzle/migrations/0019_client_billing_access.sql", "utf8"));
+  await db.exec(readFileSync("drizzle/migrations/0026_no_card_approval_trial.sql", "utf8"));
   await db.exec(`SET ROLE authenticated; SET test.uid='${client}';`);
 }, 30000);
 afterAll(() => db.close());
@@ -58,4 +59,47 @@ describe.sequential("payment access enforced by real RLS", () => {
     expect((await db.query("SELECT * FROM client_workouts")).rows).toHaveLength(2);
     expect(await access()).toBe(true);
   });
+});
+describe.sequential("no-card trial real authenticated-role RLS", () => {
+ async function reset(status="active", mode="trial") {
+  await db.exec(`RESET ROLE; DELETE FROM subscriptions; DELETE FROM client_billing_exceptions; UPDATE coach_clients SET status='${status}', ends_at=NULL, trial_ends_at=NULL, signup_mode='${mode}' WHERE client_id='${client}'; SET ROLE authenticated; SET test.uid='${client}';`);
+ }
+ it("does not backfill existing active links", async () => { await reset(); expect(await access()).toBe(false); });
+ it("pending approval starts exactly 14 days and unlocks only own history", async () => {
+  await reset("pending");
+  await db.exec(`RESET ROLE; UPDATE coach_clients SET status='active' WHERE client_id='${client}'; SET ROLE authenticated;`);
+  const result = await db.query<{days:number}>(`SELECT extract(epoch FROM (trial_ends_at-now()))/86400 AS days FROM coach_clients WHERE client_id='${client}'`);
+  expect(Number(result.rows[0]?.days)).toBeCloseTo(14,3);
+  expect(await access()).toBe(true);
+  expect((await db.query("SELECT * FROM client_workouts")).rows).toEqual([{client_id:client}]);
+ });
+ it("pay-now approval stays locked with no deadline", async () => {
+  await reset("pending","pay_now"); await db.exec(`RESET ROLE; UPDATE coach_clients SET status='active' WHERE client_id='${client}'; SET ROLE authenticated;`);
+  expect(await access()).toBe(false);
+ });
+ it.each(["sandbox","live"])("any prior %s subscription prevents approval trial", async env => {
+  await reset("pending"); await subscription(env,"canceled",false,true);
+  await db.exec(`RESET ROLE; UPDATE coach_clients SET status='active' WHERE client_id='${client}'; SET ROLE authenticated;`);
+  expect((await db.query("SELECT trial_ends_at FROM coach_clients WHERE client_id='"+client+"'")).rows[0]).toEqual({trial_ends_at:null});
+ });
+ it("authenticated clients and coaches cannot edit server-owned trial fields or bypass approval", async () => {
+  await reset("pending");
+  await db.exec(`RESET ROLE; GRANT UPDATE ON coach_clients TO authenticated; ALTER TABLE coach_clients ENABLE ROW LEVEL SECURITY; CREATE POLICY test_links ON coach_clients FOR ALL TO authenticated USING(client_id=auth.uid() OR has_role(auth.uid(),'coach')) WITH CHECK(client_id=auth.uid() OR has_role(auth.uid(),'coach')); SET ROLE authenticated;`);
+  await expect(db.exec(`UPDATE coach_clients SET trial_ends_at=now()+interval '14 days' WHERE client_id='${client}'`)).rejects.toThrow(/server-owned/);
+  await expect(db.exec(`UPDATE coach_clients SET signup_mode='pay_now' WHERE client_id='${client}'`)).rejects.toThrow(/server-owned/);
+  await db.exec(`SET test.uid='${coach}';`);
+  await expect(db.exec(`UPDATE coach_clients SET trial_ends_at=now()+interval '14 days' WHERE client_id='${client}'`)).rejects.toThrow(/server-owned/);
+  await expect(db.exec(`UPDATE coach_clients SET status='active' WHERE client_id='${client}'`)).rejects.toThrow(/Approval requires/);
+ });
+ it("expiry locks rows without deleting history; payment restores access", async () => {
+  await reset(); await db.exec(`RESET ROLE; UPDATE coach_clients SET trial_ends_at=now()-interval '1 second' WHERE client_id='${client}'; SET ROLE authenticated;`);
+  expect(await access()).toBe(false); expect((await db.query("SELECT * FROM client_workouts")).rows).toHaveLength(0);
+  await subscription("live","active",true); expect(await access()).toBe(true); expect((await db.query("SELECT * FROM client_workouts")).rows).toHaveLength(1);
+ });
+ it("unexpired leaving links retain trial access but pending or expired leaving do not", async () => {
+  await reset(); await db.exec(`RESET ROLE; UPDATE coach_clients SET trial_ends_at=now()+interval '14 days',status='leaving',ends_at=now()+interval '1 day' WHERE client_id='${client}'; SET ROLE authenticated;`);
+  expect(await access()).toBe(true);
+  await db.exec(`RESET ROLE; UPDATE coach_clients SET ends_at=now()-interval '1 day' WHERE client_id='${client}'; SET ROLE authenticated;`); expect(await access()).toBe(false);
+  await db.exec(`RESET ROLE; UPDATE coach_clients SET status='pending' WHERE client_id='${client}'; SET ROLE authenticated;`); expect(await access()).toBe(false);
+ });
 });

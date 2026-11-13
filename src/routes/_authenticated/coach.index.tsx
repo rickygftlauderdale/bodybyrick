@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { billingFlag, type CheckoutMode } from "@/lib/billing";
+import { billingFlag, verifiedSubscriptionAccess, type CheckoutMode } from "@/lib/billing";
 import { BillingBadge, paymentsEnv } from "@/components/Billing";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { decideClient, getShareLink, inviteClient, updateShareLink, undoClientRemoval } from "@/lib/coach.functions";
@@ -32,7 +32,7 @@ function useDashboard(coachId?: string) {
       if (!coachId) throw new Error("Sign in to view clients.");
       await checkRemovals();
       const [links, assignments, sessions, checkins] = await Promise.all([
-        supabase.from("coach_clients").select("client_id, checkin_interval_weeks, status, ends_at").eq("coach_id", coachId),
+        supabase.from("coach_clients").select("client_id, checkin_interval_weeks, status, ends_at, trial_ends_at").eq("coach_id", coachId),
         supabase
           .from("client_workouts")
           .select("id, client_id, scheduled_date, status, title, week, day")
@@ -48,17 +48,20 @@ function useDashboard(coachId?: string) {
         supabase.from("checkins").select("id, client_id, created_at, coach_reply").order("created_at", { ascending: false }),
       ]);
       const ids = (links.data ?? []).map((l) => l.client_id);
-      const [{ data: profiles }, { data: subs }] = ids.length
+      const [{ data: profiles }, { data: subs }, { data: liveSubs }, { data: exceptions }] = ids.length
         ? await Promise.all([
             supabase.from("profiles").select("id, full_name, email").in("id", ids),
             supabase.from("subscriptions").select("user_id, status, current_period_end, cancel_at, created_at").in("user_id", ids).eq("environment", paymentsEnv()).order("created_at", { ascending: false }),
+            supabase.from("subscriptions").select("*").in("user_id", ids).eq("environment", "live"),
+            supabase.from("client_billing_exceptions").select("client_id").in("client_id", ids),
           ])
-        : [{ data: [] }, { data: [] }];
+        : [{ data: [] }, { data: [] }, { data: [] }, { data: [] }];
       const names = Object.fromEntries((profiles ?? []).map((p) => [p.id, p.full_name || p.email]));
       const billing: Record<string, ReturnType<typeof billingFlag>> = {};
       for (const id of ids) billing[id] = billingFlag((subs ?? []).find((s) => s.user_id === id));
+      const covered = Object.fromEntries(ids.map(id => [id, !!exceptions?.some(e => e.client_id === id) || !!liveSubs?.some(s => s.user_id === id && verifiedSubscriptionAccess(s))]));
       const all = links.data ?? [];
-      return { pending: all.filter((l) => l.status === "pending"), links: all.filter((l) => ["active", "leaving"].includes(l.status)), assignments: assignments.data ?? [], sessions: sessions.data ?? [], checkins: checkins.data ?? [], names, billing };
+      return { pending: all.filter((l) => l.status === "pending"), links: all.filter((l) => ["active", "leaving"].includes(l.status)), assignments: assignments.data ?? [], sessions: sessions.data ?? [], checkins: checkins.data ?? [], names, billing, covered };
     },
   });
 }
@@ -122,7 +125,7 @@ function CoachDashboard() {
                 <li key={l.client_id}>
                 <Link to="/coach/clients/$clientId" params={{ clientId: l.client_id }} className="flex flex-wrap items-center justify-between gap-2 p-3">
                   <span className="font-semibold">{names[l.client_id] ?? "Client"}</span>
-                  {l.status === "leaving" ? <Badge variant="outline">Leaving on {fmtDate(l.ends_at)}</Badge> : <BillingBadge flag={data.billing[l.client_id]} />}
+                  {l.status === "leaving" ? <Badge variant="outline">Leaving on {fmtDate(l.ends_at)}</Badge> : <BillingBadge flag={data.billing[l.client_id]} trialEndsAt={l.trial_ends_at} covered={data.covered[l.client_id]} />}
                 </Link>
                 {l.status === "leaving" && <UndoRemoval clientId={l.client_id} />}
                 <div className="px-3 pb-3 text-xs text-muted-foreground">Check-in every {l.checkin_interval_weeks === 2 ? "2 weeks" : "week"}{due.due ? " · Check-in due" : ""}</div>
@@ -242,7 +245,7 @@ function ShareLinkDialog() {
               <Button variant={mode === "trial" ? "default" : "outline"} aria-pressed={mode === "trial"} onClick={() => setMode("trial")}>14-day trial</Button>
               <Button variant={mode === "pay_now" ? "default" : "outline"} aria-pressed={mode === "pay_now"} onClick={() => setMode("pay_now")}>Pay now</Button>
             </div>
-            <p className="text-xs text-muted-foreground">{mode === "trial" ? "First-time subscribers get 14 days free with a card upfront." : "The first monthly payment is due at checkout, with no free trial."} New clients need your approval first. Existing clients sign in with their current account.</p>
+            <p className="text-xs text-muted-foreground">{mode === "trial" ? "Eligible new clients get 14 days free after approval. No card needed for 14 days." : "The first monthly payment is due at checkout, with no free trial."} New clients need your approval first. Existing clients sign in with their current account.</p>
             <div className="rounded-xl border bg-secondary p-3 text-xs break-all font-mono">{link}</div>
             <div className="grid grid-cols-3 gap-2">
               <Button onClick={copy}>Copy</Button>

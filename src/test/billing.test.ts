@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PLANS, TRIAL_DAYS, billingFlag, cancellationDate, planTrialOptions, checkoutMode } from "@/lib/billing";
+import { PLANS, TRIAL_DAYS, billingFlag, cancellationDate, planTrialOptions, noCardTrialOptions, noCardTrialState, verifiedSubscriptionAccess, checkoutMode } from "@/lib/billing";
 
 describe("billing rules", () => {
   it("plan prices are $100, $200, $600 per month", () => {
@@ -32,3 +32,21 @@ describe("billing rules", () => {
     expect(billingFlag({ status: "past_due", current_period_end: null, cancel_at: null })).toBe("unpaid");
   });
 });
+
+ describe("no-card trial checkout", () => {
+ const now = new Date("2026-11-13T12:00:00Z");
+ it("retains the original deadline with more than 48 hours left", () => expect(noCardTrialOptions("trial", true, "2026-11-27T12:00:00Z", now)).toEqual({ trial_end: 1795780800 }));
+ it.each(["2026-11-15T12:00:00Z", "2026-11-14T12:00:00Z", "2026-11-12T12:00:00Z"])("charges immediately at or below 48 hours: %s", end => expect(noCardTrialOptions("trial", true, end, now)).toEqual({}));
+ it("pay-now never adds a trial even with a deadline", () => expect(noCardTrialOptions("pay_now", true, "2026-11-27T12:00:00Z", now)).toEqual({}));
+ it("legacy checkout rules stay unchanged without a deadline", () => {
+ expect(noCardTrialOptions("trial", true, null, now)).toEqual({ trial_period_days: 14 });
+ expect(noCardTrialOptions("trial", false, null, now)).toEqual({});
+ });
+ it("invalid deadline cannot issue a second trial", () => expect(noCardTrialOptions("trial", true, "invalid", now)).toEqual({}));
+ it("counts fractional days upwards and expires exactly at deadline", () => {
+ expect(noCardTrialState("2026-11-14T13:00:00Z", now)).toEqual({ daysLeft: 2, expired: false });
+ expect(noCardTrialState(now.toISOString(), now)).toEqual({ daysLeft: 0, expired: true });
+ expect(noCardTrialState(null, now)).toBeNull();
+ });
+ it("sandbox cannot hide a no-card trial badge as paid", () => expect(verifiedSubscriptionAccess({ environment:"sandbox", checkout_verified:true, price_id:"workouts_monthly", status:"active", current_period_end:"2026-12-01T00:00:00Z", cancel_at:null, trial_end:null }, now.getTime())).toBe(false));
+ });

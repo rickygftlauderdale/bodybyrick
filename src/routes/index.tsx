@@ -48,7 +48,7 @@ function Index() {
         <p className="mt-6 max-w-sm text-lg opacity-80">
           One place for your plan, your sets and your weekly check-in.
         </p>
-        <p className="mt-3 text-base font-semibold text-primary">14-day free trial. Cancel at any time!</p>
+        <p className="mt-3 text-base font-semibold text-primary">14-day free trial after coach approval. No card needed for 14 days. Cancel at any time!</p>
         <div className="mt-8 flex gap-3">
           <Button asChild variant="volt" size="lg">
             <Link to="/auth">Sign in</Link>
