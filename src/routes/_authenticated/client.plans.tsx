@@ -151,7 +151,7 @@ function PlansPage() {
             <Button variant={selectedMode === "trial" ? "default" : "outline"} aria-pressed={selectedMode === "trial"} onClick={() => setSelectedMode("trial")}>{TRIAL_DAYS}-day trial</Button>
             <Button variant={selectedMode === "pay_now" ? "default" : "outline"} aria-pressed={selectedMode === "pay_now"} onClick={() => setSelectedMode("pay_now")}>Pay now</Button>
           </div>
-          <p className="text-sm text-muted-foreground">{selectedMode === "trial" ? `Eligible trial-link clients get ${TRIAL_DAYS} days free after coach approval, with no card needed. Checkout saves your card for monthly billing with your consent. The trial covers online coaching only.` : "No free trial. Your first monthly payment is due at checkout, then renews monthly. Cancellation requires 30 days’ notice."}</p>
+          <p className="text-sm text-muted-foreground">{selectedMode === "trial" ? `Eligible new trial-link signups start ${TRIAL_DAYS} days free immediately, with no card needed. Checkout saves your card for monthly billing with your consent. The trial covers online coaching only.` : "No free trial. Your first monthly payment is due at checkout, then renews monthly. Cancellation requires 30 days’ notice."}</p>
           <p className="mt-2 text-sm font-semibold text-primary">Cancel at any time!</p>
         </div>}
         {!sub && me?.trialEndsAt && <p className="mb-3 text-sm text-muted-foreground">{remainingTrial ? `Add your card now; your first charge is on ${fmtDate(me.trialEndsAt)}. This keeps your original trial deadline, not another 14 days.` : "Your first monthly payment is due at checkout because fewer than 48 hours remain in your trial. There is no second free trial."}</p>}

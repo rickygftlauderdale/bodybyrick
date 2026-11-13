@@ -207,7 +207,7 @@ function ShareLinkDialog() {
   });
 
   const link = data ? `https://bodybyrick.lovable.app/join/${data.code}?mode=${mode}` : "";
-  const message = link ? `Train with me! ${mode === "trial" ? "Start with a 14-day free trial" : "Choose a monthly plan and pay now without a trial"} after approval: ${link}` : "";
+  const message = link ? `Train with me! ${mode === "trial" ? "Start your 14-day free trial now. No card needed." : "Choose a monthly plan and pay now without a trial after approval."} ${link}` : "";
 
   async function copy() {
     try {
@@ -245,7 +245,7 @@ function ShareLinkDialog() {
               <Button variant={mode === "trial" ? "default" : "outline"} aria-pressed={mode === "trial"} onClick={() => setMode("trial")}>14-day trial</Button>
               <Button variant={mode === "pay_now" ? "default" : "outline"} aria-pressed={mode === "pay_now"} onClick={() => setMode("pay_now")}>Pay now</Button>
             </div>
-            <p className="text-xs text-muted-foreground">{mode === "trial" ? "Eligible new clients get 14 days free after approval. No card needed for 14 days." : "The first monthly payment is due at checkout, with no free trial."} New clients need your approval first. Existing clients sign in with their current account.</p>
+            <p className="text-xs text-muted-foreground">{mode === "trial" ? "Eligible new clients start 14 days free immediately. No card needed. You can remove them from their client page." : "New clients need your approval first. The first monthly payment is due at checkout, with no free trial."} Existing clients sign in with their current account.</p>
             <div className="rounded-xl border bg-secondary p-3 text-xs break-all font-mono">{link}</div>
             <div className="grid grid-cols-3 gap-2">
               <Button onClick={copy}>Copy</Button>

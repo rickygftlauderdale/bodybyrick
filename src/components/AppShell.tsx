@@ -142,7 +142,7 @@ export function PendingNotice() {
     <div className="mx-auto max-w-sm rounded-2xl border bg-card p-6 text-center">
       <div className="font-display text-2xl font-bold uppercase">Almost there</div>
       <p className="mt-2 text-sm text-muted-foreground">
-        Coach Rick needs to approve your account. You'll get a notification here as soon as you're in. Eligible trial-link clients get 14 days free after approval, with no card needed.
+        Coach Rick needs to approve your account. You'll get a notification here as soon as you're in. After approval, choose a plan and complete checkout to start training.
       </p>
     </div>
   );

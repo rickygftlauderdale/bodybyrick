@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { checkoutMode, type CheckoutMode } from "@/lib/billing";
+import { checkoutMode, TRIAL_DAYS, type CheckoutMode } from "@/lib/billing";
 import { removalMode } from "@/lib/client-access";
 import { feedbackSetLine, unitOf } from "@/lib/units";
 
@@ -193,14 +193,21 @@ export const joinByInvite = createServerFn({ method: "POST" })
       await supabaseAdmin.from("profiles").upsert({ id: uid, full_name: data.name, email: data.email });
       const role = await supabaseAdmin.from("user_roles").insert({ user_id: uid, role: "client" });
       if (role.error) throw new Error("role");
-      const linkRow = await supabaseAdmin.from("coach_clients").insert({ coach_id: link.coach_id, client_id: uid, status: "pending", signup_mode: data.mode });
+      const linkRow = await supabaseAdmin.from("coach_clients").insert({
+        coach_id: link.coach_id, client_id: uid,
+        status: data.mode === "trial" ? "active" : "pending", signup_mode: data.mode,
+        trial_ends_at: data.mode === "trial" ? new Date(Date.now() + TRIAL_DAYS * 86400000).toISOString() : null,
+      });
       if (linkRow.error) throw new Error("link");
     } catch {
       await supabaseAdmin.auth.admin.deleteUser(uid);
       throw new Error("We couldn't finish setting up your account. If you already train with a coach, sign in instead.");
     }
     await supabaseAdmin.from("notifications").insert({
-      user_id: link.coach_id, title: `${data.name} wants to join`, body: "Approve or decline them on your dashboard.", link: "/coach",
+      user_id: link.coach_id,
+      title: data.mode === "trial" ? `${data.name} joined — 14-day free trial` : `${data.name} wants to join`,
+      body: data.mode === "trial" ? "No card yet. You can remove them from their client page." : "Approve or decline them on your dashboard.",
+      link: data.mode === "trial" ? `/coach/clients/${uid}` : "/coach",
     });
     return { ok: true };
   });
