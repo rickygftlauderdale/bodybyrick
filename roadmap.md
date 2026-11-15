@@ -47,6 +47,7 @@
 - [ ] P7 Chat
 
 ## New asks
+- [x] Production-merge prep only: deleted db/seed.sql; whole-repo audit found no other preview-data creation paths, real-database fixtures, or draft migration changes. Retained environment-generated config 2.27.1; 296 tests/35 files passed and automatic production build OK. Isolated database untouched; no acceptance or publication.
 - [x] Client-only dark redesign: charcoal/blue tokens and portal styles, Training layout, paged logger with existing saves, isolated examples without targets. 296 tests/35 files passed; automatic production build/type checks OK. Signed-in 390px/desktop save-refresh, duration/add/remove/timer/submit, diary and other client pages checked without overflow; coach remains unthemed. No publishing.
 - [x] Copy-only trial card audit: banner/buttons, plan wording, approval notification and test-payment banner reworded; hosted notification function audit found no card-required text, so no migration. Full suite 291 tests/34 files passed; automatic build OK. No logic, prices, Stripe, records or publishing changes.
 - [x] Auto-approved trial signup: migration 0027 bounded one-time deadline guard, pay-now remains pending, notification/copy/app navigation updated. 291 tests/34 files passed, automatic build OK; isolated authenticated-role revocation/history and mocked signup/removal handlers verified. Real signup/removal not run against shared client data. No publishing.
