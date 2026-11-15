@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/lib/me";
 import { cn } from "@/lib/utils";
+import logo from "@/assets/logo.png";
 import { noCardTrialState } from "@/lib/billing";
 
 export function pageHead(title: string, description = "Body By Rick coaching workspace.") {
@@ -71,11 +72,14 @@ export function AppShell({ title, back, children }: { title: string; back?: Reac
           { to: "/me", label: "Me", icon: User },
         ];
 
+  const client = me?.role === "client";
+  const initials = (me?.name || me?.email || "Me").split(/[\s@]+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase();
   return (
-    <div className="min-h-screen pb-[calc(6rem+env(safe-area-inset-bottom))]">
+    <div className={cn("min-h-screen pb-[calc(6rem+env(safe-area-inset-bottom))]", client && "client-theme", client && path.startsWith("/client/workout/") && "client-logger")}>
       <header className="sticky top-0 z-20 border-b bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur">
         <div className="mx-auto flex h-14 max-w-3xl items-center gap-2 px-4">
           {back}
+          {client && <img src={logo} alt="Body By Rick" className="h-7 w-7 rounded-md object-contain" />}
           <h1 className="truncate text-2xl font-bold">{title}</h1>
           <div className="ml-auto flex items-center gap-1">
             <Button asChild variant="ghost" size="icon"><Link to="/me" aria-label="My profile" title="My profile"><User className="h-5 w-5" /></Link></Button>
@@ -94,10 +98,10 @@ export function AppShell({ title, back, children }: { title: string; back?: Reac
         </div>
       </header>
       <main className="mx-auto max-w-3xl px-4 py-5">
-        {!pending && me?.role === "client" && trial && me.noCardTrialBanner && <section role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 border-y border-primary/40 bg-primary/10 p-3 text-sm"><p className="min-w-0 flex-1">{trial.expired ? "Your free trial has ended — add a card to continue after your free trial." : `Free trial: ${trial.daysLeft} days left — no card needed`}</p><Button asChild size="sm"><Link to="/client/plans">{trial.expired ? "Add card to continue" : "Add card (optional)"}</Link></Button></section>}
+        {!pending && me?.role === "client" && trial && me.noCardTrialBanner && <section role="status" className="trial-banner mb-4 flex flex-wrap items-center justify-between gap-3 border-y border-primary/40 bg-primary/10 p-3 text-sm"><p className="min-w-0 flex-1">{trial.expired ? "Your free trial has ended — add a card to continue after your free trial." : `Free trial: ${trial.daysLeft} days left — no card needed`}</p><Button asChild size="sm"><Link to="/client/plans">{trial.expired ? "Add card to continue" : "Add card (optional)"}</Link></Button></section>}
         {!me ? <Loading /> : pending ? me.linkStatus === "pending" ? <PendingNotice /> : <Empty>This account is no longer active. Please contact Coach Rick.</Empty> : billingLocked && !billingAllowed ? <section className="py-8 text-center"><h2 className="text-3xl font-bold">Choose your plan</h2><p className="my-4 text-muted-foreground">Choose a plan and complete checkout to unlock your workouts. Already paid Rick directly? Ask him to enable your access.</p><Button asChild><Link to="/client/plans">Plan & billing</Link></Button></section> : children}
       </main>
-      <nav className="fixed inset-x-0 bottom-0 z-20 border-t bg-ink pb-[env(safe-area-inset-bottom)] text-ink-foreground">
+      <nav className="client-tabs fixed inset-x-0 bottom-0 z-20 border-t bg-ink pb-[env(safe-area-inset-bottom)] text-ink-foreground">
         <div className="mx-auto flex max-w-3xl">
           {nav.map((n) => (
             <Link
@@ -107,7 +111,7 @@ export function AppShell({ title, back, children }: { title: string; back?: Reac
               className="flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-semibold uppercase tracking-wider opacity-60"
               activeProps={{ className: "!opacity-100 text-volt" }}
             >
-              <n.icon className="h-5 w-5" />
+              {client && n.label === "Me" ? <span className="grid h-5 w-5 place-items-center rounded-full bg-secondary text-[9px] font-bold" aria-hidden="true">{initials}</span> : <n.icon className="h-5 w-5" />}
               {n.label}
             </Link>
           ))}

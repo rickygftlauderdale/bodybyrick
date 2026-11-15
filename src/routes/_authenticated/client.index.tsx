@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { CalendarDays, ChevronDown, MessageSquare, MoreHorizontal, Play } from "lucide-react";
+import { CalendarDays, ChevronDown, MessageSquare, MoreHorizontal, Play, Info, Plus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell, Empty, Loading, pageHead } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Textarea } from "@/components/ui/textarea";
 import { fmtDate, todayISO, useMe } from "@/lib/me";
 import { formatTarget } from "@/lib/set-targets";
-import { dateFromIso, dotCount, exerciseLabel, isoFromDate, monthLabel, weekOf } from "@/lib/training";
+import { dateFromIso, dotCount, exerciseLabel, isoFromDate, weekOf } from "@/lib/training";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/client/")({
@@ -78,13 +78,13 @@ function Training() {
     <div className="mb-4 flex items-center gap-2">
       <Popover>
         <PopoverTrigger asChild>
-          <Button variant="ghost" className="px-2 font-display text-2xl font-bold" aria-label="Pick a month">{monthLabel(selected)} <ChevronDown /></Button>
+          <Button variant="ghost" className="px-2 font-display text-2xl font-bold" aria-label="Pick a month">{dateFromIso(selected).toLocaleDateString("en-US", { month: "short" }).toUpperCase()} '{selected.slice(2,4)} <ChevronDown /></Button>
         </PopoverTrigger>
         <PopoverContent className="w-auto p-0" align="start">
           <Calendar mode="single" selected={dateFromIso(selected)} defaultMonth={dateFromIso(selected)} onSelect={(d) => d && setSelected(isoFromDate(d))} className="p-3 pointer-events-auto" />
         </PopoverContent>
       </Popover>
-      <Button variant="outline" size="sm" className="ml-auto" onClick={() => setSelected(todayISO())}>Today</Button>
+      <Button variant="ghost" size="sm" className="ml-auto text-muted-foreground" onClick={() => setSelected(todayISO())}>Today</Button>
     </div>
   );
 
@@ -95,14 +95,14 @@ function Training() {
         {week.map((d, i) => {
           const items = onDay(d);
           return (
-            <button key={d} onClick={() => setSelected(d)} aria-label={fmtDate(d)} aria-pressed={d === selected}
-              className={cn("flex flex-col items-center gap-1 rounded-lg py-2", d === selected && "bg-secondary")}>
+            <Button variant="ghost" key={d} onClick={() => setSelected(d)} aria-label={fmtDate(d)} aria-pressed={d === selected}
+              className={cn("h-auto flex flex-col items-center gap-1 rounded-none px-0 py-2")}>
               <span className="text-[11px] font-semibold text-muted-foreground">{DAY[i]}</span>
-              <span className={cn("font-display text-xl font-bold", d === todayISO() && "text-primary", d === selected && "underline decoration-volt decoration-2 underline-offset-4")}>{Number(d.slice(8))}</span>
+              <span className={cn("font-display text-xl font-bold", d === todayISO() && "text-primary", d === selected && "border-b-2 border-primary")}>{Number(d.slice(8))}</span>
               <span className="flex h-1.5 gap-1">
                 {items.slice(0, dotCount(items.length)).map((w) => <span key={w.id} className={cn("h-1.5 w-1.5 rounded-full", w.status === "skipped" ? "bg-muted-foreground/40" : "bg-volt")} />)}
               </span>
-            </button>
+            </Button>
           );
         })}
       </div>
@@ -113,10 +113,10 @@ function Training() {
             const skipped = w.status === "skipped", done = w.status === "submitted";
             const blocks = [...w.client_blocks].sort((a, b) => a.position - b.position);
             return (
-              <article key={w.id} className={cn("rounded-2xl border bg-card p-4", skipped && "opacity-60")}>
+              <article key={w.id} className={cn("rounded-lg bg-card p-4", skipped && "opacity-60")}>
                 <div className="flex items-start gap-3">
-                  {w.cover_url ? <img src={w.cover_url} alt="" className="h-11 w-11 rounded-full object-cover" /> :
-                    <div className="grid h-11 w-11 place-items-center rounded-full bg-ink font-display text-lg font-bold text-volt">{(w.program_name || "B").slice(0, 1)}</div>}
+                  {w.cover_url ? <img src={w.cover_url} alt="" className="h-12 w-12 rounded-lg object-cover" /> :
+                    <div className="grid h-12 w-12 place-items-center rounded-lg bg-ink font-display text-lg font-bold text-volt">{(w.program_name || "B").slice(0, 1)}</div>}
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-xs font-semibold uppercase tracking-wider text-muted-foreground">{w.program_name || "Program"}</div>
                     <h2 className="text-2xl font-bold leading-tight">{w.title || `Week ${w.week} Day ${w.day}`}</h2>
@@ -134,23 +134,23 @@ function Training() {
                     </DropdownMenu>
                   )}
                 </div>
-                {done && s ? <Button asChild size="lg" variant="outline" className="mt-4 w-full"><Link to="/client/history/$sessionId" params={{ sessionId: s.id }}>View session</Link></Button>
-                  : !skipped && <Button variant="volt" size="lg" className="mt-4 w-full" onClick={() => start(w)}><Play /> {s ? "Continue session" : "Start session"}</Button>}
-                {!done && !skipped && <button className="mt-2 flex items-center gap-1.5 text-sm font-semibold text-primary" onClick={() => setCommenting(w)}><MessageSquare className="h-4 w-4" /> {s?.client_comment ? "Edit comment" : "Comment on session"}</button>}
+                {done && s ? <Button asChild size="lg" variant="outline" className="mt-4 w-full rounded-full"><Link to="/client/history/$sessionId" params={{ sessionId: s.id }}>View session</Link></Button>
+                  : !skipped && <Button variant="volt" size="lg" className="mt-4 w-full rounded-full" onClick={() => start(w)}><Play /> {s ? "Continue session" : "Start session"}</Button>}
+                {!done && !skipped && <Button variant="link" className="mt-2 flex w-full items-center justify-center gap-1.5 text-sm font-semibold text-primary" onClick={() => setCommenting(w)}><MessageSquare className="h-4 w-4" /> {s?.client_comment ? "Edit comment" : "Comment on Session"}</Button>}
                 {s?.client_comment && <p className="mt-1 text-sm text-muted-foreground">“{s.client_comment}”</p>}
-                {w.instructions && <div className="mt-4 rounded-lg bg-secondary p-3"><div className="eyebrow mb-1">Coach instructions</div><p className="whitespace-pre-line text-sm">{w.instructions}</p></div>}
+                {w.instructions && <div className="mt-5"><div className="mb-2 flex items-center gap-2 font-bold"><Info className="h-4 w-4 text-primary" />Coach Instructions</div><p className="whitespace-pre-line text-sm text-muted-foreground">{w.instructions}</p></div>}
                 <div className="mt-4 space-y-3">
                   {blocks.map((b, i) => (
-                    <div key={b.id}>
-                      {(i === 0 || blocks[i - 1]?.section_type !== b.section_type) && <div className="eyebrow mb-1">{b.section_type}</div>}
+                    <div key={b.id} className="training-block">
+                      
                       {[...b.client_exercises].sort((x, y) => x.position - y.position).map((e, j) => {
                         const sets = [...e.client_sets].sort((x, y) => x.set_number - y.set_number);
-                        const first = sets[0];
+                        const targets = sets.map(set => formatTarget(set, { repsWord: false, rest: false }));
+                        const targetText = targets.every(t => t === targets[0]) ? `${sets.length} x ${targets[0] || "–"}` : targets.join(", ");
                         return (
-                          <div key={e.id} className="flex items-baseline gap-2 py-1">
-                            <span className="w-7 shrink-0 font-display text-lg font-bold text-primary">{exerciseLabel(i, b.kind, j)}</span>
-                            <span className="min-w-0 flex-1 font-semibold">{e.name}</span>
-                            <span className="shrink-0 text-right text-sm text-muted-foreground">{sets.length} × {first ? formatTarget(first, { repsWord: false, rest: false }) : "–"}</span>
+                          <div key={e.id} className="flex items-start gap-3 border-b border-border py-4 last:border-0">
+                            <span className="exercise-badge mt-1">{exerciseLabel(i, b.kind, j)}</span>
+                            <div className="min-w-0 flex-1"><div className="mb-1 text-[10px] font-semibold uppercase text-muted-foreground">{b.section_type}</div><div className="font-bold">{e.name}</div><div className="mt-1 text-sm font-semibold text-primary">{targetText}</div></div>
                           </div>
                         );
                       })}
@@ -162,6 +162,7 @@ function Training() {
           })}
         </div>
       )}
+      {onDay(selected).find(w => w.status !== "submitted") && <Button size="icon" className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-5 z-30 h-12 w-12 rounded-full" aria-label="Comment on Session" onClick={() => setCommenting(onDay(selected).find(w => w.status !== "submitted") ?? null)}><Plus className="h-6 w-6" /></Button>}
       <MoveDialog workout={moving} onClose={() => setMoving(null)} onMove={async (d) => { if (moving) await update(moving, { scheduled_date: d }, `Moved to ${fmtDate(d)}`); setSelected(d); setMoving(null); }} />
       <CommentDialog key={commenting?.id ?? "none"} initial={commenting ? session(commenting)?.client_comment ?? "" : ""} open={!!commenting} onClose={() => setCommenting(null)}
         onSave={async (text) => {

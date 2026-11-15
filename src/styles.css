@@ -148,3 +148,61 @@
 .diary-progress-carbs { --diary-progress-fill: var(--diary-carbs); }
 .diary-progress-fat { --diary-progress-fill: var(--diary-fat); }
 .diary-progress-protein { --diary-progress-fill: var(--diary-protein); }
+
+/* Client workspace only; portalled controls inherit the same scoped palette. */
+.client-theme,
+body:has(.client-theme) > [data-radix-popper-content-wrapper],
+body:has(.client-theme) > [role="dialog"],
+body:has(.client-theme) > [role="alertdialog"],
+body:has(.client-theme) {
+  --background: #0B0B0D;
+  --foreground: #FFFFFF;
+  --card: #16171B;
+  --card-foreground: #FFFFFF;
+  --popover: #16171B;
+  --popover-foreground: #FFFFFF;
+  --primary: #1E90FF;
+  --primary-foreground: #FFFFFF;
+  --secondary: #22242A;
+  --secondary-foreground: #FFFFFF;
+  --muted: #22242A;
+  --muted-foreground: #8B8F98;
+  --accent: #22242A;
+  --accent-foreground: #FFFFFF;
+  --border: #2A2C33;
+  --input: #22242A;
+  --ring: #1E90FF;
+  --volt: #1E90FF;
+  --ink: #0B0B0D;
+  --ink-foreground: #FFFFFF;
+  --success: #22C55E;
+  --diary-surface: #16171B;
+  --diary-track: #22242A;
+  --diary-foreground: #FFFFFF;
+  color: var(--foreground);
+  color-scheme: dark;
+}
+body:has(.client-theme) { background: var(--background); }
+.client-theme { background: var(--background); color: var(--foreground); }
+.client-theme :is(h1,h2,h3,.eyebrow,a,button) { letter-spacing: 0; }
+.client-theme :is(input,textarea,[role="combobox"]) { background: var(--secondary); border-color: var(--border); }
+.client-theme input, .client-theme textarea { font-size: max(16px, 1em); }
+.client-theme .client-tabs { background: var(--background); color: var(--muted-foreground); }
+.client-theme .client-tabs a { opacity: 1; text-transform: none; }
+.client-theme .client-tabs a[aria-current="page"] { color: var(--primary); }
+.client-theme .trial-banner { border: 1px solid var(--primary); border-radius: 8px; background: var(--card); }
+.client-theme.client-logger .client-tabs { display: none; }
+.client-theme .set-check { border-color: var(--success); color: var(--success); }
+.client-theme .set-check[data-complete="true"] { background: var(--success); color: var(--background); }
+.client-theme .exercise-badge { display: grid; place-items: center; width: 28px; height: 28px; flex-shrink: 0; border: 1px solid var(--primary); border-radius: 50%; color: var(--primary); font-size: 12px; font-weight: 700; }
+.client-theme #checkout { background: var(--card); }
+.client-theme .bg-volt { color: var(--primary-foreground); }
+.client-theme .logger-actions { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+.client-theme :is(input,textarea) { min-width: 0; }
+@media (prefers-reduced-motion: reduce) { .client-theme * { animation: none !important; transition: none !important; } }
+
+.client-theme .training-block:not(:last-child) { border-bottom: 1px solid var(--border); }
+
+.client-theme *, body:has(.client-theme) [role="dialog"] *, body:has(.client-theme) [role="alertdialog"] * { border-color: var(--border); }
+.client-theme .set-check { border-color: var(--success); }
+body:has(.client-theme) [data-sonner-toast] { background: var(--card); color: var(--foreground); border-color: var(--border); }

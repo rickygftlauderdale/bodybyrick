@@ -32,3 +32,5 @@
 - The transitional logger reads client copies and stores nullable client-set links plus timed results; legacy tables remain deprecated and preserved. Why: P2 must work with the existing logger and review without implementing later phases.
 - P2 database regression tests run the actual migrations in isolated PGlite, never against production client data. Why: assignment/deletion isolation and permission rules can be tested without modifying existing clients.
 - Clients change only scheduled_date and assigned/skipped status on their own copies, enforced by `guard_client_workout_edit`; original_date keeps the first date and started copies stay prescription-locked. Why: moving or skipping must never alter targets or logs.
+
+- Client presentation is scoped through AppShell role tokens, including portalled controls; logger paging/timer is local state over unchanged canonical save handlers. Why: coach/public styling and access rules remain independent.

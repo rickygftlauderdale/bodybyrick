@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, Check, MessageSquarePlus, Plus } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, MessageSquarePlus, Plus, Minus, Timer } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell, Loading, pageHead } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -10,13 +10,16 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
-  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
 import { useMe } from "@/lib/me";
 import { loadWorkout, loggerExercises, previousExerciseSets } from "@/lib/programs";
 import { formatPrescription, parsePrescription } from "@/lib/program-prescriptions";
 import { formatTarget } from "@/lib/set-targets";
+import { loggerTotals, removableExtra, savedSet, targetSummary } from "@/lib/logger-presentation";
+import { ExerciseVideo } from "@/components/ExerciseVideo";
+import { libraryQuery } from "@/lib/library";
 import { displayWeight, toKg } from "@/lib/units";
 
 export const Route = createFileRoute("/_authenticated/client/workout/$sessionId")({
@@ -55,6 +58,16 @@ function LogWorkout() {
   const [notes, setNotes] = useState<Record<string, boolean>>({});
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
+  const [page, setPage] = useState(0);
+  const [timerRunning, setTimerRunning] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
+  const [confirming, setConfirming] = useState(false);
+  const library = qc.getQueryData(libraryQuery.queryKey);
+  useEffect(() => {
+    if (!timerRunning) return;
+    const interval = window.setInterval(() => setElapsed(value => value + 1), 1000);
+    return () => window.clearInterval(interval);
+  }, [timerRunning]);
 
   useEffect(() => {
     if (!data?.session) return;
@@ -135,103 +148,63 @@ function LogWorkout() {
     <Link to="/client" className="grid h-10 w-10 place-items-center rounded-full hover:bg-secondary" aria-label="Back"><ArrowLeft className="h-5 w-5" /></Link>
   );
 
+  const totals = loggerTotals(cells);
+  const current = exercises[Math.min(page, Math.max(0, exercises.length - 1))];
+  const lastPage = page >= exercises.length - 1;
   return (
     <AppShell title={session.name} back={back}>
       {locked && <p className="mb-4 rounded-lg bg-secondary p-3 text-sm">This workout was submitted and can no longer be edited.</p>}
-      {data.instructions && <p className="mb-4 rounded-lg bg-secondary p-3 text-sm">{data.instructions}</p>}
-      <div className="space-y-4">
-        {exercises.map((e) => {
-          const n = Math.max(e.target_sets, extra[e.position] ?? 0);
-          const previousSets = previousExerciseSets(e, data.prev, sessionId);
-          return (
-            <div key={e.id} className="rounded-2xl border bg-card p-4">
-              <div className="flex items-baseline justify-between gap-2">
-                <h2 className="text-2xl font-extrabold">{e.name}</h2>
-                <span className="shrink-0 font-display text-lg font-bold text-muted-foreground">{e.target_sets} × {e.target_reps}</span>
-              </div>
-              {e.notes && <p className="mt-1 whitespace-pre-line text-sm text-primary">{e.notes}</p>}
-              {e.instructions && <p className="mt-1 text-sm text-muted-foreground">{e.instructions}</p>}
-              <div className="mt-3 grid grid-cols-[2rem_1fr_1fr_2.5rem] items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                <span>Set</span><span>{unit}</span><span>Reps</span><span />
-              </div>
-              {Array.from({ length: n }, (_, i) => i + 1).map((set) => {
-                const c = cells[key(e.position, set)];
-                const prescription = e.sets.find(s=>s.set_number===set);
-                const last = previousSets.find(s => s.set_number === set);
-                const done = c?.saved && (c.weight || c.reps || c.duration);
-                return (
-                  <div key={set} className="mt-2">
-                    <div className="grid grid-cols-[2rem_1fr_1fr_2.5rem] items-center gap-2">
-                      <span className={cn("grid h-8 w-8 place-items-center rounded-full font-display text-lg font-bold", done ? "bg-volt text-ink" : "bg-secondary")}>
-                        {done ? <Check className="h-4 w-4" /> : set}
-                      </span>
-                      <Input
-                        inputMode="decimal" disabled={locked} className="h-12 text-center text-lg font-semibold tabular"
-                        placeholder={displayWeight(prescription?.target_weight_kg, unit) || "–"} value={c?.weight ?? ""}
-                        onChange={(ev) => setCell(e.position, set, { weight: ev.target.value })}
-                        onBlur={() => saveCell(e.position, e.name, set)}
-                        aria-label={`${e.name} set ${set} weight`}
-                      />
-                      <Input
-                        inputMode={prescription?.duration_sec != null ? "text" : "numeric"} disabled={locked} className="h-12 text-center text-lg font-semibold tabular"
-                        placeholder={prescription ? formatPrescription(prescription) : e.target_reps} value={prescription?.duration_sec != null ? c?.duration ?? "" : c?.reps ?? ""}
-                        onChange={(ev) => setCell(e.position, set, prescription?.duration_sec != null ? {duration:ev.target.value} : { reps: ev.target.value.replace(/\D/g, "") })}
-                        onBlur={() => saveCell(e.position, e.name, set)}
-                        aria-label={`${e.name} set ${set} ${prescription?.duration_sec != null ? "time" : "reps"}`}
-                      />
-                      <Button size="icon" variant="ghost" disabled={locked} aria-label="Add note"
-                        onClick={() => setNotes((x) => ({ ...x, [key(e.position, set)]: !x[key(e.position, set)] }))}>
-                        <MessageSquarePlus className={cn(c?.comment && "text-foreground", !c?.comment && "text-muted-foreground")} />
-                      </Button>
-                    </div>
-                    {last && (last.weight != null || last.reps != null) && <p className="ml-10 mt-1 text-xs text-muted-foreground">Last: {last.weight != null ? `${displayWeight(last.weight, unit)} ${unit}` : "–"} × {last.reps ?? "–"}</p>}
-                    {prescription && <p className="ml-10 mt-1 text-xs text-muted-foreground">{[formatTarget(prescription), prescription.note].filter(Boolean).join(" · ")}</p>}
-                    {(notes[key(e.position, set)] || c?.comment) && (
-                      <Input className="ml-10 mt-1.5 w-[calc(100%-2.5rem)]" disabled={locked} placeholder="Note for this set"
-                        value={c?.comment ?? ""} onChange={(ev) => setCell(e.position, set, { comment: ev.target.value })}
-                        onBlur={() => saveCell(e.position, e.name, set)} />
-                    )}
-                  </div>
-                );
-              })}
-              {!locked && (
-                <Button variant="ghost" size="sm" className="mt-2" onClick={() => setExtra((x) => ({ ...x, [e.position]: n + 1 }))}>
-                  <Plus /> Add set
-                </Button>
-              )}
-            </div>
-          );
+      <div className="mb-5 flex flex-wrap items-center justify-center gap-3" aria-label="Exercise progress">
+        {exercises.map((exercise, index) => {
+          const count = Math.max(exercise.target_sets, extra[exercise.position] ?? 0);
+          const complete = count > 0 && Array.from({ length: count }, (_, i) => savedSet(cells[key(exercise.position, i + 1)])).every(Boolean);
+          return <Button key={exercise.id} variant="ghost" size="icon" className="h-8 w-8" aria-label={`Go to exercise ${index + 1}: ${exercise.name}`} aria-pressed={index === page} onClick={() => setPage(index)}><span className={cn("block rounded-full border", index === page ? "h-4 w-4 border-primary bg-primary" : complete ? "h-2.5 w-2.5 border-success bg-success" : "h-2.5 w-2.5 border-muted-foreground")} /></Button>;
         })}
       </div>
-
-      <div className="mt-5 space-y-1.5">
-        <label className="eyebrow">How did it go? (optional)</label>
-        <Textarea rows={3} disabled={locked} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Energy, pain, anything your coach should know" />
+      <div className="mb-6 grid grid-cols-2 border-y border-border py-4 text-center">
+        <div><div className="text-[10px] font-semibold text-muted-foreground">TOTAL REPS</div><div className="font-display text-3xl font-bold tabular">{totals.reps}</div></div>
+        <div className="border-l border-border"><div className="text-[10px] font-semibold text-muted-foreground">TOTAL VOLUME · {unit.toUpperCase()}</div><div className="font-display text-3xl font-bold tabular">{totals.volume.toLocaleString(undefined, { maximumFractionDigits: 1 })}</div></div>
       </div>
-
-      {!locked && (
-        <div className="mt-5 grid grid-cols-2 gap-2">
-          <Button variant="outline" size="lg" disabled={busy}
-            onClick={async () => { try { await saveAll(); toast.success("Progress saved"); qc.invalidateQueries({ queryKey: ["log", sessionId] }); } catch (e) { toast.error((e as Error).message); } }}>
-            Save progress
-          </Button>
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="volt" size="lg" disabled={busy}>Finish workout</Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Submit this workout?</AlertDialogTitle>
-                <AlertDialogDescription>Your results go to your coach and can't be edited afterwards.</AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Keep logging</AlertDialogCancel>
-                <AlertDialogAction onClick={finish}>Submit</AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        </div>
-      )}
+      {data.instructions && <p className="mb-5 whitespace-pre-line text-sm text-muted-foreground">{data.instructions}</p>}
+      {current && (() => {
+        const e = current;
+        const n = Math.max(e.target_sets, extra[e.position] ?? 0);
+        const previousSets = previousExerciseSets(e, data.prev, sessionId);
+        const previousSession = data.prev.find(s => s.session_sets.some(set => previousSets.includes(set)));
+        const media = library?.exercises.find(exercise => exercise.id === e.exercise_id);
+        return <section key={e.id}>
+          <div className="mb-4 flex items-start gap-3"><span className="exercise-badge mt-1">{String.fromCharCode(65 + page)}</span><div className="min-w-0"><h2 className="text-3xl font-bold leading-tight">{e.name}</h2><p className="mt-1 font-semibold text-primary">{targetSummary(e.sets)}</p></div></div>
+          {media && (media.video_url || media.video_path) && <div className="mb-5 overflow-hidden rounded-lg"><ExerciseVideo exercise={media} /></div>}
+          {previousSets.length > 0 && <div className="mb-5 rounded-lg bg-card p-4"><div className="mb-2 text-[10px] font-bold text-muted-foreground">LAST TIME {previousSession && `· ${new Date(previousSession.submitted_at ?? previousSession.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}`}</div><p className="text-sm font-semibold">{previousSets.map(last => `${last.weight == null ? "–" : displayWeight(last.weight, unit)} ${unit} × ${last.reps ?? "–"}`).join(", ")}</p></div>}
+          {e.notes && <p className="mb-2 whitespace-pre-line text-sm text-muted-foreground">{e.notes}</p>}
+          {e.instructions && <p className="mb-4 text-sm text-muted-foreground">{e.instructions}</p>}
+          <div className="mt-5 grid grid-cols-[2rem_minmax(0,1fr)_minmax(0,1fr)_2rem_1.5rem] gap-2 text-[10px] font-bold text-muted-foreground"><span>SETS</span><span>{e.sets.some(set => set.duration_sec != null) ? "TIME" : "REPS"}</span><span>{unit.toUpperCase()}</span><span /><span /></div>
+          {Array.from({ length: n }, (_, i) => i + 1).map(set => {
+            const c = cells[key(e.position, set)];
+            const prescription = e.sets.find(s => s.set_number === set);
+            const last = previousSets.find(s => s.set_number === set);
+            const done = savedSet(c);
+            return <div key={set} className="mt-3">
+              <div className="grid grid-cols-[2rem_minmax(0,1fr)_minmax(0,1fr)_2rem_1.5rem] items-center gap-2">
+                <span className="text-center font-display text-xl font-bold">{set}</span>
+                <Input inputMode={prescription?.duration_sec != null ? "text" : "numeric"} disabled={locked} className="h-12 rounded-lg text-center text-lg font-semibold tabular" placeholder={prescription ? formatPrescription(prescription) : e.target_reps} value={prescription?.duration_sec != null ? c?.duration ?? "" : c?.reps ?? ""} onChange={ev => setCell(e.position, set, prescription?.duration_sec != null ? { duration: ev.target.value } : { reps: ev.target.value.replace(/\D/g, "") })} onBlur={() => saveCell(e.position, e.name, set)} aria-label={`${e.name} set ${set} ${prescription?.duration_sec != null ? "time" : "reps"}`} />
+                <Input inputMode="decimal" disabled={locked} className="h-12 rounded-lg text-center text-lg font-semibold tabular" placeholder={displayWeight(prescription?.target_weight_kg, unit) || "–"} value={c?.weight ?? ""} onChange={ev => setCell(e.position, set, { weight: ev.target.value })} onBlur={() => saveCell(e.position, e.name, set)} aria-label={`${e.name} set ${set} weight`} />
+                <Button size="icon" variant="outline" className="set-check h-8 w-8 rounded-full p-0" data-complete={done} disabled={locked} aria-label={`Save ${e.name} set ${set}`} onClick={() => saveCell(e.position, e.name, set)}>{done && <Check className="h-4 w-4" />}</Button>
+                <Button size="icon" variant="ghost" className="h-8 w-6 p-0" disabled={locked} aria-label="Add note" onClick={() => setNotes(x => ({ ...x, [key(e.position, set)]: !x[key(e.position, set)] }))}><MessageSquarePlus className={cn(c?.comment ? "text-primary" : "text-muted-foreground")} /></Button>
+              </div>
+              {last && (last.weight != null || last.reps != null) && <p className="ml-10 mt-1 text-xs text-muted-foreground">Last: {last.weight != null ? `${displayWeight(last.weight, unit)} ${unit}` : "–"} × {last.reps ?? "–"}</p>}
+              {prescription && <p className="ml-10 mt-1 text-xs text-primary">{[formatTarget(prescription), prescription.note].filter(Boolean).join(" · ")}</p>}
+              {(notes[key(e.position, set)] || c?.comment) && <Input className="mt-2" disabled={locked} placeholder="Note for this set" value={c?.comment ?? ""} onChange={ev => setCell(e.position, set, { comment: ev.target.value })} onBlur={() => saveCell(e.position, e.name, set)} />}
+            </div>;
+          })}
+          {!locked && <div className="mt-5 flex justify-center gap-3"><Button variant="secondary" size="sm" className="rounded-full" disabled={!removableExtra(e.target_sets, n, cells[key(e.position, n)])} onClick={() => { setExtra(x => ({ ...x, [e.position]: n - 1 })); setCells(x => { const next = { ...x }; delete next[key(e.position, n)]; return next; }); }}><Minus /> − Set</Button><Button variant="secondary" size="sm" className="rounded-full" aria-label="Add set" onClick={() => setExtra(x => ({ ...x, [e.position]: n + 1 }))}><Plus /> + Set</Button></div>}
+          <div className="mt-5"><label className="mb-2 block text-sm font-semibold" htmlFor="exercise-note">Note for set 1</label><Input id="exercise-note" disabled={locked} placeholder="Add a note" value={cells[key(e.position, 1)]?.comment ?? ""} onChange={ev => setCell(e.position, 1, { comment: ev.target.value })} onBlur={() => saveCell(e.position, e.name, 1)} /></div>
+        </section>;
+      })()}
+      {lastPage && <div className="mt-6 space-y-2"><label className="text-sm font-semibold" htmlFor="session-comment">How did it go? (optional)</label><Textarea id="session-comment" rows={3} disabled={locked} value={comment} onChange={e => setComment(e.target.value)} placeholder="Energy, pain, anything your coach should know" /></div>}
+      {!locked && <Button variant="ghost" className="mt-4 mb-6 w-full text-primary" disabled={busy} onClick={async () => { try { await saveAll(); toast.success("Progress saved"); qc.invalidateQueries({ queryKey: ["log", sessionId] }); } catch (e) { toast.error((e as Error).message); } }}>Save progress</Button>}
+      <div className="logger-actions fixed inset-x-0 bottom-0 z-30 border-t bg-background px-4 pt-3"><div className="mx-auto flex max-w-3xl items-center justify-between gap-3"><Button variant="ghost" onClick={() => page > 0 ? setPage(page - 1) : navigate({ to: "/client" })}><ArrowLeft /> Back</Button><Button variant="secondary" className="rounded-full tabular" aria-label={timerRunning ? "Stop rest timer" : "Start rest timer"} aria-pressed={timerRunning} onClick={() => setTimerRunning(value => !value)}><Timer />{Math.floor(elapsed / 60).toString().padStart(2, "0")}:{(elapsed % 60).toString().padStart(2, "0")}</Button>{lastPage ? <Button className="rounded-full" disabled={locked || busy} onClick={() => setConfirming(true)}>Finish</Button> : <Button className="rounded-full" onClick={() => setPage(page + 1)}>Next <ArrowRight /></Button>}</div></div>
+      <AlertDialog open={confirming} onOpenChange={setConfirming}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Submit this workout?</AlertDialogTitle><AlertDialogDescription>Your results go to your coach and can't be edited afterwards.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Keep logging</AlertDialogCancel><AlertDialogAction disabled={locked || busy} onClick={finish}>Submit</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
     </AppShell>
   );
 }
