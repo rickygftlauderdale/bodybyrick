@@ -113,6 +113,27 @@ export type Database = {
         }
         Relationships: []
       }
+      assistant_template_receipts: {
+        Row: {
+          client_id: string
+          created_at: string
+          request_id: string
+          response: Json
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          request_id: string
+          response: Json
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          request_id?: string
+          response?: Json
+        }
+        Relationships: []
+      }
       assistant_workout_logs: {
         Row: {
           client_id: string
@@ -879,6 +900,8 @@ export type Database = {
       }
       program_exercises: {
         Row: {
+          assistant_group: string | null
+          assistant_target: string | null
           block_id: string
           exercise_id: string | null
           id: string
@@ -888,6 +911,8 @@ export type Database = {
           position: number
         }
         Insert: {
+          assistant_group?: string | null
+          assistant_target?: string | null
           block_id: string
           exercise_id?: string | null
           id?: string
@@ -897,6 +922,8 @@ export type Database = {
           position?: number
         }
         Update: {
+          assistant_group?: string | null
+          assistant_target?: string | null
           block_id?: string
           exercise_id?: string | null
           id?: string
@@ -992,6 +1019,7 @@ export type Database = {
       }
       program_workouts: {
         Row: {
+          created_at: string
           day: number
           id: string
           instructions: string
@@ -1000,6 +1028,7 @@ export type Database = {
           week: number
         }
         Insert: {
+          created_at?: string
           day?: number
           id?: string
           instructions?: string
@@ -1008,6 +1037,7 @@ export type Database = {
           week?: number
         }
         Update: {
+          created_at?: string
           day?: number
           id?: string
           instructions?: string
@@ -1028,6 +1058,7 @@ export type Database = {
       programs: {
         Row: {
           archived_at: string | null
+          assistant_library: boolean
           coach_id: string
           cover_url: string
           created_at: string
@@ -1037,6 +1068,7 @@ export type Database = {
         }
         Insert: {
           archived_at?: string | null
+          assistant_library?: boolean
           coach_id?: string
           cover_url?: string
           created_at?: string
@@ -1046,6 +1078,7 @@ export type Database = {
         }
         Update: {
           archived_at?: string | null
+          assistant_library?: boolean
           coach_id?: string
           cover_url?: string
           created_at?: string
@@ -1328,6 +1361,7 @@ export type Database = {
         Args: { _client: string; _program: string; _start_date: string }
         Returns: string[]
       }
+      assistant_template_json: { Args: { _id: string }; Returns: Json }
       bbr_normalize_program_sets: {
         Args: { p_program: string }
         Returns: number
@@ -1376,12 +1410,20 @@ export type Database = {
       }
       my_link_status: { Args: never; Returns: string }
       parse_legacy_prescription: { Args: { _text: string }; Returns: Json }
+      read_assistant_workout_templates: {
+        Args: { _key: string; _payload: Json }
+        Returns: Json
+      }
       remap_bodybyrick_v2: {
         Args: { p_coach: string; p_plan: Json }
         Returns: Json
       }
       restore_bodybyrick_v2: {
         Args: { p_coach: string; p_seed: Json }
+        Returns: Json
+      }
+      save_assistant_workout_template: {
+        Args: { _key: string; _payload: Json }
         Returns: Json
       }
       save_exercise_alternates: {

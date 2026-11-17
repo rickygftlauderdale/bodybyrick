@@ -2,23 +2,16 @@ import { z } from "zod";
 import { hashAssistantKey } from "./assistant-key";
 import { RICK_ID } from "./self-training";
 import { newYorkDate } from "./assistant-workout.server";
-import { parseNumberRange, parseSecondsRange } from "./set-targets";
-
-export function parsePlanTarget(target: string) {
- const match=/^(\d+)\s*x\s*(.+)$/i.exec(target.trim());
- if(!match) return null;
- const count=Number(match[1]),value=match[2]??"";
- if(count<1||count>20) return null;
- const timed=/:|s\s*$/i.test(value);
- const range=timed?parseSecondsRange(value):parseNumberRange(value,10000);
- if(!range || range.min==null || !Number.isSafeInteger(range.min) || range.min<1 || (range.max!=null && (!Number.isSafeInteger(range.max)||range.max>2147483647)) || range.min>2147483647) return null;
- return {count,reps_min:timed?null:range.min,reps_max:timed?null:range.max??range.min,duration_sec:timed?range.min:null,duration_max_sec:timed?range.max:null};
-}
+import { buildPlanBlocks, planExercises, planName, planNotes, requestId } from "./assistant-plan-input";
+import { resolvePlanSource } from "./assistant-templates.server";
+export { parsePlanTarget } from "./assistant-plan-input";
 const date=z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(s=>{const d=new Date(s);return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===s;});
 export const planInput=z.object({
- date:date.optional(),name:z.string().trim().min(1).max(200),instructions:z.string().max(10000).optional(),coach_note:z.string().max(10000).optional(),client_request_id:z.string().min(1).max(128).optional(),
- exercises:z.array(z.object({name:z.string().trim().min(1).max(200),group:z.string().trim().regex(/^[A-Za-z](?:\d{1,2})?$/).transform(s=>s.toUpperCase()),target:z.string().max(100).refine(s=>parsePlanTarget(s)!==null),notes:z.string().max(2000).default("")})).min(1).max(40),
-});
+ date:date.optional(),name:planName.optional(),instructions:planNotes,coach_note:planNotes,client_request_id:requestId,
+ exercises:planExercises.optional(),template_id:z.string().uuid().optional(),
+ compose:z.array(z.object({template_id:z.string().uuid(),exercise_groups:z.array(z.string().regex(/^[A-Za-z](?:\d{1,2})?$/).transform(s=>s.toUpperCase())).min(1).max(40).optional()})).min(1).max(40).optional(),
+ save_as_template:z.boolean().optional(),save_as_template_name:planName.optional(),
+}).refine(d=>!(d.template_id&&d.compose)&&(d.template_id!==undefined||((d.exercises!==undefined||d.compose!==undefined)&&d.name!==undefined)));
 const reply=(body:unknown,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"no-store"}});
 export async function assistantWorkoutPlan(request:Request,db:any) {
  try {
@@ -37,10 +30,11 @@ export async function assistantWorkoutPlan(request:Request,db:any) {
   if(limit.error)return reply({error:"Assistant access unavailable"},503);
   if(!limit.data)return reply({error:"Rate limit exceeded"},429);
   const data=input.data;
-  const groups=new Map<string,typeof data.exercises>();
-  for(const e of data.exercises){const letter=e.group[0]??"A";const group=groups.get(letter)??[];group.push(e);groups.set(letter,group);}
-  const blocks=[...groups].map(([label,exercises])=>({label,kind:exercises.length===1?"straight":exercises.length===2?"superset":"circuit",exercises:[...exercises].sort((a,b)=>Number(a.group.slice(1)||0)-Number(b.group.slice(1)||0)).map(e=>({...e,prescription:parsePlanTarget(e.target)}))}));
-  const result=await db.rpc("log_assistant_workout_plan",{_key:key.data.id,_payload:{name:data.name,date:data.date??newYorkDate(),instructions:data.instructions??data.coach_note??"",client_request_id:data.client_request_id,blocks}});
+  const resolved=await resolvePlanSource(db,key.data.id,data);
+  if(resolved.error)return reply({error:resolved.error},resolved.status);
+  if(!resolved.exercises)return reply({error:"Invalid workout"},400);
+  const blocks=buildPlanBlocks(resolved.exercises);
+  const result=await db.rpc("log_assistant_workout_plan",{_key:key.data.id,_payload:{name:resolved.name,date:data.date??newYorkDate(),instructions:resolved.instructions,client_request_id:data.client_request_id,blocks,save_as_template:data.save_as_template,save_as_template_name:data.save_as_template_name}});
   if(result.error)return reply({error:"Couldn't save workout"},503);
   return reply(result.data);
  }catch{return reply({error:"Assistant access unavailable"},503);}

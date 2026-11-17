@@ -232,6 +232,13 @@
       "when": 1794950822594,
       "tag": "0032_assistant_workout_plans",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1794951214194,
+      "tag": "0033_assistant_saved_workout_library",
+      "breakpoints": true
     }
   ]
 }
