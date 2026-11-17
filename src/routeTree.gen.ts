@@ -38,6 +38,7 @@ import { Route as ApiPublicDiaryEntriesRouteImport } from './routes/api/public/d
 import { Route as ApiPublicDiaryLog_foodRouteImport } from './routes/api/public/diary/log_food'
 import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/public/payments/webhook'
 import { Route as ApiPublicWorkoutsLogRouteImport } from './routes/api/public/workouts/log'
+import { Route as ApiPublicWorkoutsPlanRouteImport } from './routes/api/public/workouts/plan'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -198,6 +199,11 @@ const ApiPublicWorkoutsLogRoute = ApiPublicWorkoutsLogRouteImport.update({
   path: '/log',
   getParentRoute: () => ApiPublicWorkoutsRoute,
 } as any)
+const ApiPublicWorkoutsPlanRoute = ApiPublicWorkoutsPlanRouteImport.update({
+  id: '/plan',
+  path: '/plan',
+  getParentRoute: () => ApiPublicWorkoutsRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -226,6 +232,7 @@ export interface FileRoutesByFullPath {
   '/api/public/diary/log_food': typeof ApiPublicDiaryLog_foodRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/api/public/workouts/log': typeof ApiPublicWorkoutsLogRoute
+  '/api/public/workouts/plan': typeof ApiPublicWorkoutsPlanRoute
   '/client/history/': typeof AuthenticatedClientHistoryIndexRoute
   '/coach/templates/': typeof AuthenticatedCoachTemplatesIndexRoute
 }
@@ -256,6 +263,7 @@ export interface FileRoutesByTo {
   '/api/public/diary/log_food': typeof ApiPublicDiaryLog_foodRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/api/public/workouts/log': typeof ApiPublicWorkoutsLogRoute
+  '/api/public/workouts/plan': typeof ApiPublicWorkoutsPlanRoute
   '/client/history': typeof AuthenticatedClientHistoryIndexRoute
   '/coach/templates': typeof AuthenticatedCoachTemplatesIndexRoute
 }
@@ -288,6 +296,7 @@ export interface FileRoutesById {
   '/api/public/diary/log_food': typeof ApiPublicDiaryLog_foodRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/api/public/workouts/log': typeof ApiPublicWorkoutsLogRoute
+  '/api/public/workouts/plan': typeof ApiPublicWorkoutsPlanRoute
   '/_authenticated/client/history/': typeof AuthenticatedClientHistoryIndexRoute
   '/_authenticated/coach/templates/': typeof AuthenticatedCoachTemplatesIndexRoute
 }
@@ -320,6 +329,7 @@ export interface FileRouteTypes {
     | '/api/public/diary/log_food'
     | '/api/public/payments/webhook'
     | '/api/public/workouts/log'
+    | '/api/public/workouts/plan'
     | '/client/history/'
     | '/coach/templates/'
   fileRoutesByTo: FileRoutesByTo
@@ -350,6 +360,7 @@ export interface FileRouteTypes {
     | '/api/public/diary/log_food'
     | '/api/public/payments/webhook'
     | '/api/public/workouts/log'
+    | '/api/public/workouts/plan'
     | '/client/history'
     | '/coach/templates'
   id:
@@ -381,6 +392,7 @@ export interface FileRouteTypes {
     | '/api/public/diary/log_food'
     | '/api/public/payments/webhook'
     | '/api/public/workouts/log'
+    | '/api/public/workouts/plan'
     | '/_authenticated/client/history/'
     | '/_authenticated/coach/templates/'
   fileRoutesById: FileRoutesById
@@ -602,6 +614,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicWorkoutsLogRouteImport
       parentRoute: typeof ApiPublicWorkoutsRoute
     }
+    '/api/public/workouts/plan': {
+      id: '/api/public/workouts/plan'
+      path: '/plan'
+      fullPath: '/api/public/workouts/plan'
+      preLoaderRoute: typeof ApiPublicWorkoutsPlanRouteImport
+      parentRoute: typeof ApiPublicWorkoutsRoute
+    }
   }
 }
 
@@ -660,10 +679,12 @@ const AuthenticatedRouteRouteWithChildren =
 
 interface ApiPublicWorkoutsRouteChildren {
   ApiPublicWorkoutsLogRoute: typeof ApiPublicWorkoutsLogRoute
+  ApiPublicWorkoutsPlanRoute: typeof ApiPublicWorkoutsPlanRoute
 }
 
 const ApiPublicWorkoutsRouteChildren: ApiPublicWorkoutsRouteChildren = {
   ApiPublicWorkoutsLogRoute: ApiPublicWorkoutsLogRoute,
+  ApiPublicWorkoutsPlanRoute: ApiPublicWorkoutsPlanRoute,
 }
 
 const ApiPublicWorkoutsRouteWithChildren =

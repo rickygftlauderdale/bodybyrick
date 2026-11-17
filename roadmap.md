@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Draft-only Stan POST workout plan: 0032 atomic assigned copies/receipt RPC, scoped bounded parsing and letter/timed targets. Full suite 363 tests/42 files passed, automatic build OK; real local POST/replay confirmed assigned 2026-11-17 with no session; disposable key revoked. Training browser check blocked by absent Ricardo draft auth identity. No UI, production or other endpoint changes.
 
 - [x] Assistant food logging only: diary:write, conservative USDA/custom resolution, validated portions, atomic receipts and isolation tests; unpublished draft, no workout planning or My Training changes.
 

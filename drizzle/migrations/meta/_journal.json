@@ -225,6 +225,13 @@
       "when": 1794944046229,
       "tag": "0031_assistant_food_logging",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1794950822594,
+      "tag": "0032_assistant_workout_plans",
+      "breakpoints": true
     }
   ]
 }

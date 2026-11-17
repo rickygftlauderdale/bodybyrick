@@ -7,11 +7,6 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instantiate createClient with right options
-  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
-  __InternalSupabase: {
-    PostgrestVersion: "14.18"
-  }
   public: {
     Tables: {
       assignments: {
@@ -146,6 +141,38 @@ export type Database = {
             columns: ["session_id"]
             isOneToOne: false
             referencedRelation: "workout_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      assistant_workout_plans: {
+        Row: {
+          client_id: string
+          created_at: string
+          request_id: string
+          response: Json
+          workout_id: string
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          request_id: string
+          response: Json
+          workout_id: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          request_id?: string
+          response?: Json
+          workout_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assistant_workout_plans_workout_id_fkey"
+            columns: ["workout_id"]
+            isOneToOne: false
+            referencedRelation: "client_workouts"
             referencedColumns: ["id"]
           },
         ]
@@ -1343,6 +1370,10 @@ export type Database = {
         Args: { _key: string; _payload: Json }
         Returns: Json
       }
+      log_assistant_workout_plan: {
+        Args: { _key: string; _payload: Json }
+        Returns: Json
+      }
       my_link_status: { Args: never; Returns: string }
       parse_legacy_prescription: { Args: { _text: string }; Returns: Json }
       remap_bodybyrick_v2: {
@@ -1503,3 +1534,4 @@ export const Constants = {
     },
   },
 } as const
+
