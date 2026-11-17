@@ -15,19 +15,20 @@ import {
 import { cn } from "@/lib/utils";
 import { useMe } from "@/lib/me";
 import { loadWorkout, loggerExercises, previousExerciseSets } from "@/lib/programs";
-import { formatPrescription, parsePrescription } from "@/lib/program-prescriptions";
+import { formatPrescription } from "@/lib/program-prescriptions";
 import { formatTarget } from "@/lib/set-targets";
 import { loggerTotals, removableExtra, savedSet, targetSummary } from "@/lib/logger-presentation";
 import { ExerciseVideo } from "@/components/ExerciseVideo";
 import { libraryQuery } from "@/lib/library";
-import { displayWeight, toKg } from "@/lib/units";
+import { displayWeight } from "@/lib/units";
+import { buildSessionSetRow, collectSessionSetRows, type SessionSetCell } from "@/lib/logger-sets";
 
 export const Route = createFileRoute("/_authenticated/client/workout/$sessionId")({
   head: () => pageHead("Log workout"),
   component: LogWorkout,
 });
 
-type Cell = { weight: string; reps: string; comment: string; duration?: string; saved?: boolean; canonicalWeight?: number | null | undefined };
+type Cell = SessionSetCell;
 const key = (p: number, s: number) => `${p}-${s}`;
 
 function LogWorkout() {
@@ -62,6 +63,7 @@ function LogWorkout() {
   const [timerRunning, setTimerRunning] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [confirming, setConfirming] = useState(false);
+  const [submitError, setSubmitError] = useState("");
   const library = qc.getQueryData(libraryQuery.queryKey);
   useEffect(() => {
     if (!timerRunning) return;
@@ -89,18 +91,10 @@ function LogWorkout() {
 
   const rowFor = (pos: number, name: string, set: number) => {
     const c = cells[key(pos, set)];
-    const weight=c?.weight?Number(c.weight.replace(",",".")):null;
-    if(weight!==null&&(!Number.isFinite(weight)||weight<0))throw new Error("Enter a valid weight.");
-    const duration=c?.duration ? parsePrescription(c.duration).duration_sec : null;
-    if(c?.duration && duration===null)throw new Error("Enter time as minutes:seconds.");
-    return {
-      duration_sec:duration,
+    return buildSessionSetRow(c ?? { weight: "", reps: "", comment: "" }, unit, {
       client_set_id: exercises.find(e=>e.position===pos)?.sets.find(s=>s.set_number===set)?.id ?? null,
       session_id: sessionId, exercise_position: pos, exercise_name: name, set_number: set,
-      weight: c?.canonicalWeight !== undefined ? c.canonicalWeight : c?.weight ? toKg(Number(c.weight.replace(",", ".")), unit) : null,
-      reps: c?.reps ? parseInt(c.reps, 10) : null,
-      comment: c?.comment ?? "",
-    };
+    });
   };
 
   async function saveCell(pos: number, name: string, set: number) {
@@ -113,10 +107,7 @@ function LogWorkout() {
   }
 
   async function saveAll() {
-    const rows = exercises.flatMap((e) => {
-      const n = Math.max(e.target_sets, extra[e.position] ?? 0);
-      return Array.from({ length: n }, (_, i) => i + 1).filter((s) => cells[key(e.position, s)]).map((s) => rowFor(e.position, e.name, s));
-    });
+    const rows = collectSessionSetRows(cells, exercises, extra, unit, sessionId);
     if (rows.length) {
       const { error } = await supabase.from("session_sets").upsert(rows, { onConflict: "session_id,exercise_position,set_number" });
       if (error) throw error;
@@ -127,15 +118,19 @@ function LogWorkout() {
 
   async function finish() {
     setBusy(true);
+    setSubmitError("");
     try {
       await saveAll();
       const { error } = await supabase.from("workout_sessions").update({ status: "submitted" }).eq("id", sessionId);
       if (error) throw error;
       toast.success("Workout submitted to your coach 💪");
       qc.invalidateQueries();
+      setConfirming(false);
       navigate({ to: "/client/history" });
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Couldn't submit");
+      const message = e instanceof Error ? e.message : "Couldn't submit";
+      setSubmitError(message);
+      toast.error(message);
     } finally {
       setBusy(false);
     }
@@ -178,7 +173,7 @@ function LogWorkout() {
           {previousSets.length > 0 && <div className="mb-5 rounded-lg bg-card p-4"><div className="mb-2 text-[10px] font-bold text-muted-foreground">LAST TIME {previousSession && `· ${new Date(previousSession.submitted_at ?? previousSession.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}`}</div><p className="text-sm font-semibold">{previousSets.map(last => `${last.weight == null ? "–" : displayWeight(last.weight, unit)} ${unit} × ${last.reps ?? "–"}`).join(", ")}</p></div>}
           {e.notes && <p className="mb-2 whitespace-pre-line text-sm text-muted-foreground">{e.notes}</p>}
           {e.instructions && <p className="mb-4 text-sm text-muted-foreground">{e.instructions}</p>}
-          <div className="mt-5 grid grid-cols-[2rem_minmax(0,1fr)_minmax(0,1fr)_2rem_1.5rem] gap-2 text-[10px] font-bold text-muted-foreground"><span>SETS</span><span>{e.sets.some(set => set.duration_sec != null) ? "TIME" : "REPS"}</span><span>{unit.toUpperCase()}</span><span /><span /></div>
+          <div className="mt-5 grid grid-cols-[2rem_minmax(0,1fr)_minmax(0,1fr)_2rem_1.5rem] gap-2 text-[10px] font-bold text-muted-foreground"><span>SETS</span><span>REPS</span><span>{unit.toUpperCase()}</span><span /><span /></div>
           {Array.from({ length: n }, (_, i) => i + 1).map(set => {
             const c = cells[key(e.position, set)];
             const prescription = e.sets.find(s => s.set_number === set);
@@ -187,11 +182,12 @@ function LogWorkout() {
             return <div key={set} className="mt-3">
               <div className="grid grid-cols-[2rem_minmax(0,1fr)_minmax(0,1fr)_2rem_1.5rem] items-center gap-2">
                 <span className="text-center font-display text-xl font-bold">{set}</span>
-                <Input inputMode={prescription?.duration_sec != null ? "text" : "numeric"} disabled={locked} className="h-12 rounded-lg text-center text-lg font-semibold tabular" placeholder={prescription ? formatPrescription(prescription) : e.target_reps} value={prescription?.duration_sec != null ? c?.duration ?? "" : c?.reps ?? ""} onChange={ev => setCell(e.position, set, prescription?.duration_sec != null ? { duration: ev.target.value } : { reps: ev.target.value.replace(/\D/g, "") })} onBlur={() => saveCell(e.position, e.name, set)} aria-label={`${e.name} set ${set} ${prescription?.duration_sec != null ? "time" : "reps"}`} />
+                <Input inputMode="numeric" disabled={locked} className="h-12 min-w-0 rounded-lg text-center text-lg font-semibold tabular" placeholder={prescription?.duration_sec != null ? "–" : prescription ? formatPrescription(prescription) : e.target_reps} value={c?.reps ?? ""} onChange={ev => setCell(e.position, set, { reps: ev.target.value.replace(/\D/g, "") })} onBlur={() => saveCell(e.position, e.name, set)} aria-label={`${e.name} set ${set} reps`} />
                 <Input inputMode="decimal" disabled={locked} className="h-12 rounded-lg text-center text-lg font-semibold tabular" placeholder={displayWeight(prescription?.target_weight_kg, unit) || "–"} value={c?.weight ?? ""} onChange={ev => setCell(e.position, set, { weight: ev.target.value })} onBlur={() => saveCell(e.position, e.name, set)} aria-label={`${e.name} set ${set} weight`} />
                 <Button size="icon" variant="outline" className="set-check h-8 w-8 rounded-full p-0" data-complete={done} disabled={locked} aria-label={`Save ${e.name} set ${set}`} onClick={() => saveCell(e.position, e.name, set)}>{done && <Check className="h-4 w-4" />}</Button>
                 <Button size="icon" variant="ghost" className="h-8 w-6 p-0" disabled={locked} aria-label="Add note" onClick={() => setNotes(x => ({ ...x, [key(e.position, set)]: !x[key(e.position, set)] }))}><MessageSquarePlus className={cn(c?.comment ? "text-primary" : "text-muted-foreground")} /></Button>
               </div>
+              {prescription?.duration_sec != null && <div className="ml-10 mt-2 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2"><label htmlFor={`time-${e.position}-${set}`} className="text-xs font-semibold text-muted-foreground">TIME (optional)</label><Input id={`time-${e.position}-${set}`} inputMode="text" disabled={locked} className="h-10 min-w-0 text-center tabular" placeholder={formatPrescription(prescription)} value={c?.duration ?? ""} onChange={ev => setCell(e.position, set, { duration: ev.target.value })} onBlur={() => saveCell(e.position, e.name, set)} aria-label={`${e.name} set ${set} time (optional)`} /></div>}
               {last && (last.weight != null || last.reps != null) && <p className="ml-10 mt-1 text-xs text-muted-foreground">Last: {last.weight != null ? `${displayWeight(last.weight, unit)} ${unit}` : "–"} × {last.reps ?? "–"}</p>}
               {prescription && <p className="ml-10 mt-1 text-xs text-primary">{[formatTarget(prescription), prescription.note].filter(Boolean).join(" · ")}</p>}
               {(notes[key(e.position, set)] || c?.comment) && <Input className="mt-2" disabled={locked} placeholder="Note for this set" value={c?.comment ?? ""} onChange={ev => setCell(e.position, set, { comment: ev.target.value })} onBlur={() => saveCell(e.position, e.name, set)} />}
@@ -204,7 +200,7 @@ function LogWorkout() {
       {lastPage && <div className="mt-6 space-y-2"><label className="text-sm font-semibold" htmlFor="session-comment">How did it go? (optional)</label><Textarea id="session-comment" rows={3} disabled={locked} value={comment} onChange={e => setComment(e.target.value)} placeholder="Energy, pain, anything your coach should know" /></div>}
       {!locked && <Button variant="ghost" className="mt-4 mb-6 w-full text-primary" disabled={busy} onClick={async () => { try { await saveAll(); toast.success("Progress saved"); qc.invalidateQueries({ queryKey: ["log", sessionId] }); } catch (e) { toast.error((e as Error).message); } }}>Save progress</Button>}
       <div className="logger-actions fixed inset-x-0 bottom-0 z-30 border-t bg-background px-4 pt-3"><div className="mx-auto flex max-w-3xl items-center justify-between gap-3"><Button variant="ghost" onClick={() => page > 0 ? setPage(page - 1) : navigate({ to: "/client" })}><ArrowLeft /> Back</Button><Button variant="secondary" className="rounded-full tabular" aria-label={timerRunning ? "Stop rest timer" : "Start rest timer"} aria-pressed={timerRunning} onClick={() => setTimerRunning(value => !value)}><Timer />{Math.floor(elapsed / 60).toString().padStart(2, "0")}:{(elapsed % 60).toString().padStart(2, "0")}</Button>{lastPage ? <Button className="rounded-full" disabled={locked || busy} onClick={() => setConfirming(true)}>Finish</Button> : <Button className="rounded-full" onClick={() => setPage(page + 1)}>Next <ArrowRight /></Button>}</div></div>
-      <AlertDialog open={confirming} onOpenChange={setConfirming}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Submit this workout?</AlertDialogTitle><AlertDialogDescription>Your results go to your coach and can't be edited afterwards.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Keep logging</AlertDialogCancel><AlertDialogAction disabled={locked || busy} onClick={finish}>Submit</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
+      <AlertDialog open={confirming} onOpenChange={setConfirming}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Submit this workout?</AlertDialogTitle><AlertDialogDescription>Your results go to your coach and can't be edited afterwards.</AlertDialogDescription></AlertDialogHeader>{submitError && <p role="alert" className="text-sm font-semibold text-destructive">{submitError}</p>}<AlertDialogFooter><AlertDialogCancel disabled={busy}>Keep logging</AlertDialogCancel><AlertDialogAction disabled={locked || busy} onClick={event => { event.preventDefault(); void finish(); }}>Submit</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
     </AppShell>
   );
 }
