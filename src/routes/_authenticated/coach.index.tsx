@@ -16,6 +16,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { decideClient, getShareLink, inviteClient, updateShareLink, undoClientRemoval } from "@/lib/coach.functions";
 import { checkClientRemovals } from "@/lib/client-access.functions";
 import { checkinDue, fmtDate, todayISO, useMe } from "@/lib/me";
+import { RICK_ID, selfClientName } from "@/lib/self-training";
 
 export const Route = createFileRoute("/_authenticated/coach/")({
   head: () => pageHead("Coach dashboard"),
@@ -56,12 +57,12 @@ function useDashboard(coachId?: string) {
             supabase.from("client_billing_exceptions").select("client_id").in("client_id", ids),
           ])
         : [{ data: [] }, { data: [] }, { data: [] }, { data: [] }];
-      const names = Object.fromEntries((profiles ?? []).map((p) => [p.id, p.full_name || p.email]));
+      const names = Object.fromEntries((profiles ?? []).map((p) => [p.id, selfClientName(p.id, p.full_name || p.email)]));
       const billing: Record<string, ReturnType<typeof billingFlag>> = {};
       for (const id of ids) billing[id] = billingFlag((subs ?? []).find((s) => s.user_id === id));
       const covered = Object.fromEntries(ids.map(id => [id, !!exceptions?.some(e => e.client_id === id) || !!liveSubs?.some(s => s.user_id === id && verifiedSubscriptionAccess(s))]));
       const all = links.data ?? [];
-      return { pending: all.filter((l) => l.status === "pending"), links: all.filter((l) => ["active", "leaving"].includes(l.status)), assignments: assignments.data ?? [], sessions: sessions.data ?? [], checkins: checkins.data ?? [], names, billing, covered };
+      return { pending: all.filter((l) => l.status === "pending" && l.client_id !== RICK_ID), links: all.filter((l) => ["active", "leaving"].includes(l.status)), assignments: (assignments.data ?? []).filter(a => a.client_id !== RICK_ID), sessions: (sessions.data ?? []).filter(s => s.client_id !== RICK_ID), checkins: (checkins.data ?? []).filter(c => c.client_id !== RICK_ID), names, billing, covered };
     },
   });
 }
@@ -125,10 +126,10 @@ function CoachDashboard() {
                 <li key={l.client_id}>
                 <Link to="/coach/clients/$clientId" params={{ clientId: l.client_id }} className="flex flex-wrap items-center justify-between gap-2 p-3">
                   <span className="font-semibold">{names[l.client_id] ?? "Client"}</span>
-                  {l.status === "leaving" ? <Badge variant="outline">Leaving on {fmtDate(l.ends_at)}</Badge> : <BillingBadge flag={data.billing[l.client_id]} trialEndsAt={l.trial_ends_at} covered={data.covered[l.client_id]} />}
+                  {l.client_id !== RICK_ID && (l.status === "leaving" ? <Badge variant="outline">Leaving on {fmtDate(l.ends_at)}</Badge> : <BillingBadge flag={data.billing[l.client_id]} trialEndsAt={l.trial_ends_at} covered={data.covered[l.client_id]} />)}
                 </Link>
-                {l.status === "leaving" && <UndoRemoval clientId={l.client_id} />}
-                <div className="px-3 pb-3 text-xs text-muted-foreground">Check-in every {l.checkin_interval_weeks === 2 ? "2 weeks" : "week"}{due.due ? " · Check-in due" : ""}</div>
+                {l.client_id !== RICK_ID && l.status === "leaving" && <UndoRemoval clientId={l.client_id} />}
+                {l.client_id !== RICK_ID && <div className="px-3 pb-3 text-xs text-muted-foreground">Check-in every {l.checkin_interval_weeks === 2 ? "2 weeks" : "week"}{due.due ? " · Check-in due" : ""}</div>}
                 </li>
               );
             })}

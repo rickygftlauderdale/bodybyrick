@@ -12,6 +12,7 @@ import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { useMe, todayISO } from "@/lib/me";
+import { useTrainingView } from "@/lib/use-training-view";
 import { emptyNutrients, entryPortion, meals, nutrients, portionUnits, scaleFood, totalNutrients, type Food, type Meal } from "@/lib/food-diary";
 import { copyMeal, deleteFood, favoriteFood, getDiary, getFood, saveFood, searchFood } from "@/lib/food-diary.functions";
 import { toast } from "sonner";
@@ -19,6 +20,7 @@ type Result = { id: number; name: string; brand: string; source: string };
 const show = (v: number | null) => v === null ? "Unavailable" : Math.round(v * 10) / 10;
 export function FoodDiary({ clientId }: { clientId?: string }) {
   const { data: me } = useMe();
+  const { clientView } = useTrainingView();
   const [date, setDate] = useState("");
   useEffect(() => { setDate(todayISO()); }, []);
   const read = useServerFn(getDiary);
@@ -44,8 +46,8 @@ export function FoodDiary({ clientId }: { clientId?: string }) {
         <DiaryTotals values={totals.values} targets={diary.data?.targets ?? null} />
         {totals.incomplete && <p role="status" className="mt-2 text-sm text-warning">Some nutrients are unavailable; affected daily totals are incomplete.</p>}
         {!diary.data?.targets && <p className="mt-2 text-sm text-muted-foreground">Nutrition targets have not been assigned.</p>}
-        {coach && me?.role === "coach" && <DiaryTargetEditor key={owner} clientId={owner} targets={diary.data?.targets ?? null} />}
-        {me?.role === "client" && !coach && add && <FoodPicker meal={meal} date={date} clientId={owner} recent={diary.data?.recent.map(r => r.food as unknown as Food) ?? []} favorites={diary.data?.favorites.map(r => ({ id: r.id, food: r.food as unknown as Food })) ?? []} onSaved={async () => { setAdd(false); await refresh(); }} onClose={() => setAdd(false)} />}
+        {coach && me?.role === "coach" && owner !== me.id && <DiaryTargetEditor key={owner} clientId={owner} targets={diary.data?.targets ?? null} />}
+        {clientView && !coach && add && <FoodPicker meal={meal} date={date} clientId={owner} recent={diary.data?.recent.map(r => r.food as unknown as Food) ?? []} favorites={diary.data?.favorites.map(r => ({ id: r.id, food: r.food as unknown as Food })) ?? []} onSaved={async () => { setAdd(false); await refresh(); }} onClose={() => setAdd(false)} />}
         {meals.map(m => <section key={m} className="border-b py-5"><div className="flex items-center justify-between"><h3 className="text-2xl font-bold capitalize">{m}</h3>{!coach && <Button variant="ghost" size="icon" aria-label={`Add food to ${m}`} onClick={() => { setMeal(m); setAdd(true); }}><Plus /></Button>}</div>
           {entries.filter(e => e.meal === m).length === 0 ? <p className="mt-2 text-sm text-muted-foreground">No food logged.</p> : <ul className="divide-y">{entries.filter(e => e.meal === m).map(e => { const food = e.food as unknown as Food; return <li key={e.id} className="flex items-start gap-2 py-3"><div className="min-w-0 flex-1"><p className="break-words font-semibold">{food.name}</p><p className="text-xs text-muted-foreground">{entryPortion(e)} · {food.source}</p><p className="mt-1 text-sm">{show(e.calories)} kcal · P {show(e.protein)} · C {show(e.carbs)} · F {show(e.fat)}</p></div>{!coach && <Button variant="ghost" size="icon" disabled={busy} aria-label={`Remove ${food.name}`} onClick={() => act(() => remove({ data: e.id }))}><Trash2 className="h-4 w-4" /></Button>}</li>; })}</ul>}
           {!coach && entries.some(e => e.meal === m) && <div className="mt-2 flex flex-wrap gap-2"><Input aria-label={`Copy ${m} to date`} type="date" className="w-auto" value={copyDate} onChange={e => setCopyDate(e.target.value)} /><Button variant="outline" disabled={busy || !copyDate || copyDate === date} onClick={() => act(async () => { await copy({ data: { from: date, to: copyDate, meal: m } }); toast.success("Meal copied"); })}>Copy meal</Button></div>}

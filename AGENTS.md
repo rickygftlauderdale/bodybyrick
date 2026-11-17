@@ -14,7 +14,7 @@
 - Public home and sign-in screens resume a server-validated saved browser session through the existing /app or billing gates; use the generated persistent client and never store passwords or bypass access checks. Why: returning users should not re-enter credentials while auth and billing remain enforced.
 - Home-screen installation uses a manifest and opaque app icons only, launching the existing /app role redirect; do not add an app-shell service worker or offline caching. Why: phone-style launch must preserve billing/auth guards and avoid stale previews.
 - Data access goes through the browser client with RLS; privileged work (client invites) and AI calls live in `src/lib/coach.functions.ts` server functions. Why: RLS is the single source of client-data access control.
-- No sign-up gets the coach role; invite server functions grant client roles/links. Trial joins auto-activate; pay-now stays pending for approval. Why: server-owned admission without metadata privileges.
+- Invite handlers grant clients only; trial auto-activates, pay-now needs approval. Why: no metadata privileges.
 - Session/check-in ownership, submission locking and notifications are enforced in DB triggers (`guard_session`, `guard_checkin`). Why: clients and coaches can't tamper with each other's fields.
 - Check-in screenshots live in the private `checkin-photos` bucket under `{client_id}/{checkin_id}/`. Why: storage policies key off the first folder.
 - Payments run through built-in Stripe: `src/lib/payments.functions.ts` (checkout/cancel/switch), webhook at `src/routes/api/public/payments/webhook.ts` writes `subscriptions` and marks `payment_requests` paid. Why: the webhook is the only writer of billing state, so the app never trusts the browser about payments.
@@ -33,4 +33,4 @@
 - P2 database regression tests run the actual migrations in isolated PGlite, never against production client data. Why: assignment/deletion isolation and permission rules can be tested without modifying existing clients.
 - Clients change only scheduled_date and assigned/skipped status on their own copies, enforced by `guard_client_workout_edit`; original_date keeps the first date and started copies stay prescription-locked. Why: moving or skipping must never alter targets or logs.
 
-- Client presentation is scoped through AppShell role tokens, including portalled controls; logger paging/timer is local state over unchanged canonical save handlers. Why: coach/public styling and access rules remain independent.
+- Client chrome uses AppShell tokens including portals; logger state preserves canonical saves. Ricardo-only self view keeps coach identity and RLS, defaults /app to coach. Why: presentation never grants access.

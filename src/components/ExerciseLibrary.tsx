@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ExerciseVideo } from "@/components/ExerciseVideo";
 import { useMe } from "@/lib/me";
+import { useTrainingView } from "@/lib/use-training-view";
 import { libraryQuery, type Exercise } from "@/lib/library";
 import { validateVideo, videoLink } from "@/lib/exercise-media";
 import { supabase } from "@/integrations/supabase/client";
@@ -22,6 +23,7 @@ import { prepareExerciseVideoUpload } from "@/lib/exercise-videos.functions";
 const trackingLabels: Record<string, string> = { reps_weight: "Reps + weight", time: "Time", reps: "Reps only" };
 export function ExerciseLibrary() {
   const { data: me } = useMe();
+  const { selfTraining } = useTrainingView();
   const { data } = useSuspenseQuery(libraryQuery);
   const qc = useQueryClient();
   const [search, setSearch] = useState("");
@@ -29,7 +31,7 @@ export function ExerciseLibrary() {
   const [selected, setSelected] = useState<Exercise | null>(null);
   const [editing, setEditing] = useState<Exercise | "new" | null>(null);
   const [busy, setBusy] = useState(false);
-  const coach = me?.role === "coach";
+  const coach = me?.role === "coach" && !selfTraining;
   const visible = data.exercises.filter(e => e.name.toLowerCase().includes(search.toLowerCase()) && (filter !== "mine" || e.created_by === me?.id));
   const recent = [...visible].sort((a, b) => Date.parse(b.last_used_at ?? b.created_at) - Date.parse(a.last_used_at ?? a.created_at)).slice(0, 5);
   const open = (exercise: Exercise) => {

@@ -26,6 +26,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { checkinDue, fmtDate, todayISO, useMe } from "@/lib/me";
 import { displayVolume } from "@/lib/units";
+import { RICK_ID, selfClientName } from "@/lib/self-training";
 
 export const Route = createFileRoute("/_authenticated/coach/clients/$clientId")({
   head: () => pageHead("Client"),
@@ -74,7 +75,7 @@ function ClientDetail() {
   }
 
   return (
-    <AppShell title={data.profile?.full_name || "Client"} back={back}>
+    <AppShell title={selfClientName(clientId, data.profile?.full_name || "Client")} back={back}>
       <div className="mb-6 flex flex-wrap items-center gap-2 text-sm">
         <span className="text-muted-foreground">{data.profile?.email}</span>
         <div className="ml-auto flex items-center gap-2">
@@ -151,9 +152,9 @@ function ClientDetail() {
         </Section>
       </div>
 
-      <div className="mt-7"><CoachBilling clientId={clientId} /></div>
+      {clientId !== RICK_ID && <div className="mt-7"><CoachBilling clientId={clientId} /></div>}
 
-      <div className="mt-10 border-t pt-6">
+      {clientId !== RICK_ID && <div className="mt-10 border-t pt-6">
         <RemoveClientDialog
           clientId={clientId}
           name={data.profile?.full_name || "this client"}
@@ -162,7 +163,7 @@ function ClientDetail() {
             navigate({ to: "/coach" });
           }}
         />
-      </div>
+      </div>}
     </AppShell>
   );
 }

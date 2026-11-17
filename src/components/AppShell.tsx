@@ -8,6 +8,8 @@ import { useMe } from "@/lib/me";
 import { cn } from "@/lib/utils";
 import logo from "@/assets/logo.png";
 import { noCardTrialState } from "@/lib/billing";
+import { useTrainingView } from "@/lib/use-training-view";
+import { TrainingSwitch } from "./TrainingSwitch";
 
 export function pageHead(title: string, description = "Body By Rick coaching workspace.") {
   return {
@@ -25,6 +27,7 @@ export function pageHead(title: string, description = "Body By Rick coaching wor
 
 export function AppShell({ title, back, children }: { title: string; back?: ReactNode; children: ReactNode }) {
   const { data: me } = useMe();
+  const { clientView } = useTrainingView();
   const qc = useQueryClient();
   const navigate = useNavigate();
   const path = useRouterState({ select: s => s.location.pathname });
@@ -55,7 +58,7 @@ export function AppShell({ title, back, children }: { title: string; back?: Reac
   if (!pending && billingLocked && trial?.expired && !billingAllowed) return <Navigate to="/client/plans" replace />;
   const nav = pending
     ? []
-    : me?.role === "coach"
+    : me?.role === "coach" && !clientView
       ? [
           { to: "/coach", label: "Dashboard", icon: Home },
           { to: "/coach/templates", label: "Programs", icon: LayoutList },
@@ -72,7 +75,7 @@ export function AppShell({ title, back, children }: { title: string; back?: Reac
           { to: "/me", label: "Me", icon: User },
         ];
 
-  const client = me?.role === "client";
+  const client = clientView;
   const initials = (me?.name || me?.email || "Me").split(/[\s@]+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase();
   return (
     <div className={cn("min-h-screen pb-[calc(6rem+env(safe-area-inset-bottom))]", client && "client-theme", client && path.startsWith("/client/workout/") && "client-logger")}>
@@ -82,6 +85,7 @@ export function AppShell({ title, back, children }: { title: string; back?: Reac
           {client && <img src={logo} alt="Body By Rick" className="h-7 w-7 rounded-md object-contain" />}
           <h1 className="truncate text-2xl font-bold">{title}</h1>
           <div className="ml-auto flex items-center gap-1">
+            <TrainingSwitch />
             <Button asChild variant="ghost" size="icon"><Link to="/me" aria-label="My profile" title="My profile"><User className="h-5 w-5" /></Link></Button>
             <Link to="/notifications" className="relative grid h-10 w-10 place-items-center rounded-full hover:bg-secondary" aria-label="Notifications">
               <Bell className="h-5 w-5" />

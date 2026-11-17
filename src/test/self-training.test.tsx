@@ -1,0 +1,15 @@
+import { render, screen, cleanup } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { RICK_ID, canSelfTrain, selfClientName, SELF_VIEW_KEY } from "@/lib/self-training";
+const state=vi.hoisted(()=>({path:"/coach",me:{id:"1fe3ff05-5438-40ba-a02b-fc96ced83984",role:"coach",name:"Ricardo",coachingAccess:true,linkStatus:"active",trialEndsAt:null,noCardTrialBanner:false}}));
+vi.mock("@/lib/me",()=>({useMe:()=>({data:state.me})}));
+vi.mock("@tanstack/react-router",()=>({Link:({to,children,onClick}:any)=><a href={to} onClick={onClick}>{children}</a>,Navigate:()=>null,useNavigate:()=>vi.fn(),useRouterState:({select}:any)=>select({location:{pathname:state.path}})}));
+vi.mock("@tanstack/react-query",()=>({useQuery:()=>({data:0}),useQueryClient:()=>({})}));
+vi.mock("@/integrations/supabase/client",()=>({supabase:{}}));
+import { AppShell } from "@/components/AppShell";
+afterEach(cleanup);
+beforeEach(()=>{sessionStorage.clear();state.path="/coach";state.me.id=RICK_ID;});
+it("only Ricardo's coach identity is eligible",()=>{expect(canSelfTrain(state.me)).toBe(true);expect(canSelfTrain({...state.me,id:"other"})).toBe(false);expect(canSelfTrain({...state.me,role:"client"})).toBe(false);});
+it("self naming leaves other clients unchanged",()=>{expect(selfClientName(RICK_ID,"Ricardo")).toBe("Ricardo (me)");expect(selfClientName("other","Client")).toBe("Client");});
+it("coach defaults show My Training and clear stored mode",()=>{sessionStorage.setItem(SELF_VIEW_KEY,"client");render(<AppShell title="Dashboard">Coach dashboard</AppShell>);expect(screen.getByRole("link",{name:"My Training"}).getAttribute("href")).toBe("/client");expect(sessionStorage.getItem(SELF_VIEW_KEY)).toBeNull();});
+it("client route uses full client chrome without trial/paywall and persists on refresh",()=>{state.path="/client";const v=render(<AppShell title="Training">Own workout</AppShell>);expect(screen.getByRole("link",{name:"Coach"}).getAttribute("href")).toBe("/coach");expect(screen.getByRole("link",{name:"History"})).toBeTruthy();expect(v.container.querySelector(".client-theme")).toBeTruthy();expect(screen.queryByText(/Free trial:/)).toBeNull();expect(screen.queryByText("Choose your plan")).toBeNull();expect(sessionStorage.getItem(SELF_VIEW_KEY)).toBe("client");});
