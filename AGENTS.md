@@ -10,7 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Architecture rules
-- Assistant workout saves use a server-only atomic RPC and key-bound idempotency. Why: prevent partial or cross-client logs.
+- Assistant food/workout saves use server-only atomic RPCs and key-bound receipts. Why: prevent partial or cross-client logs.
 - Diary is available on all hosts behind existing authenticated/access guards, owner RLS, Rick-only assignments and server-only USDA keys; portion metadata is nullable and conversions shared. Why: preserve live data without inferred density.
 - Public home and sign-in screens resume a server-validated saved browser session through the existing /app or billing gates; use the generated persistent client and never store passwords or bypass access checks. Why: returning users should not re-enter credentials while auth and billing remain enforced.
 - Home-screen installation uses a manifest and opaque app icons only, launching the existing /app role redirect; do not add an app-shell service worker or offline caching. Why: phone-style launch must preserve billing/auth guards and avoid stale previews.

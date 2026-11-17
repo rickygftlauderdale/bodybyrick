@@ -218,6 +218,13 @@
       "when": 1794943826072,
       "tag": "0030_assistant_completed_workout_logs",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1794944046229,
+      "tag": "0031_assistant_food_logging",
+      "breakpoints": true
     }
   ]
 }

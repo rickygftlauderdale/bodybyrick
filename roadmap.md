@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Assistant food logging only: diary:write, conservative USDA/custom resolution, validated portions, atomic receipts and isolation tests; unpublished draft, no workout planning or My Training changes.
+
 - [x] Add only completed-workout assistant logging: workouts:log, atomic submitted session/sets, duplicate request replay and isolated tests; draft-only, all other slice 3 items paused.
 
 - [x] Slice 2: Ricardo-only hashed assistant keys, generate/revoke on Me, bounded diary/workout GET reads, atomic 60/10-minute limit and isolation tests in this draft only; no write APIs or slice 3.

@@ -92,6 +92,27 @@ export type Database = {
         }
         Relationships: []
       }
+      assistant_food_logs: {
+        Row: {
+          client_id: string
+          created_at: string
+          request_id: string
+          response: Json
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          request_id: string
+          response: Json
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          request_id?: string
+          response?: Json
+        }
+        Relationships: []
+      }
       assistant_workout_logs: {
         Row: {
           client_id: string
@@ -1309,6 +1330,10 @@ export type Database = {
         Returns: boolean
       }
       is_coach_of: { Args: { _client: string }; Returns: boolean }
+      log_assistant_food: {
+        Args: { _key: string; _payload: Json }
+        Returns: Json
+      }
       log_assistant_workout: {
         Args: { _key: string; _payload: Json }
         Returns: Json
