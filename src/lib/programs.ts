@@ -4,11 +4,11 @@ import type { Tables, Json } from "@/integrations/supabase/types";
 import { formatTarget } from "@/lib/set-targets";
 
 export type SetTarget = Tables<"program_sets">;
-export type ExerciseRow = Tables<"program_exercises"> & { sets: SetTarget[] };
+export type ExerciseRow = Omit<Tables<"program_exercises">, "assistant_group" | "assistant_target"> & { assistant_group?: string | null; assistant_target?: string | null; sets: SetTarget[] };
 export type BlockRow = Tables<"program_blocks"> & { exercises: ExerciseRow[] };
 export type WorkoutTree = { id: string; title: string; instructions: string; week: number; day: number; blocks: BlockRow[] };
 export const programsQuery = queryOptions({ queryKey: ["programs"], queryFn: async () => {
-  const result = await supabase.from("programs").select("*, program_workouts(id, week, day, title)").is("archived_at", null).order("created_at");
+  const result = await supabase.from("programs").select("*, program_workouts(id, week, day, title)").eq("assistant_library", false).is("archived_at", null).order("created_at");
   if (result.error) throw result.error;
   return result.data;
 } });

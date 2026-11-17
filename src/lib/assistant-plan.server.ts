@@ -31,8 +31,7 @@ export async function assistantWorkoutPlan(request:Request,db:any) {
   if(!limit.data)return reply({error:"Rate limit exceeded"},429);
   const data=input.data;
   const resolved=await resolvePlanSource(db,key.data.id,data);
-  if(resolved.error)return reply({error:resolved.error},resolved.status);
-  if(!resolved.exercises)return reply({error:"Invalid workout"},400);
+  if("error" in resolved)return reply({error:resolved.error},resolved.status);
   const blocks=buildPlanBlocks(resolved.exercises);
   const result=await db.rpc("log_assistant_workout_plan",{_key:key.data.id,_payload:{name:resolved.name,date:data.date??newYorkDate(),instructions:resolved.instructions,client_request_id:data.client_request_id,blocks,save_as_template:data.save_as_template,save_as_template_name:data.save_as_template_name}});
   if(result.error)return reply({error:"Couldn't save workout"},503);

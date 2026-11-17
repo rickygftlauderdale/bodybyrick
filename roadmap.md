@@ -1,5 +1,5 @@
 # Roadmap
-- [ ] Draft-only saved-workout API: internal archived program library, scoped template reads/writes, copy/template/compose/save planning extensions, atomic receipts, full tests and local verification; no UI or publishing.
+- [x] Saved-workout API finished from 5083319: compilation fixed; 0034 repairs confirmed list/copy errors without replaying 0033. Full suite 380 tests/42 files, automatic production build OK; real draft POST/GET without trailing slash, copy, template plan, compose/save/replay verified assigned with zero sessions. Disposable keys confirmed revoked; no UI, production or publishing.
 - [x] Draft-only Stan POST workout plan: 0032 atomic assigned copies/receipt RPC, scoped bounded parsing and letter/timed targets. Full suite 363 tests/42 files passed, automatic build OK; real local POST/replay confirmed assigned 2026-11-17 with no session; disposable key revoked. Training browser check blocked by absent Ricardo draft auth identity. No UI, production or other endpoint changes.
 
 - [x] Assistant food logging only: diary:write, conservative USDA/custom resolution, validated portions, atomic receipts and isolation tests; unpublished draft, no workout planning or My Training changes.

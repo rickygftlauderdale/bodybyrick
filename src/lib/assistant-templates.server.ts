@@ -36,10 +36,16 @@ export async function assistantWorkoutTemplates(request:Request,db:any,id?:strin
   return assistantReply(result.data);
  }catch{return assistantReply({error:"Assistant access unavailable"},503);}
 }
-export async function resolvePlanSource(db:any,key:string,data:{template_id?:string;compose?:{template_id:string;exercise_groups?:string[]}[];exercises?:PlanExercise[];name?:string;instructions?:string;coach_note?:string}) {
- if(!data.template_id&&!data.compose)return {name:data.name,instructions:data.instructions??data.coach_note??"",exercises:data.exercises};
+type PlanSource={template_id?:string | undefined;compose?:{template_id:string;exercise_groups?:string[] | undefined}[] | undefined;exercises?:PlanExercise[] | undefined;name?:string | undefined;instructions?:string | undefined;coach_note?:string | undefined};
+type ResolvedPlan={name:string;instructions:string;exercises:PlanExercise[]}|{error:string;status:number};
+export async function resolvePlanSource(db:any,key:string,data:PlanSource):Promise<ResolvedPlan> {
+ if(!data.template_id&&!data.compose){
+  if(!data.name||!data.exercises)return {error:"Invalid workout",status:400};
+  return {name:data.name,instructions:data.instructions??data.coach_note??"",exercises:data.exercises};
+ }
  const pieces:PlanExercise[][]=[];let defaultName="",defaultNotes="";
- for(const source of data.compose??[{template_id:data.template_id}]){
+ const sources:{template_id:string;exercise_groups?:string[] | undefined}[]=data.compose??(data.template_id?[{template_id:data.template_id}]:[]);
+ for(const source of sources){
   const r=await db.rpc("read_assistant_workout_templates",{_key:key,_payload:{id:source.template_id,for_plan:true}});
   if(r.error)throw new Error("Read failed");
   if(!r.data?.template)return {error:"Template not found",status:404};
