@@ -36,6 +36,7 @@ import { Route as AuthenticatedCoachTemplatesTemplateIdRouteImport } from './rou
 import { Route as AuthenticatedCoachWorkoutsWorkoutIdRouteImport } from './routes/_authenticated/coach.workouts.$workoutId'
 import { Route as ApiPublicDiaryEntriesRouteImport } from './routes/api/public/diary/entries'
 import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/public/payments/webhook'
+import { Route as ApiPublicWorkoutsLogRouteImport } from './routes/api/public/workouts/log'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -186,6 +187,11 @@ const ApiPublicPaymentsWebhookRoute =
     path: '/api/public/payments/webhook',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicWorkoutsLogRoute = ApiPublicWorkoutsLogRouteImport.update({
+  id: '/log',
+  path: '/log',
+  getParentRoute: () => ApiPublicWorkoutsRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -200,7 +206,7 @@ export interface FileRoutesByFullPath {
   '/client/checkins': typeof AuthenticatedClientCheckinsRoute
   '/client/diary': typeof AuthenticatedClientDiaryRoute
   '/client/plans': typeof AuthenticatedClientPlansRoute
-  '/api/public/workouts': typeof ApiPublicWorkoutsRoute
+  '/api/public/workouts': typeof ApiPublicWorkoutsRouteWithChildren
   '/client/': typeof AuthenticatedClientIndexRoute
   '/coach/': typeof AuthenticatedCoachIndexRoute
   '/client/history/$sessionId': typeof AuthenticatedClientHistorySessionIdRoute
@@ -212,6 +218,7 @@ export interface FileRoutesByFullPath {
   '/coach/workouts/$workoutId': typeof AuthenticatedCoachWorkoutsWorkoutIdRoute
   '/api/public/diary/entries': typeof ApiPublicDiaryEntriesRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
+  '/api/public/workouts/log': typeof ApiPublicWorkoutsLogRoute
   '/client/history/': typeof AuthenticatedClientHistoryIndexRoute
   '/coach/templates/': typeof AuthenticatedCoachTemplatesIndexRoute
 }
@@ -228,7 +235,7 @@ export interface FileRoutesByTo {
   '/client/checkins': typeof AuthenticatedClientCheckinsRoute
   '/client/diary': typeof AuthenticatedClientDiaryRoute
   '/client/plans': typeof AuthenticatedClientPlansRoute
-  '/api/public/workouts': typeof ApiPublicWorkoutsRoute
+  '/api/public/workouts': typeof ApiPublicWorkoutsRouteWithChildren
   '/client': typeof AuthenticatedClientIndexRoute
   '/coach': typeof AuthenticatedCoachIndexRoute
   '/client/history/$sessionId': typeof AuthenticatedClientHistorySessionIdRoute
@@ -240,6 +247,7 @@ export interface FileRoutesByTo {
   '/coach/workouts/$workoutId': typeof AuthenticatedCoachWorkoutsWorkoutIdRoute
   '/api/public/diary/entries': typeof ApiPublicDiaryEntriesRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
+  '/api/public/workouts/log': typeof ApiPublicWorkoutsLogRoute
   '/client/history': typeof AuthenticatedClientHistoryIndexRoute
   '/coach/templates': typeof AuthenticatedCoachTemplatesIndexRoute
 }
@@ -258,7 +266,7 @@ export interface FileRoutesById {
   '/_authenticated/client/checkins': typeof AuthenticatedClientCheckinsRoute
   '/_authenticated/client/diary': typeof AuthenticatedClientDiaryRoute
   '/_authenticated/client/plans': typeof AuthenticatedClientPlansRoute
-  '/api/public/workouts': typeof ApiPublicWorkoutsRoute
+  '/api/public/workouts': typeof ApiPublicWorkoutsRouteWithChildren
   '/_authenticated/client/': typeof AuthenticatedClientIndexRoute
   '/_authenticated/coach/': typeof AuthenticatedCoachIndexRoute
   '/_authenticated/client/history/$sessionId': typeof AuthenticatedClientHistorySessionIdRoute
@@ -270,6 +278,7 @@ export interface FileRoutesById {
   '/_authenticated/coach/workouts/$workoutId': typeof AuthenticatedCoachWorkoutsWorkoutIdRoute
   '/api/public/diary/entries': typeof ApiPublicDiaryEntriesRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
+  '/api/public/workouts/log': typeof ApiPublicWorkoutsLogRoute
   '/_authenticated/client/history/': typeof AuthenticatedClientHistoryIndexRoute
   '/_authenticated/coach/templates/': typeof AuthenticatedCoachTemplatesIndexRoute
 }
@@ -300,6 +309,7 @@ export interface FileRouteTypes {
     | '/coach/workouts/$workoutId'
     | '/api/public/diary/entries'
     | '/api/public/payments/webhook'
+    | '/api/public/workouts/log'
     | '/client/history/'
     | '/coach/templates/'
   fileRoutesByTo: FileRoutesByTo
@@ -328,6 +338,7 @@ export interface FileRouteTypes {
     | '/coach/workouts/$workoutId'
     | '/api/public/diary/entries'
     | '/api/public/payments/webhook'
+    | '/api/public/workouts/log'
     | '/client/history'
     | '/coach/templates'
   id:
@@ -357,6 +368,7 @@ export interface FileRouteTypes {
     | '/_authenticated/coach/workouts/$workoutId'
     | '/api/public/diary/entries'
     | '/api/public/payments/webhook'
+    | '/api/public/workouts/log'
     | '/_authenticated/client/history/'
     | '/_authenticated/coach/templates/'
   fileRoutesById: FileRoutesById
@@ -367,7 +379,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   SetPasswordRoute: typeof SetPasswordRoute
   JoinCodeRoute: typeof JoinCodeRoute
-  ApiPublicWorkoutsRoute: typeof ApiPublicWorkoutsRoute
+  ApiPublicWorkoutsRoute: typeof ApiPublicWorkoutsRouteWithChildren
   ApiPublicDiaryEntriesRoute: typeof ApiPublicDiaryEntriesRoute
   ApiPublicPaymentsWebhookRoute: typeof ApiPublicPaymentsWebhookRoute
 }
@@ -563,6 +575,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicPaymentsWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/workouts/log': {
+      id: '/api/public/workouts/log'
+      path: '/log'
+      fullPath: '/api/public/workouts/log'
+      preLoaderRoute: typeof ApiPublicWorkoutsLogRouteImport
+      parentRoute: typeof ApiPublicWorkoutsRoute
+    }
   }
 }
 
@@ -619,13 +638,24 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
+interface ApiPublicWorkoutsRouteChildren {
+  ApiPublicWorkoutsLogRoute: typeof ApiPublicWorkoutsLogRoute
+}
+
+const ApiPublicWorkoutsRouteChildren: ApiPublicWorkoutsRouteChildren = {
+  ApiPublicWorkoutsLogRoute: ApiPublicWorkoutsLogRoute,
+}
+
+const ApiPublicWorkoutsRouteWithChildren =
+  ApiPublicWorkoutsRoute._addFileChildren(ApiPublicWorkoutsRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   SetPasswordRoute: SetPasswordRoute,
   JoinCodeRoute: JoinCodeRoute,
-  ApiPublicWorkoutsRoute: ApiPublicWorkoutsRoute,
+  ApiPublicWorkoutsRoute: ApiPublicWorkoutsRouteWithChildren,
   ApiPublicDiaryEntriesRoute: ApiPublicDiaryEntriesRoute,
   ApiPublicPaymentsWebhookRoute: ApiPublicPaymentsWebhookRoute,
 }

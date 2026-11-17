@@ -1,5 +1,5 @@
 import { z } from "zod";
-export const assistantScopes = ["diary:write", "diary:read", "workouts:read", "workouts:plan"] as const;
+export const assistantScopes = ["diary:write", "diary:read", "workouts:read", "workouts:plan", "workouts:log"] as const;
 export async function hashAssistantKey(raw: string) {
  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(raw));
  return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");

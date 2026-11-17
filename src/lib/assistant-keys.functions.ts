@@ -7,7 +7,7 @@ async function authorize(context: any) {
  const role=await context.supabase.rpc("has_role",{_user_id:context.userId,_role:"coach"});
  if(context.userId!==RICK_ID || role.error || !role.data) throw new Error("Assistant access is only available to Ricardo.");
 }
-export const createAssistantKey=createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).inputValidator(z.object({label:z.string().trim().min(1).max(100),scopes:z.array(z.enum(assistantScopes)).min(1).max(4)})).handler(async({data,context})=>{
+export const createAssistantKey=createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).inputValidator(z.object({label:z.string().trim().min(1).max(100),scopes:z.array(z.enum(assistantScopes)).min(1).max(assistantScopes.length)})).handler(async({data,context})=>{
  await authorize(context);
  const bytes=crypto.getRandomValues(new Uint8Array(32));
  const raw="bbr_"+Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");

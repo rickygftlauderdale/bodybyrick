@@ -211,6 +211,13 @@
       "when": 1794938238288,
       "tag": "0029_assistant_read_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1794943826072,
+      "tag": "0030_assistant_completed_workout_logs",
+      "breakpoints": true
     }
   ]
 }

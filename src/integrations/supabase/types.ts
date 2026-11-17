@@ -92,6 +92,38 @@ export type Database = {
         }
         Relationships: []
       }
+      assistant_workout_logs: {
+        Row: {
+          client_id: string
+          created_at: string
+          request_id: string
+          response: Json
+          session_id: string
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          request_id: string
+          response: Json
+          session_id: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          request_id?: string
+          response?: Json
+          session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assistant_workout_logs_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "workout_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bbr_template_import_payload: {
         Row: {
           id: string
@@ -1277,6 +1309,10 @@ export type Database = {
         Returns: boolean
       }
       is_coach_of: { Args: { _client: string }; Returns: boolean }
+      log_assistant_workout: {
+        Args: { _key: string; _payload: Json }
+        Returns: Json
+      }
       my_link_status: { Args: never; Returns: string }
       parse_legacy_prescription: { Args: { _text: string }; Returns: Json }
       remap_bodybyrick_v2: {
