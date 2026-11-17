@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Slice 2: Ricardo-only hashed assistant keys, generate/revoke on Me, bounded diary/workout GET reads, atomic 60/10-minute limit and isolation tests in this draft only; no write APIs or slice 3.
+
 - [x] Rosa status update: live Stripe has no charges or subscriptions; approved link remains active, no billing exception; no publication requested.
 
 - [x] Require completed paid/card-backed trial checkout for client coaching access, with coach-controlled exceptions; 58 targeted tests passed, signed-in Rosa blocked with plans reachable, coach exception switch visible; accounts and history preserved. Not published.

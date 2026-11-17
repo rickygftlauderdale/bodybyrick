@@ -50,6 +50,48 @@ export type Database = {
           },
         ]
       }
+      assistant_api_keys: {
+        Row: {
+          client_id: string
+          created_at: string
+          id: string
+          key_hash: string
+          label: string
+          last_four: string
+          last_used_at: string | null
+          request_count: number
+          revoked_at: string | null
+          scopes: string[]
+          window_started_at: string
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          id?: string
+          key_hash: string
+          label?: string
+          last_four: string
+          last_used_at?: string | null
+          request_count?: number
+          revoked_at?: string | null
+          scopes?: string[]
+          window_started_at?: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          id?: string
+          key_hash?: string
+          label?: string
+          last_four?: string
+          last_used_at?: string | null
+          request_count?: number
+          revoked_at?: string | null
+          scopes?: string[]
+          window_started_at?: string
+        }
+        Relationships: []
+      }
       bbr_template_import_payload: {
         Row: {
           id: string
@@ -1210,6 +1252,7 @@ export type Database = {
       can_read_exercise_owner: { Args: { _owner: string }; Returns: boolean }
       can_view_template: { Args: { _template: string }; Returns: boolean }
       coach_of: { Args: { _client: string }; Returns: string }
+      consume_assistant_request: { Args: { _key: string }; Returns: boolean }
       copy_program_workout: {
         Args: { _client: string; _date: string; _source: string }
         Returns: string

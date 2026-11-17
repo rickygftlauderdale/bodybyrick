@@ -24,6 +24,7 @@ import { Route as AuthenticatedClientCheckinsRouteImport } from './routes/_authe
 import { Route as AuthenticatedClientDiaryRouteImport } from './routes/_authenticated/client.diary'
 import { Route as AuthenticatedClientPlansRouteImport } from './routes/_authenticated/client.plans'
 import { Route as AuthenticatedCoachIndexRouteImport } from './routes/_authenticated/coach.index'
+import { Route as ApiPublicWorkoutsRouteImport } from './routes/api/public/workouts'
 import { Route as AuthenticatedClientHistoryIndexRouteImport } from './routes/_authenticated/client.history.index'
 import { Route as AuthenticatedClientHistorySessionIdRouteImport } from './routes/_authenticated/client.history.$sessionId'
 import { Route as AuthenticatedClientWorkoutSessionIdRouteImport } from './routes/_authenticated/client.workout.$sessionId'
@@ -33,6 +34,7 @@ import { Route as AuthenticatedCoachSessionsSessionIdRouteImport } from './route
 import { Route as AuthenticatedCoachTemplatesIndexRouteImport } from './routes/_authenticated/coach.templates.index'
 import { Route as AuthenticatedCoachTemplatesTemplateIdRouteImport } from './routes/_authenticated/coach.templates.$templateId'
 import { Route as AuthenticatedCoachWorkoutsWorkoutIdRouteImport } from './routes/_authenticated/coach.workouts.$workoutId'
+import { Route as ApiPublicDiaryEntriesRouteImport } from './routes/api/public/diary/entries'
 import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/public/payments/webhook'
 
 const IndexRoute = IndexRouteImport.update({
@@ -114,6 +116,11 @@ const AuthenticatedCoachIndexRoute = AuthenticatedCoachIndexRouteImport.update({
   path: '/coach/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiPublicWorkoutsRoute = ApiPublicWorkoutsRouteImport.update({
+  id: '/api/public/workouts',
+  path: '/api/public/workouts',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedClientHistoryIndexRoute =
   AuthenticatedClientHistoryIndexRouteImport.update({
     id: '/client/history/',
@@ -168,6 +175,11 @@ const AuthenticatedCoachWorkoutsWorkoutIdRoute =
     path: '/coach/workouts/$workoutId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiPublicDiaryEntriesRoute = ApiPublicDiaryEntriesRouteImport.update({
+  id: '/api/public/diary/entries',
+  path: '/api/public/diary/entries',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicPaymentsWebhookRoute =
   ApiPublicPaymentsWebhookRouteImport.update({
     id: '/api/public/payments/webhook',
@@ -188,6 +200,7 @@ export interface FileRoutesByFullPath {
   '/client/checkins': typeof AuthenticatedClientCheckinsRoute
   '/client/diary': typeof AuthenticatedClientDiaryRoute
   '/client/plans': typeof AuthenticatedClientPlansRoute
+  '/api/public/workouts': typeof ApiPublicWorkoutsRoute
   '/client/': typeof AuthenticatedClientIndexRoute
   '/coach/': typeof AuthenticatedCoachIndexRoute
   '/client/history/$sessionId': typeof AuthenticatedClientHistorySessionIdRoute
@@ -197,6 +210,7 @@ export interface FileRoutesByFullPath {
   '/coach/sessions/$sessionId': typeof AuthenticatedCoachSessionsSessionIdRoute
   '/coach/templates/$templateId': typeof AuthenticatedCoachTemplatesTemplateIdRoute
   '/coach/workouts/$workoutId': typeof AuthenticatedCoachWorkoutsWorkoutIdRoute
+  '/api/public/diary/entries': typeof ApiPublicDiaryEntriesRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/client/history/': typeof AuthenticatedClientHistoryIndexRoute
   '/coach/templates/': typeof AuthenticatedCoachTemplatesIndexRoute
@@ -214,6 +228,7 @@ export interface FileRoutesByTo {
   '/client/checkins': typeof AuthenticatedClientCheckinsRoute
   '/client/diary': typeof AuthenticatedClientDiaryRoute
   '/client/plans': typeof AuthenticatedClientPlansRoute
+  '/api/public/workouts': typeof ApiPublicWorkoutsRoute
   '/client': typeof AuthenticatedClientIndexRoute
   '/coach': typeof AuthenticatedCoachIndexRoute
   '/client/history/$sessionId': typeof AuthenticatedClientHistorySessionIdRoute
@@ -223,6 +238,7 @@ export interface FileRoutesByTo {
   '/coach/sessions/$sessionId': typeof AuthenticatedCoachSessionsSessionIdRoute
   '/coach/templates/$templateId': typeof AuthenticatedCoachTemplatesTemplateIdRoute
   '/coach/workouts/$workoutId': typeof AuthenticatedCoachWorkoutsWorkoutIdRoute
+  '/api/public/diary/entries': typeof ApiPublicDiaryEntriesRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/client/history': typeof AuthenticatedClientHistoryIndexRoute
   '/coach/templates': typeof AuthenticatedCoachTemplatesIndexRoute
@@ -242,6 +258,7 @@ export interface FileRoutesById {
   '/_authenticated/client/checkins': typeof AuthenticatedClientCheckinsRoute
   '/_authenticated/client/diary': typeof AuthenticatedClientDiaryRoute
   '/_authenticated/client/plans': typeof AuthenticatedClientPlansRoute
+  '/api/public/workouts': typeof ApiPublicWorkoutsRoute
   '/_authenticated/client/': typeof AuthenticatedClientIndexRoute
   '/_authenticated/coach/': typeof AuthenticatedCoachIndexRoute
   '/_authenticated/client/history/$sessionId': typeof AuthenticatedClientHistorySessionIdRoute
@@ -251,6 +268,7 @@ export interface FileRoutesById {
   '/_authenticated/coach/sessions/$sessionId': typeof AuthenticatedCoachSessionsSessionIdRoute
   '/_authenticated/coach/templates/$templateId': typeof AuthenticatedCoachTemplatesTemplateIdRoute
   '/_authenticated/coach/workouts/$workoutId': typeof AuthenticatedCoachWorkoutsWorkoutIdRoute
+  '/api/public/diary/entries': typeof ApiPublicDiaryEntriesRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/_authenticated/client/history/': typeof AuthenticatedClientHistoryIndexRoute
   '/_authenticated/coach/templates/': typeof AuthenticatedCoachTemplatesIndexRoute
@@ -270,6 +288,7 @@ export interface FileRouteTypes {
     | '/client/checkins'
     | '/client/diary'
     | '/client/plans'
+    | '/api/public/workouts'
     | '/client/'
     | '/coach/'
     | '/client/history/$sessionId'
@@ -279,6 +298,7 @@ export interface FileRouteTypes {
     | '/coach/sessions/$sessionId'
     | '/coach/templates/$templateId'
     | '/coach/workouts/$workoutId'
+    | '/api/public/diary/entries'
     | '/api/public/payments/webhook'
     | '/client/history/'
     | '/coach/templates/'
@@ -296,6 +316,7 @@ export interface FileRouteTypes {
     | '/client/checkins'
     | '/client/diary'
     | '/client/plans'
+    | '/api/public/workouts'
     | '/client'
     | '/coach'
     | '/client/history/$sessionId'
@@ -305,6 +326,7 @@ export interface FileRouteTypes {
     | '/coach/sessions/$sessionId'
     | '/coach/templates/$templateId'
     | '/coach/workouts/$workoutId'
+    | '/api/public/diary/entries'
     | '/api/public/payments/webhook'
     | '/client/history'
     | '/coach/templates'
@@ -323,6 +345,7 @@ export interface FileRouteTypes {
     | '/_authenticated/client/checkins'
     | '/_authenticated/client/diary'
     | '/_authenticated/client/plans'
+    | '/api/public/workouts'
     | '/_authenticated/client/'
     | '/_authenticated/coach/'
     | '/_authenticated/client/history/$sessionId'
@@ -332,6 +355,7 @@ export interface FileRouteTypes {
     | '/_authenticated/coach/sessions/$sessionId'
     | '/_authenticated/coach/templates/$templateId'
     | '/_authenticated/coach/workouts/$workoutId'
+    | '/api/public/diary/entries'
     | '/api/public/payments/webhook'
     | '/_authenticated/client/history/'
     | '/_authenticated/coach/templates/'
@@ -343,6 +367,8 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   SetPasswordRoute: typeof SetPasswordRoute
   JoinCodeRoute: typeof JoinCodeRoute
+  ApiPublicWorkoutsRoute: typeof ApiPublicWorkoutsRoute
+  ApiPublicDiaryEntriesRoute: typeof ApiPublicDiaryEntriesRoute
   ApiPublicPaymentsWebhookRoute: typeof ApiPublicPaymentsWebhookRoute
 }
 
@@ -453,6 +479,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCoachIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/workouts': {
+      id: '/api/public/workouts'
+      path: '/api/public/workouts'
+      fullPath: '/api/public/workouts'
+      preLoaderRoute: typeof ApiPublicWorkoutsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/client/history/': {
       id: '/_authenticated/client/history/'
       path: '/client/history'
@@ -515,6 +548,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/coach/workouts/$workoutId'
       preLoaderRoute: typeof AuthenticatedCoachWorkoutsWorkoutIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/api/public/diary/entries': {
+      id: '/api/public/diary/entries'
+      path: '/api/public/diary/entries'
+      fullPath: '/api/public/diary/entries'
+      preLoaderRoute: typeof ApiPublicDiaryEntriesRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/public/payments/webhook': {
       id: '/api/public/payments/webhook'
@@ -585,6 +625,8 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   SetPasswordRoute: SetPasswordRoute,
   JoinCodeRoute: JoinCodeRoute,
+  ApiPublicWorkoutsRoute: ApiPublicWorkoutsRoute,
+  ApiPublicDiaryEntriesRoute: ApiPublicDiaryEntriesRoute,
   ApiPublicPaymentsWebhookRoute: ApiPublicPaymentsWebhookRoute,
 }
 export const routeTree = rootRouteImport

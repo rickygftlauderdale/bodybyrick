@@ -204,6 +204,13 @@
       "when": 1794937832760,
       "tag": "0028_rick_self_training",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1794938238288,
+      "tag": "0029_assistant_read_keys",
+      "breakpoints": true
     }
   ]
 }

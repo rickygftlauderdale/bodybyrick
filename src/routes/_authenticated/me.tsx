@@ -10,13 +10,14 @@ import { useMe } from "@/lib/me";
 import { supabase } from "@/integrations/supabase/client";
 import { useTrainingView } from "@/lib/use-training-view";
 import { TrainingSwitch } from "@/components/TrainingSwitch";
+import { AssistantAccess } from "@/components/AssistantAccess";
 export const Route = createFileRoute("/_authenticated/me")({
   head: () => pageHead("My profile", "Your Body By Rick profile and personal weight-unit preference."),
   component: Profile,
 });
 function Profile() {
   const { data: me } = useMe();
-  const { clientView, selfTraining } = useTrainingView();
+  const { clientView, selfTraining, eligible } = useTrainingView();
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
@@ -24,6 +25,7 @@ function Profile() {
   return <AppShell title="Me">{!me ? <Loading /> : <>
     <h2 className="break-words text-3xl font-bold">{me.name}</h2><p className="mt-1 break-words text-sm text-muted-foreground">{me.email}</p>
     <div className="mt-4"><TrainingSwitch /></div>
+    {eligible && !selfTraining && <AssistantAccess />}
     <section className="mt-8 border-y py-5"><h3 className="mb-3 text-xl font-bold">Weight units</h3><ToggleGroup type="single" value={me.unit} disabled={busy} variant="outline" className="justify-start" onValueChange={async unit => {
       if (unit !== "lb" && unit !== "kg") return;
       setBusy(true);
