@@ -1401,6 +1401,17 @@ export type Database = {
         Returns: boolean
       }
       is_coach_of: { Args: { _client: string }; Returns: boolean }
+      list_assignable_workouts: {
+        Args: never
+        Returns: {
+          day: number
+          id: string
+          program_name: string
+          saved: boolean
+          title: string
+          week: number
+        }[]
+      }
       log_assistant_food: {
         Args: { _key: string; _payload: Json }
         Returns: Json

@@ -26,6 +26,9 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { checkinDue, fmtDate, todayISO, useMe } from "@/lib/me";
 import { displayVolume } from "@/lib/units";
+import { AssignWorkout } from "@/components/AssignWorkout";
+import { CoachNutritionSnapshot } from "@/components/CoachNutritionSnapshot";
+import { workoutDayLabel } from "@/lib/coach-dashboard";
 import { RICK_ID, selfClientName } from "@/lib/self-training";
 
 export const Route = createFileRoute("/_authenticated/coach/clients/$clientId")({
@@ -47,7 +50,7 @@ function ClientDetail() {
         supabase.from("client_workouts").select("id, scheduled_date, status, instructions, title, program_name, week, day").eq("client_id", clientId).eq("status", "assigned").order("scheduled_date"),
         supabase.from("workout_sessions").select("id, name, session_date, status, coach_feedback, session_sets(weight, reps)").eq("client_id", clientId).order("session_date", { ascending: false }),
         supabase.from("checkins").select("*").eq("client_id", clientId).order("created_at", { ascending: false }),
-        supabase.from("programs").select("id, name").is("archived_at", null).order("name"),
+        supabase.from("programs").select("id, name").is("archived_at", null).eq("assistant_library", false).order("name"),
       ]);
       return { profile: p.data, interval: link.data?.checkin_interval_weeks ?? 1, assignments: a.data ?? [], sessions: s.data ?? [], checkins: c.data ?? [], templates: t.data ?? [] };
     },
@@ -96,7 +99,9 @@ function ClientDetail() {
         </div>
       </div>
 
+      <AssignWorkout clientId={clientId} />
       <Section title="Assign a program">
+        <p className="mb-3 text-sm text-muted-foreground">Entire program starting on the selected date.</p>
         <form onSubmit={assign} className="grid gap-2 rounded-xl border bg-card p-3 sm:grid-cols-[1fr_auto]">
           <Select value={tpl} onValueChange={setTpl}>
             <SelectTrigger><SelectValue placeholder="Choose program" /></SelectTrigger>
@@ -104,14 +109,14 @@ function ClientDetail() {
           </Select>
           <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
 
-          <Button type="submit" className="sm:col-span-2">Assign</Button>
+          <Button type="submit" className="sm:col-span-2">Assign entire program</Button>
         </form>
         {data.assignments.length > 0 && (
           <ul className="mt-3 divide-y rounded-xl border bg-card">
             {data.assignments.map((a) => (
               <li key={a.id} className="flex items-center gap-2 p-3 text-sm">
                 <Link to="/coach/workouts/$workoutId" params={{workoutId:a.id}} className="flex-1"><span className="font-semibold">{a.title || `Week ${a.week} Day ${a.day}`}</span> · {fmtDate(a.scheduled_date)}<span className="block text-xs text-muted-foreground">{a.program_name} · Edit client copy</span></Link>
-                {a.scheduled_date < todayISO() && <Badge variant="destructive">Overdue</Badge>}
+                {workoutDayLabel(a.scheduled_date, todayISO()) && <Badge variant={a.scheduled_date < todayISO() ? "destructive" : "secondary"}>{workoutDayLabel(a.scheduled_date, todayISO())}</Badge>}
                 <Button size="icon" variant="ghost" aria-label="Remove assignment"
                   onClick={async () => { await supabase.from("client_workouts").delete().eq("id", a.id); refresh(); }}><Trash2 /></Button>
               </li>
@@ -120,6 +125,7 @@ function ClientDetail() {
         )}
       </Section>
 
+      <CoachNutritionSnapshot clientId={clientId} />
       <Button asChild variant="outline" className="mb-5"><Link to="/coach/diary/$clientId" params={{ clientId }}>Food diary & history</Link></Button>
 
       <div className="grid gap-6 md:grid-cols-2">

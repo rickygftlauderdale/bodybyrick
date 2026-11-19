@@ -16,6 +16,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { decideClient, getShareLink, inviteClient, updateShareLink, undoClientRemoval } from "@/lib/coach.functions";
 import { checkClientRemovals } from "@/lib/client-access.functions";
 import { checkinDue, fmtDate, todayISO, useMe } from "@/lib/me";
+import { currentBoardRows, workoutCounts } from "@/lib/coach-dashboard";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { RICK_ID, selfClientName } from "@/lib/self-training";
 
 export const Route = createFileRoute("/_authenticated/coach/")({
@@ -49,20 +51,21 @@ function useDashboard(coachId?: string) {
         supabase.from("checkins").select("id, client_id, created_at, coach_reply").order("created_at", { ascending: false }),
       ]);
       const ids = (links.data ?? []).map((l) => l.client_id);
-      const [{ data: profiles }, { data: subs }, { data: liveSubs }, { data: exceptions }] = ids.length
+      const [{ data: profiles }, { data: subs }, { data: liveSubs }, { data: exceptions }, { data: diary }] = ids.length
         ? await Promise.all([
             supabase.from("profiles").select("id, full_name, email").in("id", ids),
             supabase.from("subscriptions").select("user_id, status, current_period_end, cancel_at, created_at").in("user_id", ids).eq("environment", paymentsEnv()).order("created_at", { ascending: false }),
             supabase.from("subscriptions").select("*").in("user_id", ids).eq("environment", "live"),
             supabase.from("client_billing_exceptions").select("client_id").in("client_id", ids),
+            supabase.from("food_diary_entries").select("client_id, diary_date").in("client_id", ids).order("diary_date", { ascending: false }),
           ])
-        : [{ data: [] }, { data: [] }, { data: [] }, { data: [] }];
+        : [{ data: [] }, { data: [] }, { data: [] }, { data: [] }, { data: [] }];
       const names = Object.fromEntries((profiles ?? []).map((p) => [p.id, selfClientName(p.id, p.full_name || p.email)]));
       const billing: Record<string, ReturnType<typeof billingFlag>> = {};
       for (const id of ids) billing[id] = billingFlag((subs ?? []).find((s) => s.user_id === id));
       const covered = Object.fromEntries(ids.map(id => [id, !!exceptions?.some(e => e.client_id === id) || !!liveSubs?.some(s => s.user_id === id && verifiedSubscriptionAccess(s))]));
       const all = links.data ?? [];
-      return { pending: all.filter((l) => l.status === "pending" && l.client_id !== RICK_ID), links: all.filter((l) => ["active", "leaving"].includes(l.status)), assignments: (assignments.data ?? []).filter(a => a.client_id !== RICK_ID), sessions: (sessions.data ?? []).filter(s => s.client_id !== RICK_ID), checkins: (checkins.data ?? []).filter(c => c.client_id !== RICK_ID), names, billing, covered };
+      return { pending: all.filter((l) => l.status === "pending" && l.client_id !== RICK_ID), links: all.filter((l) => ["active", "leaving"].includes(l.status)), allAssignments: assignments.data ?? [], allCheckins: checkins.data ?? [], diary: diary ?? [], assignments: currentBoardRows(assignments.data ?? [], all), sessions: currentBoardRows(sessions.data ?? [], all), checkins: currentBoardRows(checkins.data ?? [], all), names, billing, covered };
     },
   });
 }
@@ -81,6 +84,32 @@ function CoachDashboard() {
 
   return (
     <AppShell title="Dashboard">
+      <Tabs defaultValue="clients"><TabsList className="mb-5 grid w-full grid-cols-2"><TabsTrigger value="clients">Clients</TabsTrigger><TabsTrigger value="inbox">Inbox</TabsTrigger></TabsList>
+      <TabsContent value="clients">
+      <Section title="Clients" action={<div className="flex gap-2"><ShareLinkDialog /><InviteDialog /></div>}>
+        {data.links.length === 0 ? <Empty>Invite your first client to get started.</Empty> : (
+          <List>
+            {data.links.map((l) => {
+              const last = data.allCheckins.find((c) => c.client_id === l.client_id);
+              const counts = workoutCounts(data.allAssignments, l.client_id, today);
+              const diary = data.diary.find(d => d.client_id === l.client_id);
+              const due = checkinDue(last?.created_at ?? null, l.checkin_interval_weeks);
+              return (
+                <li key={l.client_id}>
+                <Link to="/coach/clients/$clientId" params={{ clientId: l.client_id }} className="flex flex-wrap items-center justify-between gap-2 p-3">
+                  <div className="min-w-0 flex-1"><span className="font-semibold">{names[l.client_id] ?? "Client"}</span><p className="mt-1 text-xs text-muted-foreground">{counts.today} due today · {counts.overdue} overdue</p><p className="mt-1 text-xs text-muted-foreground">{diary ? `Diary ${fmtDate(diary.diary_date)}` : "No diary yet"} · {last ? `Check-in ${fmtDate(last.created_at)}` : "No check-in yet"}</p></div>
+                  {l.client_id !== RICK_ID && (l.status === "leaving" ? <Badge variant="outline">Leaving on {fmtDate(l.ends_at)}</Badge> : <BillingBadge flag={data.billing[l.client_id]} trialEndsAt={l.trial_ends_at} covered={data.covered[l.client_id]} />)}
+                </Link>
+                {l.client_id !== RICK_ID && l.status === "leaving" && <UndoRemoval clientId={l.client_id} />}
+                {l.client_id !== RICK_ID && <div className="px-3 pb-3 text-xs text-muted-foreground">Check-in every {l.checkin_interval_weeks === 2 ? "2 weeks" : "week"}{due.due ? " · Check-in due" : ""}</div>}
+                </li>
+              );
+            })}
+          </List>
+        )}
+      </Section>
+
+      </TabsContent><TabsContent value="inbox">
       <div className="mb-6 grid grid-cols-3 gap-2">
         <Stat n={needsFeedback.length} label="To review" />
         <Stat n={notSubmitted.length} label="Not submitted" />
@@ -116,27 +145,6 @@ function CoachDashboard() {
         )}
       </Section>
 
-      <Section title="Clients" action={<div className="flex gap-2"><ShareLinkDialog /><InviteDialog /></div>}>
-        {data.links.length === 0 ? <Empty>Invite your first client to get started.</Empty> : (
-          <List>
-            {data.links.map((l) => {
-              const last = data.checkins.find((c) => c.client_id === l.client_id);
-              const due = checkinDue(last?.created_at ?? null, l.checkin_interval_weeks);
-              return (
-                <li key={l.client_id}>
-                <Link to="/coach/clients/$clientId" params={{ clientId: l.client_id }} className="flex flex-wrap items-center justify-between gap-2 p-3">
-                  <span className="font-semibold">{names[l.client_id] ?? "Client"}</span>
-                  {l.client_id !== RICK_ID && (l.status === "leaving" ? <Badge variant="outline">Leaving on {fmtDate(l.ends_at)}</Badge> : <BillingBadge flag={data.billing[l.client_id]} trialEndsAt={l.trial_ends_at} covered={data.covered[l.client_id]} />)}
-                </Link>
-                {l.client_id !== RICK_ID && l.status === "leaving" && <UndoRemoval clientId={l.client_id} />}
-                {l.client_id !== RICK_ID && <div className="px-3 pb-3 text-xs text-muted-foreground">Check-in every {l.checkin_interval_weeks === 2 ? "2 weeks" : "week"}{due.due ? " · Check-in due" : ""}</div>}
-                </li>
-              );
-            })}
-          </List>
-        )}
-      </Section>
-
       <Section title="Upcoming assigned">
         {upcoming.length === 0 ? <Empty>No upcoming workouts.</Empty> : (
           <List>
@@ -147,6 +155,7 @@ function CoachDashboard() {
           </List>
         )}
       </Section>
+      </TabsContent></Tabs>
     </AppShell>
   );
 }
