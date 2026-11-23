@@ -32,7 +32,7 @@ function PastSession() {
       ) : (
         <p className="mb-4 text-sm text-muted-foreground">Your coach hasn't left feedback yet.</p>
       )}
-      <SessionView sets={data.session_sets} comment={data.client_comment} />
+      <SessionView sets={data.session_sets} comment={data.client_comment} clientWorkoutId={data.client_workout_id} />
     </AppShell>
   );
 }

@@ -19,6 +19,7 @@ import { formatPrescription } from "@/lib/program-prescriptions";
 import { formatTarget } from "@/lib/set-targets";
 import { loggerTotals, removableExtra, savedSet, targetSummary } from "@/lib/logger-presentation";
 import { ExerciseVideo } from "@/components/ExerciseVideo";
+import { SwapExercise } from "@/components/SwapExercise";
 import { libraryQuery } from "@/lib/library";
 import { displayWeight } from "@/lib/units";
 import { buildSessionSetRow, collectSessionSetRows, type SessionSetCell } from "@/lib/logger-sets";
@@ -64,7 +65,7 @@ function LogWorkout() {
   const [elapsed, setElapsed] = useState(0);
   const [confirming, setConfirming] = useState(false);
   const [submitError, setSubmitError] = useState("");
-  const library = qc.getQueryData(libraryQuery.queryKey);
+  const { data: library } = useQuery(libraryQuery);
   useEffect(() => {
     if (!timerRunning) return;
     const interval = window.setInterval(() => setElapsed(value => value + 1), 1000);
@@ -168,7 +169,7 @@ function LogWorkout() {
         const previousSession = data.prev.find(s => s.session_sets.some(set => previousSets.includes(set)));
         const media = library?.exercises.find(exercise => exercise.id === e.exercise_id);
         return <section key={e.id}>
-          <div className="mb-4 flex items-start gap-3"><span className="exercise-badge mt-1">{String.fromCharCode(65 + page)}</span><div className="min-w-0"><h2 className="text-3xl font-bold leading-tight">{e.name}</h2><p className="mt-1 font-semibold text-primary">{targetSummary(e.sets)}</p></div></div>
+          <div className="mb-4 flex items-start gap-3"><span className="exercise-badge mt-1">{String.fromCharCode(65 + page)}</span><div className="min-w-0 flex-1"><h2 className="text-3xl font-bold leading-tight">{e.name}</h2>{e.original_exercise_name && <p className="text-xs text-muted-foreground">Swapped from {e.original_exercise_name}</p>}<p className="mt-1 font-semibold text-primary">{targetSummary(e.sets)}</p></div>{!locked && <SwapExercise exercise={e} beforeOpen={saveAll} />}</div>
           {media && (media.video_url || media.video_path) && <div className="mb-5 overflow-hidden rounded-lg"><ExerciseVideo exercise={media} /></div>}
           {previousSets.length > 0 && <div className="mb-5 rounded-lg bg-card p-4"><div className="mb-2 text-[10px] font-bold text-muted-foreground">LAST TIME {previousSession && `· ${new Date(previousSession.submitted_at ?? previousSession.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}`}</div><p className="text-sm font-semibold">{previousSets.map(last => `${last.weight == null ? "–" : displayWeight(last.weight, unit)} ${unit} × ${last.reps ?? "–"}`).join(", ")}</p></div>}
           {e.notes && <p className="mb-2 whitespace-pre-line text-sm text-muted-foreground">{e.notes}</p>}

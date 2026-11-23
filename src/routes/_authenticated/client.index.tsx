@@ -16,6 +16,7 @@ import { fmtDate, todayISO, useMe } from "@/lib/me";
 import { formatTarget } from "@/lib/set-targets";
 import { dateFromIso, dotCount, exerciseLabel, isoFromDate, weekOf } from "@/lib/training";
 import { cn } from "@/lib/utils";
+import { SwapExercise } from "@/components/SwapExercise";
 
 export const Route = createFileRoute("/_authenticated/client/")({
   head: () => pageHead("Training", "Your scheduled Body By Rick training sessions."),
@@ -37,7 +38,7 @@ function Training() {
     queryFn: async () => {
       if (!me) throw new Error("Sign in to see workouts.");
       const [w, s] = await Promise.all([
-        supabase.from("client_workouts").select("id, scheduled_date, original_date, status, title, instructions, week, day, program_name, cover_url, client_blocks(id, position, section_type, kind, client_exercises(id, position, name, client_sets(*)))").eq("client_id", me.id).order("scheduled_date"),
+        supabase.from("client_workouts").select("id, scheduled_date, original_date, status, title, instructions, week, day, program_name, cover_url, client_blocks(id, position, section_type, kind, client_exercises(id, position, name, exercise_id, notes, original_exercise_name, client_sets(*)))").eq("client_id", me.id).order("scheduled_date"),
         supabase.from("workout_sessions").select("id, status, client_comment, client_workout_id").eq("client_id", me.id).not("client_workout_id", "is", null),
       ]);
       if (w.error) throw w.error; if (s.error) throw s.error;
@@ -110,7 +111,7 @@ function Training() {
         <div className="space-y-4">
           {onDay(selected).map((w) => {
             const s = session(w);
-            const skipped = w.status === "skipped", done = w.status === "submitted";
+            const skipped = w.status === "skipped", done = w.status === "submitted" || s?.status === "submitted";
             const blocks = [...w.client_blocks].sort((a, b) => a.position - b.position);
             return (
               <article key={w.id} className={cn("rounded-lg bg-card p-4", skipped && "opacity-60")}>
@@ -150,7 +151,8 @@ function Training() {
                         return (
                           <div key={e.id} className="flex items-start gap-3 border-b border-border py-4 last:border-0">
                             <span className="exercise-badge mt-1">{exerciseLabel(i, b.kind, j)}</span>
-                            <div className="min-w-0 flex-1"><div className="mb-1 text-[10px] font-semibold uppercase text-muted-foreground">{b.section_type}</div><div className="font-bold">{e.name}</div><div className="mt-1 text-sm font-semibold text-primary">{targetText}</div></div>
+                            <div className="min-w-0 flex-1"><div className="mb-1 text-[10px] font-semibold uppercase text-muted-foreground">{b.section_type}</div><div className="font-bold">{e.name}</div>{e.original_exercise_name && <p className="text-xs text-muted-foreground">Swapped from {e.original_exercise_name}</p>}<div className="mt-1 text-sm font-semibold text-primary">{targetText}</div></div>
+                            {!done && !skipped && <SwapExercise exercise={{ ...e, sets }} />}
                           </div>
                         );
                       })}

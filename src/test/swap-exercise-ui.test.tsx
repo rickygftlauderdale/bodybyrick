@@ -1,0 +1,30 @@
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { vi, beforeEach, it, expect } from "vitest";
+import type { SetTarget } from "@/lib/programs";
+const state = vi.hoisted(() => ({ rpc: vi.fn(), invalidate: vi.fn(), before: vi.fn() }));
+vi.mock("@/lib/library", () => ({ libraryQuery: { queryKey: ["exercise-library"] } }));
+vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: state.rpc } }));
+vi.mock("@tanstack/react-query", () => ({ useQuery: () => ({ data: { exercises: [{ id: "alternate", name: "Lunge" }, { id: "other", name: "Bike" }], alternates: [{ exercise_id: "original", alternate_id: "alternate" }] } }), useQueryClient: () => ({ invalidateQueries: state.invalidate }) }));
+import { SwapExercise } from "@/components/SwapExercise";
+const sets: SetTarget[] = [{id:"set",exercise_row_id:"row",set_number:1,reps_min:8,reps_max:10,duration_sec:null,duration_max_sec:null,target_weight_kg:50,rpe:8,rpe_max:null,rir:null,rir_max:null,pct_1rm:null,rest_sec:90,rest_max_sec:null,per_side:null,note:"Keep"}];
+const exercise = { id: "row", name: "Squat", exercise_id: "original", notes: "Original notes", sets };
+beforeEach(() => { vi.clearAllMocks(); state.rpc.mockResolvedValue({ error: null }); });
+it("saves progress before opening, then swaps library identity without replacing targets", async () => {
+  render(<SwapExercise exercise={exercise} beforeOpen={state.before} />);
+  fireEvent.click(screen.getByRole("button", {name:"Swap Squat"}));
+  await screen.findByRole("dialog"); expect(state.before).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole("button", {name:"Lunge"}));
+  fireEvent.click(screen.getByRole("button", {name:"Confirm swap"}));
+  await waitFor(() => expect(state.rpc).toHaveBeenCalledWith("swap_client_exercise", {p_exercise_row_id:"row",p_new_exercise_id:"alternate",p_notes:"Original notes"}));
+});
+it("custom name is required and optional target edits preserve canonical weight and rest", async () => {
+  render(<SwapExercise exercise={exercise} />);
+  fireEvent.click(screen.getByRole("button", {name:"Swap Squat"})); await screen.findByRole("dialog");
+  fireEvent.click(screen.getByRole("button", {name:"Add custom exercise"}));
+  expect(screen.getByRole("button", {name:"Confirm swap"}).hasAttribute("disabled")).toBe(true);
+  fireEvent.change(screen.getByLabelText("Custom exercise name"), {target:{value:" Hill walk "}});
+  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.change(screen.getByLabelText("Set 1 Time seconds"), {target:{value:"120"}});
+  fireEvent.click(screen.getByRole("button", {name:"Confirm swap"}));
+  await waitFor(() => expect(state.rpc).toHaveBeenCalledWith("swap_client_exercise", expect.objectContaining({p_custom_name:"Hill walk",p_sets:[expect.objectContaining({duration_sec:120,target_weight_kg:50,rest_sec:90})]})));
+});

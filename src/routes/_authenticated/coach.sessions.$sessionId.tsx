@@ -36,7 +36,7 @@ function CoachSession() {
       <div className="eyebrow mb-3">
         {data.clientName} · {fmtDate(data.session_date)} · {data.status === "submitted" ? `submitted ${fmtDate(data.submitted_at)}` : "in progress"}
       </div>
-      <SessionView sets={data.session_sets} comment={data.client_comment} />
+      <SessionView sets={data.session_sets} comment={data.client_comment} clientWorkoutId={data.client_workout_id} />
       <p className="mt-3 text-xs text-muted-foreground">Results are client-reported.</p>
       {data.status === "submitted" && (
         <div className="mt-6">

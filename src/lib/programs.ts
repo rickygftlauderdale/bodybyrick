@@ -4,7 +4,7 @@ import type { Tables, Json } from "@/integrations/supabase/types";
 import { formatTarget } from "@/lib/set-targets";
 
 export type SetTarget = Tables<"program_sets">;
-export type ExerciseRow = Omit<Tables<"program_exercises">, "assistant_group" | "assistant_target"> & { assistant_group?: string | null; assistant_target?: string | null; sets: SetTarget[] };
+export type ExerciseRow = Omit<Tables<"program_exercises">, "assistant_group" | "assistant_target"> & { original_exercise_name?: string | null; assistant_group?: string | null; assistant_target?: string | null; sets: SetTarget[] };
 export type BlockRow = Tables<"program_blocks"> & { exercises: ExerciseRow[] };
 export type WorkoutTree = { id: string; title: string; instructions: string; week: number; day: number; blocks: BlockRow[] };
 export const programsQuery = queryOptions({ queryKey: ["programs"], queryFn: async () => {

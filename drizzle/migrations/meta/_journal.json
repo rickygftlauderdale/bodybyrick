@@ -253,6 +253,13 @@
       "when": 1795104474475,
       "tag": "0035_coach_assignable_workouts",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1795463273968,
+      "tag": "0036_swap_client_exercise",
+      "breakpoints": true
     }
   ]
 }

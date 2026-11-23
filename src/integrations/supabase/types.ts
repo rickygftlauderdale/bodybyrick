@@ -7,11 +7,6 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instantiate createClient with right options
-  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
-  __InternalSupabase: {
-    PostgrestVersion: "14.18"
-  }
   public: {
     Tables: {
       assignments: {
@@ -343,8 +338,12 @@ export type Database = {
           instructions: string
           name: string
           notes: string
+          original_exercise_id: string | null
+          original_exercise_name: string | null
           position: number
           source_exercise_id: string | null
+          swapped_at: string | null
+          swapped_by: string | null
         }
         Insert: {
           block_id: string
@@ -353,8 +352,12 @@ export type Database = {
           instructions?: string
           name: string
           notes?: string
+          original_exercise_id?: string | null
+          original_exercise_name?: string | null
           position?: number
           source_exercise_id?: string | null
+          swapped_at?: string | null
+          swapped_by?: string | null
         }
         Update: {
           block_id?: string
@@ -363,8 +366,12 @@ export type Database = {
           instructions?: string
           name?: string
           notes?: string
+          original_exercise_id?: string | null
+          original_exercise_name?: string | null
           position?: number
           source_exercise_id?: string | null
+          swapped_at?: string | null
+          swapped_by?: string | null
         }
         Relationships: [
           {
@@ -377,6 +384,13 @@ export type Database = {
           {
             foreignKeyName: "client_exercises_exercise_id_fkey"
             columns: ["exercise_id"]
+            isOneToOne: false
+            referencedRelation: "exercises"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_exercises_original_exercise_id_fkey"
+            columns: ["original_exercise_id"]
             isOneToOne: false
             referencedRelation: "exercises"
             referencedColumns: ["id"]
@@ -1458,6 +1472,16 @@ export type Database = {
         Args: { p: Json; p_coach: string }
         Returns: boolean
       }
+      swap_client_exercise: {
+        Args: {
+          p_custom_name?: string
+          p_exercise_row_id: string
+          p_new_exercise_id?: string
+          p_notes?: string
+          p_sets?: Json
+        }
+        Returns: Json
+      }
     }
     Enums: {
       app_role: "coach" | "client"
@@ -1592,3 +1616,4 @@ export const Constants = {
     },
   },
 } as const
+

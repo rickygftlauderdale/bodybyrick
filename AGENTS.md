@@ -32,6 +32,6 @@
 - Workout editors compute row-id diffs and save them atomically through an RLS-enforced SQL function; unchanged rows and canonical targets are untouched. Why: saves retain identity and cannot partially replace a workout.
 - Logger reads client copies; shared set helpers save reps/weight with optional time and nullable set links; submit errors stay visible. Legacy data stays preserved. Why: timed targets must not block partial logs.
 - P2 database regression tests run the actual migrations in isolated PGlite, never against production client data. Why: assignment/deletion isolation and permission rules can be tested without modifying existing clients.
-- Clients change only scheduled_date and assigned/skipped status on their own copies, enforced by `guard_client_workout_edit`; original_date keeps the first date and started copies stay prescription-locked. Why: moving or skipping must never alter targets or logs.
+- Clients move/skip own copies via `guard_client_workout_edit` (original_date keeps the first date), or swap own unsubmitted exercises via `swap_client_exercise`. Started copies are otherwise prescription-locked. Why: templates, other clients and logged results stay unchanged.
 
 - Client chrome uses AppShell tokens including portals; logger state preserves canonical saves. Ricardo-only self view keeps coach identity and RLS, defaults /app to coach. Why: presentation never grants access.
