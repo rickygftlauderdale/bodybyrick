@@ -1,7 +1,7 @@
 import { Link, Navigate, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { Bell, Dumbbell, Home, LayoutList, LogOut, History, BookOpen, User, MessageCircle } from "lucide-react";
+import { Bell, Dumbbell, Home, LayoutList, LogOut, History, BookOpen, User, MessageCircle, Utensils } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/lib/me";
@@ -69,6 +69,7 @@ export function AppShell({ title, back, children }: { title: string; back?: Reac
           { to: "/me", label: "Me", icon: User },
         ] : [
           { to: "/client", label: "Training", icon: Dumbbell },
+          { to: "/client/diary", label: "Food diary", icon: Utensils },
           { to: "/client/history", label: "History", icon: History },
           { to: "/client/chat", label: "Chat", icon: MessageCircle },
           { to: "/library", label: "Library", icon: BookOpen },

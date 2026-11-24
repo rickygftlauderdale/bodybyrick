@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { CalendarDays, ChevronDown, MessageSquare, MoreHorizontal, Play, Info, Plus } from "lucide-react";
+import { CalendarDays, ChevronDown, MessageSquare, MoreHorizontal, Play, Info, Plus, Utensils } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell, Empty, Loading, pageHead } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -92,6 +92,7 @@ function Training() {
   return (
     <AppShell title="Training">
       {header}
+      <Link to="/client/diary" className="mb-5 flex items-center gap-3 rounded-lg border border-primary/40 bg-card p-4 hover:bg-secondary"><Utensils className="h-6 w-6 text-primary" /><span className="flex-1"><span className="block text-lg font-bold">Food diary</span><span className="block text-sm text-muted-foreground">Log a meal by photo, voice or search</span></span></Link>
       <div className="mb-5 grid grid-cols-7 gap-1 text-center">
         {week.map((d, i) => {
           const items = onDay(d);

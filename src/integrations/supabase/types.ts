@@ -7,11 +7,6 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instantiate createClient with right options
-  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
-  __InternalSupabase: {
-    PostgrestVersion: "14.18"
-  }
   public: {
     Tables: {
       assignments: {
@@ -686,6 +681,24 @@ export type Database = {
           updated_at?: string
           video_path?: string | null
           video_url?: string | null
+        }
+        Relationships: []
+      }
+      food_ai_scan_usage: {
+        Row: {
+          count: number
+          usage_date: string
+          user_id: string
+        }
+        Insert: {
+          count?: number
+          usage_date: string
+          user_id: string
+        }
+        Update: {
+          count?: number
+          usage_date?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -1396,6 +1409,7 @@ export type Database = {
       can_view_template: { Args: { _template: string }; Returns: boolean }
       coach_of: { Args: { _client: string }; Returns: string }
       consume_assistant_request: { Args: { _key: string }; Returns: boolean }
+      consume_food_ai_scan: { Args: never; Returns: boolean }
       copy_program_workout: {
         Args: { _client: string; _date: string; _source: string }
         Returns: string
@@ -1621,3 +1635,4 @@ export const Constants = {
     },
   },
 } as const
+

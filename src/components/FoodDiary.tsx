@@ -6,6 +6,7 @@ import { AppShell } from "./AppShell";
 import { BarcodeScanner } from "./BarcodeScanner";
 import { DiaryTargetEditor } from "./DiaryTargetEditor";
 import { CustomFoodForm } from "./CustomFoodForm";
+import { MealScan } from "./MealScan";
 import { DiaryTotals } from "./DiaryTotals";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -42,6 +43,7 @@ export function FoodDiary({ clientId }: { clientId?: string }) {
   return <AppShell title={coach ? "Client food diary" : "Food diary"}>
     <>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-3xl font-bold">Daily nutrition</h2><p className="text-sm text-muted-foreground">{coach ? "Client-reported food history" : "Your food diary"}</p></div><div><Label htmlFor="diary-date">Date</Label><Input id="diary-date" type="date" value={date} onChange={e => { setDate(e.target.value); setAdd(false); }} /></div></div>
+      {clientView && !coach && !!owner && !!date && !add && <MealScan clientId={owner} date={date} onSaved={refresh} />}
       {diary.isPending ? <p role="status">Loading diary…</p> : diary.isError ? <div role="alert"><p>Unable to load this diary. It may not be available to your account.</p><Button variant="outline" onClick={() => diary.refetch()}>Retry</Button></div> : <>
         <DiaryTotals values={totals.values} targets={diary.data?.targets ?? null} />
         {totals.incomplete && <p role="status" className="mt-2 text-sm text-warning">Some nutrients are unavailable; affected daily totals are incomplete.</p>}
@@ -78,6 +80,7 @@ function FoodPicker({ meal, date, clientId, recent, favorites, onSaved, onClose 
   let computed = emptyNutrients(); let conversionError = "";
   if (food) try { computed = scaleFood(food, Number(amount), unit); } catch(e) { conversionError = e instanceof Error ? e.message : "Invalid amount"; }
   return <section className="my-5 border-y border-primary py-4" aria-label="Add food"><div className="mb-3 flex justify-between"><h3 className="text-xl font-bold capitalize">Add to {meal}</h3><Button variant="ghost" onClick={onClose}>Close</Button></div>
+    <MealScan compact clientId={clientId} date={date} meal={meal} onSaved={onSaved} />
     <form className="flex gap-2" onSubmit={e => { e.preventDefault(); void find(query, false); }}><Input aria-label="Search USDA foods" placeholder="Search USDA foods" value={query} onChange={e => setQuery(e.target.value)} /><Button type="submit" size="icon" aria-label="Search foods" disabled={busy || !query.trim()}><Search /></Button></form>
     <form className="mt-2 flex gap-2" onSubmit={e => { e.preventDefault(); void find(barcode, true); }}><Input aria-label="UPC or EAN barcode" inputMode="numeric" placeholder="UPC / EAN (all digits)" value={barcode} onChange={e => setBarcode(e.target.value)} /><Button type="submit" variant="outline" disabled={busy || !barcode}>Find</Button><Button type="button" variant="outline" size="icon" aria-label="Scan barcode" onClick={() => setScan(true)}><Camera /></Button></form>
     {scan && <BarcodeScanner onScan={scanned} onClose={() => setScan(false)} />}

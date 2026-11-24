@@ -260,6 +260,13 @@
       "when": 1795463273968,
       "tag": "0036_swap_client_exercise",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1795547940971,
+      "tag": "0037_food_ai_scan_cap",
+      "breakpoints": true
     }
   ]
 }
