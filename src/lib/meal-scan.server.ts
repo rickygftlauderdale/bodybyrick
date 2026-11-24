@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { parseFdc, searchMatches, usdaRequest } from "./usda.server";
-import { confidentFood } from "./assistant-food.server";
+import { clarifyFor, pickBest, stapleFor } from "./meal-scan-match";
 import type { Food } from "./food-diary";
-import { pickUnit, scanMessages, type ScanErrorCode, type ScanResult, type ScannedItem } from "./meal-scan";
+import { pickUnit, scanMessages, type Clarify, type ScanErrorCode, type ScanResult, type ScannedItem } from "./meal-scan";
 const GATEWAY = "https://ai.gateway.lovable.dev/v1";
 export const PARSE_MODEL = "google/gemini-3.1-flash-lite";
 export const TRANSCRIBE_MODEL = "openai/gpt-transcribe";
@@ -11,8 +11,8 @@ export class ScanError extends Error { constructor(public code: ScanErrorCode) {
 function gatewayError(status: number): ScanError { return new ScanError(status === 402 ? "credits" : status === 429 ? "rate" : status === 413 ? "too_large" : status === 400 ? "unsupported" : "ai"); }
 const est = z.number().finite().min(0).max(100000).nullable();
 export const foodsSchema = z.object({ foods: z.array(z.object({ name: z.string().trim().min(1).max(200), query: z.string().trim().min(1).max(200), amount: z.number().finite().positive().max(100000), unit: z.string().trim().min(1).max(60), calories: est, protein: est, carbs: est, fat: est })).max(12) });
-const jsonSchema = { type: "object", additionalProperties: false, required: ["foods"], properties: { foods: { type: "array", items: { type: "object", additionalProperties: false, required: ["name", "query", "amount", "unit", "calories", "protein", "carbs", "fat"], properties: { name: { type: "string" }, query: { type: "string", description: "Short generic USDA search query, e.g. 'egg whole cooked'" }, amount: { type: "number" }, unit: { type: "string", description: "g, oz, cup, slice, large, tbsp, serving…" }, calories: { type: ["number", "null"] }, protein: { type: ["number", "null"] }, carbs: { type: ["number", "null"] }, fat: { type: ["number", "null"] } } } } } };
-const SYSTEM = "Extract each distinct food or drink the person ate. Estimate a realistic amount and unit. Give per-item total calorie/protein/carbs/fat estimates for that amount, or null if unknown. Do not invent foods that are not mentioned or visible. Return an empty list if there is no food.";
+const jsonSchema = { type: "object", additionalProperties: false, required: ["foods"], properties: { foods: { type: "array", items: { type: "object", additionalProperties: false, required: ["name", "query", "amount", "unit", "calories", "protein", "carbs", "fat"], properties: { name: { type: "string", description: "Short food name exactly as said or clearly visible, e.g. 'chicken' or 'chicken breast'. Never add a cut, cooking method or preparation that was not stated or visible." }, query: { type: "string", description: "Short generic USDA search query using only what was said or visible, e.g. 'chicken', 'chicken breast', 'white rice', 'broccoli'. No invented cut or cooking method." }, amount: { type: "number" }, unit: { type: "string", description: "g, oz, cup, slice, large, tbsp, serving…" }, calories: { type: ["number", "null"] }, protein: { type: ["number", "null"] }, carbs: { type: ["number", "null"] }, fat: { type: ["number", "null"] } } } } } };
+const SYSTEM = "Extract each distinct food or drink the person ate. Estimate a realistic amount and unit. Give per-item total calorie/protein/carbs/fat estimates for that amount, or null if unknown. Do not invent foods that are not mentioned or visible. Return an empty list if there is no food. Never assume a cut, type, cooking method or preparation that was not said or clearly visible: if the person said only \"chicken\", name and query are both \"chicken\" (not \"chicken breast\"); keep \"chicken breast\" as \"chicken breast\". Do not add fried, grilled, skinless, breaded, etc. unless stated or visible. Keep queries short and generic.";
 export async function transcribe(audio: Uint8Array, mime: string, key: string, fetcher: typeof fetch = fetch): Promise<string> {
   const form = new FormData();
   const ext = mime.includes("webm") ? "webm" : mime.includes("wav") ? "wav" : mime.includes("mpeg") || mime.includes("mp3") ? "mp3" : mime.includes("ogg") ? "ogg" : "m4a";
@@ -35,19 +35,37 @@ export async function extractFoods(input: { transcript: string } | { image: stri
   const body = await res.json() as { choices?: { message?: { content?: string } }[] };
   try { return foodsSchema.parse(JSON.parse(body.choices?.[0]?.message?.content ?? "")).foods; } catch { throw new ScanError("ai"); }
 }
-export async function matchItems(foods: z.infer<typeof foodsSchema>["foods"], usdaKey: string | undefined, provider: typeof usdaRequest = usdaRequest): Promise<ScannedItem[]> {
-  return Promise.all(foods.map(async f => {
+type Provider = typeof usdaRequest;
+async function resolve(query: string, amount: number, unit: string, usdaKey: string | undefined, provider: Provider): Promise<{ food: Food; amount: number; unit: string } | "none" | "error"> {
+  const search = await provider(usdaKey, "foods/search", { query, pageSize: 20 });
+  if ("error" in search) return "error";
+  let candidates = searchMatches(search.data);
+  let { pick, preferred } = pickBest(query, candidates);
+  const staple = stapleFor(query);
+  if (staple && !preferred && staple.followUp !== query) {
+    const more = await provider(usdaKey, "foods/search", { query: staple.followUp, pageSize: 20 });
+    if (!("error" in more)) { const seen = new Set(candidates.map(c => c.id)); candidates = [...candidates, ...searchMatches(more.data).filter(c => !seen.has(c.id))]; ({ pick } = pickBest(query, candidates)); }
+  }
+  if (!pick) return "none";
+  const detail = await provider(usdaKey, `food/${pick.id}`);
+  if ("error" in detail) return "error";
+  const food: Food = parseFdc(detail.data);
+  return { food, ...pickUnit(food, amount, unit) };
+}
+export async function matchItems(foods: z.infer<typeof foodsSchema>["foods"], usdaKey: string | undefined, provider: Provider = usdaRequest): Promise<ScannedItem[]> {
+  return Promise.all(foods.map(async (f): Promise<ScannedItem> => {
     const estimate = [f.calories, f.protein, f.carbs, f.fat].every(v => v === null) ? null : { calories: f.calories, protein: f.protein, carbs: f.carbs, fat: f.fat };
     const base = { name: f.name, query: f.query, amount: f.amount, unit: f.unit, estimate };
-    const search = await provider(usdaKey, "foods/search", { query: f.query, pageSize: 20 });
-    if ("error" in search) return { ...base, food: null, candidates: [] };
-    const candidates = searchMatches(search.data);
-    const hit = confidentFood(f.query, candidates) ?? confidentFood(f.name, candidates);
-    if (hit) {
-      const detail = await provider(usdaKey, `food/${hit.id}`);
-      if (!("error" in detail)) { const food: Food = parseFdc(detail.data); const p = pickUnit(food, f.amount, f.unit); return { ...base, ...p, food, candidates: [] }; }
+    const spec = clarifyFor(f.name, f.query);
+    if (spec) {
+      const options: Clarify["options"] = [];
+      for (const o of spec.options.slice(0, 3)) { const r = await resolve(o.query, f.amount, f.unit, usdaKey, provider); if (typeof r === "object") options.push({ label: o.label, name: o.name, ...r }); }
+      if (options.length) return { ...base, food: null, candidates: [], clarify: { prompt: spec.prompt, options } };
     }
-    return { ...base, food: null, candidates: candidates.slice(0, 5) };
+    let r = await resolve(f.query, f.amount, f.unit, usdaKey, provider);
+    if (r === "none" && f.name !== f.query) r = await resolve(f.name, f.amount, f.unit, usdaKey, provider);
+    if (typeof r === "object") return { ...base, amount: r.amount, unit: r.unit, food: r.food, candidates: [] };
+    return { ...base, food: null, candidates: [] };
   }));
 }
 export type ScanDeps = { canRead: () => Promise<boolean>; consume: () => Promise<boolean>; aiKey?: string | undefined; usdaKey?: string | undefined; fetcher?: typeof fetch; usda?: typeof usdaRequest };

@@ -9,15 +9,15 @@ import { meals, portionUnits, scaleFood, type Food, type Meal } from "@/lib/food
 import { makeCustomFood } from "@/lib/custom-food";
 import { getFood, saveFood, searchFood } from "@/lib/food-diary.functions";
 import { scanMeal } from "@/lib/meal-scan.functions";
-import { MAX_AUDIO_BYTES, MAX_IMAGE_BYTES, MAX_RECORD_SECONDS, mealForTime, type Candidate, type Estimate, type ScannedItem } from "@/lib/meal-scan";
+import { MAX_AUDIO_BYTES, MAX_IMAGE_BYTES, MAX_RECORD_SECONDS, mealForTime, type Candidate, type Clarify, type Estimate, type ScannedItem } from "@/lib/meal-scan";
 import { toast } from "sonner";
-type Row = { key: number; name: string; amount: string; unit: string; food: Food | null; candidates: Candidate[]; estimate: Estimate | null };
+type Row = { key: number; name: string; amount: string; unit: string; food: Food | null; candidates: Candidate[]; estimate: Estimate | null; clarify: Clarify | null };
 type Stage = "idle" | "recording" | "processing" | "confirm";
 const MIC_DENIED = "Microphone access is off. On iPhone: Settings → Safari (or this app) → Microphone → Allow, then reload this page.";
 const CAM_DENIED = "Camera or photo access is off. On iPhone: Settings → Safari (or this app) → Camera → Allow, then reload this page.";
 const r1 = (v: number | null) => v === null ? "—" : Math.round(v * 10) / 10;
 let seq = 0;
-function toRow(i: ScannedItem): Row { return { key: ++seq, name: i.name, amount: String(i.amount), unit: i.unit, food: i.food, candidates: i.candidates, estimate: i.estimate }; }
+function toRow(i: ScannedItem): Row { return { key: ++seq, name: i.name, amount: String(i.amount), unit: i.unit, food: i.food, candidates: i.candidates, estimate: i.estimate, clarify: i.clarify ?? null }; }
 function blobToBase64(b: Blob): Promise<string> { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1] ?? ""); r.onerror = rej; r.readAsDataURL(b); }); }
 export function pickAudioType(): string { const MR = (globalThis as { MediaRecorder?: { isTypeSupported?: (t: string) => boolean } }).MediaRecorder; for (const t of ["audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/webm;codecs=opus", "audio/webm"]) if (MR?.isTypeSupported?.(t)) return t; return ""; }
 async function compressImage(file: File): Promise<Blob> {
@@ -92,8 +92,8 @@ export function MealScan({ clientId, date, meal: initialMeal, onSaved, compact }
   function update(key: number, patch: Partial<Row>) { setRows(rs => rs.map(r => r.key === key ? { ...r, ...patch } : r)); }
   function setFood(target: number | "new", food: Food, amount?: number) {
     const unit = food.basis === "serving" ? "serving" : "g"; const a = String(amount ?? (food.basis === "serving" ? 1 : 100));
-    if (target === "new") setRows(rs => [...rs, { key: ++seq, name: food.name, amount: a, unit, food, candidates: [], estimate: null }]);
-    else update(target, { food, amount: a, unit, candidates: [] });
+    if (target === "new") setRows(rs => [...rs, { key: ++seq, name: food.name, amount: a, unit, food, candidates: [], estimate: null, clarify: null }]);
+    else update(target, { food, amount: a, unit, candidates: [], clarify: null });
     setAdding(null); setCustom(null); setResults([]); setQ(""); if (target !== "new") setEditing(target);
   }
   async function pick(target: number | "new", id: number) { setBusy(true); try { const d = await detail({ data: id }); if (d.food) setFood(target, d.food); else setError(d.error ?? "Food details unavailable."); } catch { setError("Food details unavailable."); } finally { setBusy(false); } }
@@ -113,7 +113,7 @@ export function MealScan({ clientId, date, meal: initialMeal, onSaved, compact }
     <Button variant="outline" size="sm" onClick={() => setCustom(target)}>Add as custom food</Button>
     {custom === target && <CustomFoodForm onReady={(f, quantity) => setFood(target, f, quantity)} />}
   </div>;
-  const unmatched = rows.filter(r => !r.food).length;
+  const unmatched = rows.filter(r => !r.food).length, clarifying = rows.filter(r => !r.food && r.clarify).length, other = unmatched - clarifying;
   const big = compact ? "h-12 text-base" : "h-16 text-lg";
   return <section aria-label="Log by voice or photo" className="mb-4">
     <input ref={fileRef} type="file" accept="image/*" className="hidden" aria-label="Meal photo" onChange={e => { void onPhoto(e.target.files?.[0]); e.target.value = ""; }} />
@@ -136,18 +136,19 @@ export function MealScan({ clientId, date, meal: initialMeal, onSaved, compact }
       <div><Label htmlFor="scan-meal">Meal</Label><select id="scan-meal" className="mt-1 block w-full rounded-md border bg-background p-2 capitalize" value={meal} onChange={e => setMeal(e.target.value as Meal)}>{meals.map(m => <option key={m} value={m}>{m}</option>)}</select></div>
       {rows.length === 0 && <p className="text-sm text-muted-foreground">No items. Add one below or scan again.</p>}
       <ul className="divide-y">{rows.map(r => { const n = nutr(r); return <li key={r.key} className="py-3">
-        <div className="flex items-start gap-2"><button type="button" className="min-w-0 flex-1 text-left" aria-label={`Edit ${r.name}`} onClick={() => setEditing(editing === r.key ? null : r.key)}>
-          <p className="font-semibold">{r.food?.name ?? r.name}</p>
-          <p className="text-xs text-muted-foreground">{r.amount} {r.unit}{r.food ? ` · ${r.food.source}` : ""}</p>
+        <div className="flex items-start gap-2"><div className="min-w-0 flex-1">
+          <p className="font-semibold capitalize">{r.name}</p>
+          {r.food ? <button type="button" className="text-left text-xs text-muted-foreground underline-offset-2 hover:underline" aria-label={`Edit ${r.name}`} onClick={() => setEditing(editing === r.key ? null : r.key)}>{r.amount} {r.unit}</button> : <p className="text-xs text-muted-foreground">{r.amount} {r.unit}</p>}
           {n ? <p className="text-sm">{r1(n.calories)} kcal · P {r1(n.protein)} · C {r1(n.carbs)} · F {r1(n.fat)}</p> : r.food && <p className="text-sm text-warning">Check amount and unit</p>}
-        </button><Button variant="ghost" size="icon" aria-label={`Delete ${r.name}`} onClick={() => setRows(rs => rs.filter(x => x.key !== r.key))}><Trash2 className="h-4 w-4" /></Button></div>
-        {!r.food && <div className="mt-2 rounded bg-secondary/40 p-2 text-sm">
-          <p>We couldn't confidently match “{r.name}”. Pick the closest food, search, or add it as a custom food.</p>
-          {r.candidates.length > 0 && <ul className="mt-1">{r.candidates.map(c => <li key={c.id}><Button variant="ghost" size="sm" className="h-auto whitespace-normal text-left" disabled={busy} onClick={() => pick(r.key, c.id)}>{c.name}{c.brand && ` · ${c.brand}`}</Button></li>)}</ul>}
-          <div className="mt-1 flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={() => { setAdding(r.key); setQ(r.name); setResults([]); }}>Search</Button>
-          {r.estimate && <Button size="sm" variant="outline" onClick={() => { try { setFood(r.key, makeCustomFood({ name: `${r.name} (estimate)`, servingDescription: `${r.amount} ${r.unit}`, quantity: 1, calories: r.estimate!.calories ?? 0, protein: r.estimate!.protein ?? 0, carbs: r.estimate!.carbs ?? 0, fat: r.estimate!.fat ?? 0 }).food, 1); } catch { setError("Couldn't use that estimate."); } }}>Use AI estimate as custom food (~{r1(r.estimate.calories)} kcal)</Button>}</div>
-          {adding === r.key && finder(r.key)}
+          {r.food && <button type="button" className="text-xs font-semibold text-primary underline-offset-2 hover:underline" aria-label={`Change ${r.name}`} onClick={() => { setAdding(adding === r.key ? null : r.key); setQ(r.name); setResults([]); }}>Change</button>}
+        </div><Button variant="ghost" size="icon" aria-label={`Delete ${r.name}`} onClick={() => setRows(rs => rs.filter(x => x.key !== r.key))}><Trash2 className="h-4 w-4" /></Button></div>
+        {!r.food && r.clarify && <div className="mt-2 text-sm"><p>{r.clarify.prompt}</p><div className="mt-1 flex flex-wrap gap-2">{r.clarify.options.slice(0, 3).map(o => <Button key={o.label} size="sm" variant="outline" className="rounded-full" onClick={() => update(r.key, { food: o.food, name: o.name, amount: String(o.amount), unit: o.unit, clarify: null })}>{o.label}</Button>)}</div></div>}
+        {!r.food && !r.clarify && <div className="mt-2 text-sm">
+          <p className="text-muted-foreground">No USDA match yet.</p>
+          <div className="mt-1 flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={() => { setAdding(r.key); setQ(r.name); setResults([]); }}>Search or add custom</Button>
+          {r.estimate && r.candidates.length === 0 && <Button size="sm" variant="outline" onClick={() => { try { setFood(r.key, makeCustomFood({ name: `${r.name} (estimate)`, servingDescription: `${r.amount} ${r.unit}`, quantity: 1, calories: r.estimate!.calories ?? 0, protein: r.estimate!.protein ?? 0, carbs: r.estimate!.carbs ?? 0, fat: r.estimate!.fat ?? 0 }).food, 1); } catch { setError("Couldn't use that estimate."); } }}>Use AI estimate (~{r1(r.estimate.calories)} kcal)</Button>}</div>
         </div>}
+        {adding === r.key && finder(r.key)}
         {r.food && editing === r.key && <div className="mt-2 grid grid-cols-2 gap-2">
           <div><Label htmlFor={`amt-${r.key}`}>Amount</Label><Input id={`amt-${r.key}`} type="number" min="0.001" step="any" value={r.amount} onChange={e => update(r.key, { amount: e.target.value })} /></div>
           <div><Label htmlFor={`unit-${r.key}`}>Unit</Label><select id={`unit-${r.key}`} className="mt-1 block w-full rounded-md border bg-background p-2" value={r.unit} onChange={e => update(r.key, { unit: e.target.value })}>{portionUnits(r.food).map(p => <option key={p.value} value={p.value}>{p.label}</option>)}</select></div>
@@ -155,7 +156,8 @@ export function MealScan({ clientId, date, meal: initialMeal, onSaved, compact }
       </li>; })}</ul>
       <Button variant="outline" onClick={() => { setAdding("new"); setQ(""); setResults([]); }}>Add another item</Button>
       {adding === "new" && finder("new")}
-      {unmatched > 0 && <p className="text-sm text-warning">Match or delete {unmatched} item{unmatched === 1 ? "" : "s"} before logging.</p>}
+      {clarifying > 0 && <p className="text-sm text-warning">Choose a cut for {clarifying} item{clarifying === 1 ? "" : "s"}.</p>}
+      {other > 0 && <p className="text-sm text-warning">Match or delete {other} item{other === 1 ? "" : "s"} before logging.</p>}
       <Button className="h-12 w-full text-lg" disabled={busy || !rows.length || unmatched > 0 || rows.some(r => !nutr(r))} onClick={logAll}>Log {rows.length} item{rows.length === 1 ? "" : "s"}</Button>
     </div>}
   </section>;
