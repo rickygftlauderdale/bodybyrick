@@ -1,0 +1,15 @@
+import { render, screen, cleanup, fireEvent } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+const state=vi.hoisted(()=>({path:"/me",me:{id:"c1",role:"client",name:"Client",email:"c@example.com",coachingAccess:true,linkStatus:"active",trialEndsAt:null,noCardTrialBanner:false,unit:"lb"}}));
+vi.mock("@/lib/me",()=>({useMe:()=>({data:state.me})}));
+vi.mock("@tanstack/react-router",()=>({createFileRoute:()=>(o:any)=>({options:o}),Link:({to,children}:any)=><a href={to}>{children}</a>,Navigate:()=>null,useNavigate:()=>vi.fn(),useRouterState:({select}:any)=>select({location:{pathname:state.path}})}));
+vi.mock("@tanstack/react-query",()=>({useQuery:()=>({data:0}),useQueryClient:()=>({})}));
+vi.mock("@/integrations/supabase/client",()=>({supabase:{}}));
+import { TutorialWelcome, TUTORIAL_KEY } from "@/components/Tutorial";
+import { Route } from "@/routes/_authenticated/me";
+afterEach(cleanup);
+beforeEach(()=>localStorage.clear());
+it("welcome shows for a client without the flag and goes away after Skip",()=>{render(<TutorialWelcome role="client" />);expect(screen.getByText("Watch a free tutorial")).toBeTruthy();fireEvent.click(screen.getByRole("button",{name:"Skip"}));expect(screen.queryByText("Watch a free tutorial")).toBeNull();expect(localStorage.getItem(TUTORIAL_KEY)).toBe("1");});
+it("welcome stays hidden once dismissed and for coaches",()=>{localStorage.setItem(TUTORIAL_KEY,"1");render(<TutorialWelcome role="client" />);expect(screen.queryByText("Watch a free tutorial")).toBeNull();cleanup();localStorage.clear();render(<TutorialWelcome role="coach" />);expect(screen.queryByText("Watch a free tutorial")).toBeNull();});
+it("Watch opens the inline, non-autoplay player",()=>{render(<TutorialWelcome role="client" />);fireEvent.click(screen.getByRole("button",{name:"Watch free tutorial"}));const v=document.querySelector("video")!;expect(v.getAttribute("src")).toBe("/tutorials/tutorial-720x1280.mp4");expect(v.hasAttribute("playsinline")).toBe(true);expect(v.autoplay).toBe(false);expect(v.muted).toBe(false);});
+it("Me page has a rewatch control that opens the player even after dismissal",()=>{localStorage.setItem(TUTORIAL_KEY,"1");const C=(Route as any).options.component;render(<C />);fireEvent.click(screen.getByRole("button",{name:/Watch free tutorial/}));expect(document.querySelector("video")).toBeTruthy();});

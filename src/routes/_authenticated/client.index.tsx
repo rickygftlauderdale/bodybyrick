@@ -17,6 +17,7 @@ import { formatTarget } from "@/lib/set-targets";
 import { dateFromIso, dotCount, exerciseLabel, isoFromDate, weekOf } from "@/lib/training";
 import { cn } from "@/lib/utils";
 import { SwapExercise } from "@/components/SwapExercise";
+import { TutorialWelcome } from "@/components/Tutorial";
 
 export const Route = createFileRoute("/_authenticated/client/")({
   head: () => pageHead("Training", "Your scheduled Body By Rick training sessions."),
@@ -91,6 +92,7 @@ function Training() {
 
   return (
     <AppShell title="Training">
+      <TutorialWelcome role={me?.role} />
       {header}
       <Link to="/client/diary" className="mb-5 flex items-center gap-3 rounded-lg border border-primary/40 bg-card p-4 hover:bg-secondary"><Utensils className="h-6 w-6 text-primary" /><span className="flex-1"><span className="block text-lg font-bold">Food diary</span><span className="block text-sm text-muted-foreground">Log a meal by photo, voice or search</span></span></Link>
       <div className="mb-5 grid grid-cols-7 gap-1 text-center">

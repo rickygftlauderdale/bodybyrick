@@ -11,6 +11,7 @@ import { EmbeddedPay, PaymentTestModeBanner, paymentsEnv } from "@/components/Bi
 import { PLANS, TRIAL_DAYS, noCardTrialOptions, planName, checkoutMode, type CheckoutMode } from "@/lib/billing";
 import { getStripeEnvironment } from "@/lib/stripe";
 import { fmtDate, useMe } from "@/lib/me";
+import { TutorialWelcome } from "@/components/Tutorial";
 import { cancelPlan, changePlan, createPlanCheckout, createSessionOfferCheckout, keepPlan, openBillingPortal } from "@/lib/payments.functions";
 
 export const Route = createFileRoute("/_authenticated/client/plans")({
@@ -88,6 +89,7 @@ function PlansPage() {
 
   return (
     <AppShell title="Your plan">
+      <TutorialWelcome role={me?.role} />
       <PaymentTestModeBanner />
       {me?.coachingAccess && <p className="mb-4 text-sm text-primary">Your coaching access is enabled.</p>}
       {!me?.coachingAccess && <p className="mb-4 text-sm text-muted-foreground">Choose a plan and complete checkout to unlock your workouts. Your account and workout history are kept.</p>}
