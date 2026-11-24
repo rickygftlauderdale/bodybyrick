@@ -7,7 +7,7 @@ import { runMealScan, matchItems } from "@/lib/meal-scan.server";
 import { scanMeal } from "@/lib/meal-scan.functions";
 import { mealForTime, pickUnit, MAX_IMAGE_BYTES } from "@/lib/meal-scan";
 import { RICK_ID } from "@/lib/self-training";
-const fdc=(id:number,description:string)=>({fdcId:id,description,dataType:"Foundation",foodNutrients:[{nutrient:{id:1008},amount:155},{nutrient:{id:1003},amount:13},{nutrient:{id:1005},amount:1.1},{nutrient:{id:1004},amount:11}],foodPortions:[{gramWeight:50,portionDescription:"1 large",modifier:"large",amount:1}]});
+const fdc=(id:number,description:string)=>({fdcId:id,description,dataType:"Foundation",foodNutrients:[{nutrient:{id:1008,unitName:"kcal"},amount:155},{nutrient:{id:1003,unitName:"g"},amount:13},{nutrient:{id:1005,unitName:"g"},amount:1.1},{nutrient:{id:1004,unitName:"g"},amount:11}],foodPortions:[{gramWeight:50,portionDescription:"1 large",modifier:"large",amount:1}]});
 function usda(search:Record<string,{fdcId:number;description:string;dataType:string}[]>){return vi.fn(async(_k:unknown,path:string,body?:{query:string})=>path==="foods/search"?{data:{foods:search[body!.query]??[]}}:{data:fdc(Number(path.split("/")[1]),"Egg, whole, cooked")}) as never;}
 const gateway=(foods:unknown[],transcript="two eggs")=>vi.fn(async(url:string)=>url.endsWith("/audio/transcriptions")?new Response(`data: {"type":"transcript.text.done","text":"${transcript}"}\n\n`):Response.json({choices:[{message:{content:JSON.stringify({foods})}}]}));
 const egg={name:"eggs",query:"egg whole cooked",amount:2,unit:"large",calories:150,protein:12,carbs:1,fat:10};
@@ -16,7 +16,7 @@ describe("runMealScan",()=>{
  it("rejects over the daily cap without any AI call",async()=>{const f=gateway([egg]);const r=await runMealScan(input,{canRead:async()=>true,consume:async()=>false,aiKey:"k",fetcher:f as never});expect(r).toMatchObject({ok:false,code:"cap"});expect(f).not.toHaveBeenCalled();});
  it("rejects users without diary access before consuming a scan",async()=>{const consume=vi.fn(async()=>true),f=gateway([egg]);expect(await runMealScan(input,{canRead:async()=>false,consume,aiKey:"k",fetcher:f as never})).toMatchObject({ok:false,code:"access"});expect(consume).not.toHaveBeenCalled();expect(f).not.toHaveBeenCalled();});
  it("transcribes, parses with flash-lite and uses a confident unique USDA match",async()=>{const f=gateway([egg]);const r=await runMealScan(input,{canRead:async()=>true,consume:async()=>true,aiKey:"k",fetcher:f as never,usda:usda({"egg whole cooked":[{fdcId:9,description:"Egg whole cooked",dataType:"Foundation"},{fdcId:8,description:"Egg white raw",dataType:"Foundation"}]})});
-  expect(r.ok&&r.transcript).toBe("two eggs");expect(r.ok&&r.items[0]?.food?.id).toBe(9);expect(r.ok&&r.items[0]?.unit).toBe("1 large");
+  expect(r.ok&&r.transcript).toBe("two eggs");expect(r.ok&&r.items[0]?.food?.id).toBe(9);expect(r.ok&&r.items[0]?.unit).toBe("1 × 1 large");
   const body=JSON.parse((f.mock.calls[1] as unknown as [string,{body:string}])[1].body);expect(body.model).toBe("google/gemini-3.1-flash-lite");
   const form=(f.mock.calls[0] as unknown as [string,{body:FormData}])[1].body;expect(form.get("model")).toBe("openai/gpt-transcribe");});
  it.each([[402,"credits"],[429,"rate"]])("maps gateway %s to friendly %s",async(status,code)=>{const f=vi.fn(async()=>new Response("x",{status}));expect(await runMealScan(input,{canRead:async()=>true,consume:async()=>true,aiKey:"k",fetcher:f as never})).toMatchObject({ok:false,code});});

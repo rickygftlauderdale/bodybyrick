@@ -116,7 +116,7 @@ export function MealScan({ clientId, date, meal: initialMeal, onSaved, compact }
   const unmatched = rows.filter(r => !r.food).length;
   const big = compact ? "h-12 text-base" : "h-16 text-lg";
   return <section aria-label="Log by voice or photo" className="mb-4">
-    <input ref={fileRef} type="file" accept="image/*" capture="environment" className="hidden" aria-label="Meal photo" onChange={e => { void onPhoto(e.target.files?.[0]); e.target.value = ""; }} />
+    <input ref={fileRef} type="file" accept="image/*" className="hidden" aria-label="Meal photo" onChange={e => { void onPhoto(e.target.files?.[0]); e.target.value = ""; }} />
     {(stage === "idle" || stage === "confirm") && <div className="grid grid-cols-2 gap-3">
       <Button className={big} onClick={() => fileRef.current?.click()}><Camera className="mr-2 h-6 w-6" />{stage === "confirm" && kind === "photo" ? "Retake photo" : "Scan photo"}</Button>
       <Button className={big} variant="secondary" onClick={startVoice}><Mic className="mr-2 h-6 w-6" />{stage === "confirm" && kind === "voice" ? "Re-record" : "Log by voice"}</Button>

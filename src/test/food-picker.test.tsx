@@ -5,6 +5,7 @@ import { FoodDiary } from "@/components/FoodDiary";
 const { api, viewState } = vi.hoisted(()=>({viewState:{self:false},api:{getDiary:vi.fn(),searchFood:vi.fn(),getFood:vi.fn(),saveFood:vi.fn(),copyMeal:vi.fn(),deleteFood:vi.fn(),favoriteFood:vi.fn()}}));
 vi.mock("@tanstack/react-start",()=>({useServerFn:(fn:unknown)=>fn}));
 vi.mock("@/lib/food-diary.functions",()=>api);
+vi.mock("@/lib/meal-scan.functions",()=>({scanMeal:vi.fn()}));
 vi.mock("@/lib/me",()=>({useMe:()=>({data:{id:viewState.self?"1fe3ff05-5438-40ba-a02b-fc96ced83984":"00000000-0000-0000-0000-000000000002",role:viewState.self?"coach":"client"}}),todayISO:()=>"2026-11-08"}));
 vi.mock("@/lib/use-training-view",()=>({useTrainingView:()=>({clientView:true,selfTraining:viewState.self})}));
 vi.mock("@/components/AppShell",()=>({AppShell:({children}:{children:React.ReactNode})=><main>{children}</main>}));

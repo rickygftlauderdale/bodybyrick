@@ -113,7 +113,7 @@ export function AppShell({ title, back, children }: { title: string; back?: Reac
               key={n.to}
               to={n.to}
               activeOptions={{ exact: n.to === "/coach" || n.to === "/client" }}
-              className="flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-semibold uppercase tracking-wider opacity-60"
+              className="flex flex-1 flex-col items-center min-w-0 gap-0.5 px-0.5 py-2.5 text-[10px] font-semibold uppercase tracking-tight opacity-60 sm:text-[11px] sm:tracking-wider"
               activeProps={{ className: "!opacity-100 text-volt" }}
             >
               {client && n.label === "Me" ? <span className="grid h-5 w-5 place-items-center rounded-full bg-secondary text-[9px] font-bold" aria-hidden="true">{initials}</span> : <n.icon className="h-5 w-5" />}
