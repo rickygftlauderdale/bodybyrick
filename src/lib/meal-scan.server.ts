@@ -64,8 +64,9 @@ async function resolve(query: string, amount: number, unit: string, usdaKey: str
   const food: Food = parseFdc(detail.data);
   return { food, ...pickUnit(food, amount, unit) };
 }
-export async function matchItems(foods: z.infer<typeof foodsSchema>["foods"], usdaKey: string | undefined, provider: Provider = usdaRequest, opts: { voice?: boolean } = {}): Promise<ScannedItem[]> {
-  return Promise.all(foods.map(async (f): Promise<ScannedItem> => {
+export async function matchItems(foods: z.input<typeof foodsSchema>["foods"], usdaKey: string | undefined, provider: Provider = usdaRequest, opts: { voice?: boolean } = {}): Promise<ScannedItem[]> {
+  return Promise.all(foods.map(async (raw): Promise<ScannedItem> => {
+    const f: Food0 = { ...raw, brand: raw.brand ?? null, packaged: raw.packaged ?? false, package_text: raw.package_text ?? null };
     const estimate = [f.calories, f.protein, f.carbs, f.fat].every(v => v === null) ? null : { calories: f.calories, protein: f.protein, carbs: f.carbs, fat: f.fat };
     const base = { name: f.name, query: f.query, amount: f.amount, unit: f.unit, estimate, ...(f.packaged ? { brand: f.brand, packaged: true } : {}) };
     if (f.packaged) {
