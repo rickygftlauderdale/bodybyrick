@@ -6,7 +6,7 @@ vi.mock("@zxing/browser", () => ({ BrowserMultiFormatReader: class { hints: unkn
 import { BarcodeScanner } from "@/components/BarcodeScanner";
 const track = { stop: vi.fn(), getCapabilities: () => ({ focusMode: ["continuous"] }), applyConstraints: vi.fn(async () => {}) };
 const stream = { getTracks: () => [track], getVideoTracks: () => [track] };
-function cam(impl: () => Promise<unknown>) { const gum = vi.fn(impl); Object.defineProperty(window, "isSecureContext", { value: true, configurable: true }); Object.defineProperty(navigator, "mediaDevices", { value: { getUserMedia: gum }, configurable: true }); return gum; }
+function cam(impl: () => Promise<unknown>) { const gum = vi.fn((_c?: unknown) => impl()); Object.defineProperty(window, "isSecureContext", { value: true, configurable: true }); Object.defineProperty(navigator, "mediaDevices", { value: { getUserMedia: gum }, configurable: true }); return gum; }
 const denied = () => Promise.reject(Object.assign(new Error("x"), { name: "NotAllowedError" }));
 class FakeImage { onload: (() => void) | null = null; naturalWidth = 3000; naturalHeight = 2000; set src(_v: string) { setTimeout(() => this.onload?.()); } }
 beforeEach(() => { vi.clearAllMocks(); (globalThis as { Image: unknown }).Image = FakeImage; URL.createObjectURL = vi.fn(() => "blob:x"); URL.revokeObjectURL = vi.fn(); HTMLMediaElement.prototype.play = vi.fn(async () => {}); HTMLCanvasElement.prototype.getContext = vi.fn(() => ({ drawImage: vi.fn() })) as never; });
