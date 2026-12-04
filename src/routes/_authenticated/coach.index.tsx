@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { QRCodeCanvas } from "qrcode.react";
 import { toast } from "sonner";
-import { ChevronRight, Share2, UserPlus } from "lucide-react";
+import { ChevronRight, Copy, Download, Share2, UserPlus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell, Empty, Loading, Section, pageHead } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,7 @@ import { decideClient, getShareLink, inviteClient, updateShareLink, undoClientRe
 import { checkClientRemovals } from "@/lib/client-access.functions";
 import { checkinDue, fmtDate, todayISO, useMe } from "@/lib/me";
 import { currentBoardRows, workoutCounts } from "@/lib/coach-dashboard";
+import { freeTrialJoinUrl, inviteJoinUrl } from "@/lib/coach-invite";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { RICK_ID, selfClientName } from "@/lib/self-training";
 
@@ -86,6 +88,7 @@ function CoachDashboard() {
     <AppShell title="Dashboard">
       <Tabs defaultValue="clients"><TabsList className="mb-5 grid w-full grid-cols-2"><TabsTrigger value="clients">Clients</TabsTrigger><TabsTrigger value="inbox">Inbox</TabsTrigger></TabsList>
       <TabsContent value="clients">
+      {me?.role === "coach" && <FreeTrialQrCard />}
       <Section title="Clients" action={<div className="flex gap-2"><ShareLinkDialog /><InviteDialog /></div>}>
         {data.links.length === 0 ? <Empty>Invite your first client to get started.</Empty> : (
           <List>
@@ -204,6 +207,80 @@ function Row(props: { to: any; params: any; title: string; sub?: string; badge?:
   );
 }
 
+function FreeTrialQrCard() {
+  const share = useServerFn(getShareLink);
+  const qrContainer = useRef<HTMLDivElement>(null);
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ["coach-share-link"],
+    queryFn: () => share(),
+  });
+  const link = data ? freeTrialJoinUrl(data.code) : "";
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(link);
+      toast.success("Free-trial link copied.");
+    } catch {
+      toast.error("Couldn't copy. Long-press the link to copy it.");
+    }
+  }
+
+  function downloadPng() {
+    const canvas = qrContainer.current?.querySelector("canvas");
+    if (!canvas) {
+      toast.error("The QR code isn't ready yet.");
+      return;
+    }
+    try {
+      const anchor = document.createElement("a");
+      anchor.href = canvas.toDataURL("image/png");
+      anchor.download = "body-by-rick-free-trial.png";
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      toast.success("QR code downloaded.");
+    } catch {
+      toast.error("Couldn't download the QR code.");
+    }
+  }
+
+  return (
+    <Section title="Free trial: scan to join">
+      <div className="rounded-xl border bg-card p-4">
+        {isLoading ? (
+          <p className="text-sm text-muted-foreground">Loading your free-trial QR code…</p>
+        ) : isError || !data ? (
+          <p className="text-sm text-muted-foreground">Your invite link couldn't be loaded. Try again shortly.</p>
+        ) : !data.active ? (
+          <p className="text-sm text-muted-foreground">Your invite link is off. Use the Share link control below to turn it back on.</p>
+        ) : (
+          <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
+            <div ref={qrContainer} className="shrink-0 overflow-hidden rounded-lg">
+              <QRCodeCanvas
+                value={link}
+                size={256}
+                marginSize={4}
+                level="M"
+                className="block h-40 w-40"
+                title="Free-trial sign-up QR code"
+                data-testid="free-trial-qr"
+              />
+            </div>
+            <div className="w-full min-w-0 flex-1 space-y-3">
+              <p className="text-sm text-muted-foreground">New clients can scan this code to start their 14-day free trial. No card needed.</p>
+              <p className="break-all font-mono text-xs">{link}</p>
+              <div className="grid grid-cols-2 gap-2">
+                <Button variant="outline" onClick={copyLink}><Copy />Copy</Button>
+                <Button variant="outline" onClick={downloadPng}><Download />Download PNG</Button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </Section>
+  );
+}
+
 function ShareLinkDialog() {
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<CheckoutMode>("trial");
@@ -216,7 +293,7 @@ function ShareLinkDialog() {
     queryFn: () => share(),
   });
 
-  const link = data ? `https://bodybyrick.lovable.app/join/${data.code}?mode=${mode}` : "";
+  const link = data ? inviteJoinUrl(data.code, mode) : "";
   const message = link ? `Train with me! ${mode === "trial" ? "Start your 14-day free trial now. No card needed." : "Choose a monthly plan and pay now without a trial after approval."} ${link}` : "";
 
   async function copy() {
