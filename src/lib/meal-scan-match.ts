@@ -1,5 +1,5 @@
 /** Pure USDA picker for voice/photo meal scans only (the assistant food-log API keeps its conservative matcher). */
-export type MatchCandidate = { id: number; name: string; brand: string; source: string };
+export type MatchCandidate = { id: number; name: string; brand: string; source: string; brandName?: string; brandOwner?: string; gtin?: string; size?: string };
 export type ClarifySpec = { prompt: string; options: { label: string; name: string; query: string }[] };
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const sing = (t: string) => t.endsWith("ies") && t.length > 4 ? t.slice(0, -3) + "y" : t.endsWith("oes") ? t.slice(0, -2) : t.length > 3 && t.endsWith("s") && !t.endsWith("ss") ? t.slice(0, -1) : t;
@@ -98,4 +98,33 @@ export function pickBest(query: string, candidates: MatchCandidate[]): { pick: M
     if (hits.length) return { pick: best(hits), preferred: true };
   }
   return { pick: best(candidates), preferred: false };
+}
+
+const FORMS = /\b(powder|mix|concentrate|bar|cereal|bulk)\b/;
+/** Brand-aware pick for packaged items: Branded only, needs a brand-token overlap when a brand is given; else null (never a generic fallback). */
+export function pickBranded(brand: string | null, query: string, candidates: MatchCandidate[], sizeHint?: string | null): MatchCandidate | null {
+  const bt = brand ? toks(brand) : new Set<string>();
+  const pt = [...toks(query)].filter(w => !bt.has(w));
+  const hintNum = sizeHint?.match(/\d+(?:\.\d+)?/)?.[0];
+  let best: MatchCandidate | null = null, bestScore = -Infinity;
+  for (const c of candidates) {
+    if (!/branded/i.test(c.source)) continue;
+    const brandSide = toks(`${c.brandName ?? ""} ${c.brandOwner ?? ""} ${c.brand} ${c.name}`);
+    const brandHits = [...bt].filter(w => brandSide.has(w)).length;
+    if (bt.size && !brandHits) continue;
+    const nt = toks(`${c.name} ${c.brandName ?? ""}`);
+    const prodHits = pt.filter(w => nt.has(w)).length;
+    if (pt.length && !prodHits) continue;
+    let s = brandHits * 3 + prodHits * 2 - norm(c.name).length * 0.02;
+    const form = norm(c.name).match(FORMS)?.[1];
+    if (form && !toks(query).has(form)) s -= 4;
+    if (hintNum && c.size && new RegExp(`(^|[^\\d.])${hintNum.replace(".", "\\.")}([^\\d]|$)`).test(c.size)) s += 2;
+    if (s > bestScore) { best = c; bestScore = s; }
+  }
+  return best;
+}
+/** Product words only (brand removed) for a second Branded search. */
+export function productWords(brand: string | null, query: string): string {
+  const bt = brand ? toks(brand) : new Set<string>();
+  return norm(query).split(" ").filter(w => w && !bt.has(sing(w))).join(" ");
 }

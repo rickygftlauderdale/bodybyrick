@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { parseFdc, searchMatches, usdaRequest } from "./usda.server";
-import { clarifyFor, pickBest, stapleFor } from "./meal-scan-match";
+import { clarifyFor, pickBest, pickBranded, productWords, stapleFor } from "./meal-scan-match";
 import type { Food } from "./food-diary";
 import { pickUnit, scanMessages, type Clarify, type ScanErrorCode, type ScanResult, type ScannedItem } from "./meal-scan";
 const GATEWAY = "https://ai.gateway.lovable.dev/v1";
@@ -10,9 +10,9 @@ const HINTS = "A person describing food they ate: eggs, toast, chicken breast, r
 export class ScanError extends Error { constructor(public code: ScanErrorCode) { super(scanMessages[code]); } }
 function gatewayError(status: number): ScanError { return new ScanError(status === 402 ? "credits" : status === 429 ? "rate" : status === 413 ? "too_large" : status === 400 ? "unsupported" : "ai"); }
 const est = z.number().finite().min(0).max(100000).nullable();
-export const foodsSchema = z.object({ foods: z.array(z.object({ name: z.string().trim().min(1).max(200), query: z.string().trim().min(1).max(200), amount: z.number().finite().positive().max(100000), unit: z.string().trim().min(1).max(60), calories: est, protein: est, carbs: est, fat: est })).max(12) });
-const jsonSchema = { type: "object", additionalProperties: false, required: ["foods"], properties: { foods: { type: "array", items: { type: "object", additionalProperties: false, required: ["name", "query", "amount", "unit", "calories", "protein", "carbs", "fat"], properties: { name: { type: "string", description: "Short food name exactly as said or clearly visible, e.g. 'chicken' or 'chicken breast'. Never add a cut, cooking method or preparation that was not stated or visible." }, query: { type: "string", description: "Short generic USDA search query using only what was said or visible, e.g. 'chicken', 'chicken breast', 'white rice', 'broccoli'. No invented cut or cooking method." }, amount: { type: "number" }, unit: { type: "string", description: "g, oz, cup, slice, large, tbsp, serving…" }, calories: { type: ["number", "null"] }, protein: { type: ["number", "null"] }, carbs: { type: ["number", "null"] }, fat: { type: ["number", "null"] } } } } } };
-const SYSTEM = "Extract each distinct food or drink the person ate. Estimate a realistic amount and unit. Give per-item total calorie/protein/carbs/fat estimates for that amount, or null if unknown. Do not invent foods that are not mentioned or visible. Return an empty list if there is no food. Never assume a cut, type, cooking method or preparation that was not said or clearly visible: if the person said only \"chicken\", name and query are both \"chicken\" (not \"chicken breast\"); keep \"chicken breast\" as \"chicken breast\". Do not add fried, grilled, skinless, breaded, etc. unless stated or visible. Keep queries short and generic.";
+export const foodsSchema = z.object({ foods: z.array(z.object({ name: z.string().trim().min(1).max(200), query: z.string().trim().min(1).max(200), amount: z.number().finite().positive().max(100000), unit: z.string().trim().min(1).max(60), brand: z.string().trim().max(200).nullable().default(null), packaged: z.boolean().default(false), package_text: z.string().trim().max(100).nullable().default(null), calories: est, protein: est, carbs: est, fat: est })).max(12) });
+const jsonSchema = { type: "object", additionalProperties: false, required: ["foods"], properties: { foods: { type: "array", items: { type: "object", additionalProperties: false, required: ["name", "query", "amount", "unit", "brand", "packaged", "package_text", "calories", "protein", "carbs", "fat"], properties: { name: { type: "string", description: "Short food name exactly as said or clearly visible, e.g. 'chicken' or 'chicken breast'. Never add a cut, cooking method or preparation that was not stated or visible." }, query: { type: "string", description: "Short generic USDA search query using only what was said or visible, e.g. 'chicken', 'chicken breast', 'white rice', 'broccoli'. No invented cut or cooking method." }, amount: { type: "number" }, unit: { type: "string", description: "g, oz, cup, slice, large, tbsp, serving…" }, brand: { type: ["string", "null"], description: "Brand printed on the package, e.g. 'Lean Body' or 'Mush'; null if not a packaged product or not readable/said." }, packaged: { type: "boolean", description: "True only for a branded/packaged retail product: bottle, cup, bar, bag, box, can, pouch." }, package_text: { type: ["string", "null"], description: "Size printed on the package, e.g. '17 fl oz' or '5 oz'; null if not visible/said." }, calories: { type: ["number", "null"] }, protein: { type: ["number", "null"] }, carbs: { type: ["number", "null"] }, fat: { type: ["number", "null"] } } } } } };
+const SYSTEM = "Extract each distinct food or drink the person ate. Estimate a realistic amount and unit. Give per-item total calorie/protein/carbs/fat estimates for that amount, or null if unknown. Do not invent foods that are not mentioned or visible. Return an empty list if there is no food. Never assume a cut, type, cooking method or preparation that was not said or clearly visible: if the person said only \"chicken\", name and query are both \"chicken\" (not \"chicken breast\"); keep \"chicken breast\" as \"chicken breast\". Do not add fried, grilled, skinless, breaded, etc. unless stated or visible. Keep queries short and generic. Packaged/branded retail products (bottle, cup, bar, bag, box, can, pouch): set packaged true, read brand and product name from the label (or as spoken), set query to '<brand> <product name> <flavor>' using only what is printed or said, set amount 1 and unit 'serving' (one package) unless the speaker explicitly gives grams or ounces, and copy any printed size to package_text. For non-packaged foods set packaged false, brand null and package_text null.";
 export async function transcribe(audio: Uint8Array, mime: string, key: string, fetcher: typeof fetch = fetch): Promise<string> {
   const form = new FormData();
   const ext = mime.includes("webm") ? "webm" : mime.includes("wav") ? "wav" : mime.includes("mpeg") || mime.includes("mp3") ? "mp3" : mime.includes("ogg") ? "ogg" : "m4a";
@@ -36,6 +36,18 @@ export async function extractFoods(input: { transcript: string } | { image: stri
   try { return foodsSchema.parse(JSON.parse(body.choices?.[0]?.message?.content ?? "")).foods; } catch { throw new ScanError("ai"); }
 }
 type Provider = typeof usdaRequest;
+type Food0 = z.infer<typeof foodsSchema>["foods"][number];
+async function resolvePackaged(f: Food0, explicit: boolean, usdaKey: string | undefined, provider: Provider): Promise<{ food: Food; amount: number; unit: string } | "none" | "error"> {
+  const search = async (query: string) => { const r = await provider(usdaKey, "foods/search", { query, dataType: ["Branded"], pageSize: 25 }); return "error" in r ? null : pickBranded(f.brand, f.query, searchMatches(r.data), f.package_text); };
+  let pick = await search(f.query);
+  const fallback = productWords(f.brand, f.query);
+  if (!pick && fallback && fallback !== f.query.toLowerCase()) pick = await search(fallback);
+  if (!pick) return "none";
+  const detail = await provider(usdaKey, `food/${pick.id}`);
+  if ("error" in detail) return "error";
+  const food: Food = parseFdc(detail.data);
+  return { food, ...pickUnit(food, f.amount, f.unit, { packaged: true, explicit }) };
+}
 async function resolve(query: string, amount: number, unit: string, usdaKey: string | undefined, provider: Provider): Promise<{ food: Food; amount: number; unit: string } | "none" | "error"> {
   const search = await provider(usdaKey, "foods/search", { query, pageSize: 20 });
   if ("error" in search) return "error";
@@ -52,10 +64,14 @@ async function resolve(query: string, amount: number, unit: string, usdaKey: str
   const food: Food = parseFdc(detail.data);
   return { food, ...pickUnit(food, amount, unit) };
 }
-export async function matchItems(foods: z.infer<typeof foodsSchema>["foods"], usdaKey: string | undefined, provider: Provider = usdaRequest): Promise<ScannedItem[]> {
+export async function matchItems(foods: z.infer<typeof foodsSchema>["foods"], usdaKey: string | undefined, provider: Provider = usdaRequest, opts: { voice?: boolean } = {}): Promise<ScannedItem[]> {
   return Promise.all(foods.map(async (f): Promise<ScannedItem> => {
     const estimate = [f.calories, f.protein, f.carbs, f.fat].every(v => v === null) ? null : { calories: f.calories, protein: f.protein, carbs: f.carbs, fat: f.fat };
-    const base = { name: f.name, query: f.query, amount: f.amount, unit: f.unit, estimate };
+    const base = { name: f.name, query: f.query, amount: f.amount, unit: f.unit, estimate, ...(f.packaged ? { brand: f.brand, packaged: true } : {}) };
+    if (f.packaged) {
+      const r = await resolvePackaged(f, !!opts.voice, usdaKey, provider);
+      return typeof r === "object" ? { ...base, amount: r.amount, unit: r.unit, food: r.food, candidates: [] } : { ...base, food: null, candidates: [] };
+    }
     const spec = clarifyFor(f.name, f.query);
     if (spec) {
       const options: Clarify["options"] = [];
@@ -78,7 +94,7 @@ export async function runMealScan(input: { kind: "voice" | "photo"; mime: string
     if (input.kind === "voice") { transcript = await transcribe(input.bytes, input.mime, deps.aiKey, deps.fetcher); if (!transcript) throw new ScanError("nothing"); }
     const foods = await extractFoods(transcript !== null ? { transcript } : { image: input.base64, mime: input.mime }, deps.aiKey, deps.fetcher);
     if (!foods.length) return { ok: false, code: "nothing", message: scanMessages.nothing, ...(transcript ? { transcript } : {}) } as ScanResult;
-    return { ok: true, transcript, items: await matchItems(foods, deps.usdaKey, deps.usda) };
+    return { ok: true, transcript, items: await matchItems(foods, deps.usdaKey, deps.usda, { voice: input.kind === "voice" }) };
   } catch (e) {
     const code = e instanceof ScanError ? e.code : "ai"; if (!(e instanceof ScanError)) console.error("meal scan failed");
     return { ok: false, code, message: scanMessages[code] };

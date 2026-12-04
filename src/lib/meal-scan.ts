@@ -8,7 +8,7 @@ export const AUDIO_TYPES = ["audio/mp4", "audio/m4a", "audio/x-m4a", "audio/webm
 export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 export type Estimate = { calories: number | null; protein: number | null; carbs: number | null; fat: number | null };
 export type Candidate = { id: number; name: string; brand: string; source: string };
-export type ScannedItem = { name: string; query: string; amount: number; unit: string; estimate: Estimate | null; food: Food | null; candidates: Candidate[]; clarify?: Clarify };
+export type ScannedItem = { name: string; brand?: string | null; packaged?: boolean; query: string; amount: number; unit: string; estimate: Estimate | null; food: Food | null; candidates: Candidate[]; clarify?: Clarify };
 export type Clarify = { prompt: string; options: { label: string; name: string; food: Food; amount: number; unit: string }[] };
 export type ScanResult = { ok: true; transcript: string | null; items: ScannedItem[] } | { ok: false; code: ScanErrorCode; message: string };
 export type ScanErrorCode = "cap" | "credits" | "rate" | "too_large" | "unsupported" | "nothing" | "access" | "ai" | "usda";
@@ -29,8 +29,13 @@ export function mealForTime(now = new Date()): Meal {
   return hour < 11 ? "breakfast" : hour < 15 ? "lunch" : hour < 21 ? "dinner" : "snacks";
 }
 /** Pick a valid diary unit for a matched food from a spoken/estimated unit. */
-export function pickUnit(food: Food, amount: number, unit: string): { amount: number; unit: string } {
+export function pickUnit(food: Food, amount: number, unit: string, opts: { packaged?: boolean; explicit?: boolean } = {}): { amount: number; unit: string } {
   const u = unit.trim().toLowerCase();
+  if (opts.packaged && (food.basis === "serving" || food.servingGrams)) {
+    // A label can't show what was eaten by weight: default to one package serving.
+    if (opts.explicit && food.servingGrams && /^(g|gram|grams|oz|ounce|ounces)$/.test(u)) return { amount, unit: u.startsWith("g") ? "g" : "oz" };
+    return { amount: 1, unit: food.basis === "serving" ? "serving" : "label serving" };
+  }
   if (/^(g|gram|grams)$/.test(u)) return { amount, unit: "g" };
   if (/^(oz|ounce|ounces)$/.test(u)) return { amount, unit: "oz" };
   const word = u.replace(/s$/, "");

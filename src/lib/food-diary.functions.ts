@@ -50,10 +50,20 @@ export const searchFood = createServerFn({ method: "POST" }).middleware([require
   const access = await context.supabase.rpc("diary_can_read", { _client: context.userId });
   if (!access.data || access.error) throw new Error("Food search is unavailable to your account.");
   if (data.barcode && !normalizeGtin(data.query)) return { error: "Enter a valid UPC or EAN, including all leading zeros.", foods: [] };
-  const { usdaRequest, searchMatches } = await import("./usda.server");
-  const result = await usdaRequest(process.env["USDA_API_KEY"], "foods/search", { query: data.query, pageSize: data.barcode ? 100 : 20, ...(data.barcode ? { dataType: ["Branded"] } : {}) });
+  const usda = await import("./usda.server");
+  if (data.barcode) return usda.barcodeSearch(process.env["USDA_API_KEY"], data.query);
+  const { usdaRequest, searchMatches } = usda;
+  const result = await usdaRequest(process.env["USDA_API_KEY"], "foods/search", { query: data.query, pageSize: 20 });
   if ("error" in result) return { error: result.error, foods: [] };
-  return { error: null, foods: searchMatches(result.data, data.barcode ? data.query : undefined) };
+  return { error: null, foods: searchMatches(result.data) };
+});
+export const lookupBarcode = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(z.object({ code: z.string().trim().min(1).max(20) })).handler(async ({ data, context }) => {
+  setResponseHeader("Cache-Control", "no-store");
+  const access = await context.supabase.rpc("diary_can_read", { _client: context.userId });
+  if (!access.data || access.error) throw new Error("Food search is unavailable to your account.");
+  if (!normalizeGtin(data.code)) return { error: "Enter a valid UPC or EAN, including all leading zeros.", food: null };
+  const { lookupBarcodeFood } = await import("./usda.server");
+  return lookupBarcodeFood(process.env["USDA_API_KEY"], data.code);
 });
 export const getFood = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(z.number().int().positive()).handler(async ({ data, context }) => {
   setResponseHeader("Cache-Control", "no-store");

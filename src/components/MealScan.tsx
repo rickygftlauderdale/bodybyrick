@@ -137,8 +137,8 @@ export function MealScan({ clientId, date, meal: initialMeal, onSaved, compact }
       {rows.length === 0 && <p className="text-sm text-muted-foreground">No items. Add one below or scan again.</p>}
       <ul className="divide-y">{rows.map(r => { const n = nutr(r); return <li key={r.key} className="py-3">
         <div className="flex items-start gap-2"><div className="min-w-0 flex-1">
-          <p className="font-semibold capitalize">{r.name}</p>
-          {r.food ? <button type="button" className="text-left text-xs text-muted-foreground underline-offset-2 hover:underline" aria-label={`Edit ${r.name}`} onClick={() => setEditing(editing === r.key ? null : r.key)}>{r.amount} {r.unit}</button> : <p className="text-xs text-muted-foreground">{r.amount} {r.unit}</p>}
+          <p className="font-semibold capitalize">{r.name}{r.food?.brand && r.food.source === "Branded" && <span className="ml-1 text-xs font-normal normal-case text-muted-foreground">· {r.food.brand}</span>}</p>
+          {r.food ? <button type="button" className="text-left text-xs text-muted-foreground underline-offset-2 hover:underline" aria-label={`Edit ${r.name}`} onClick={() => setEditing(editing === r.key ? null : r.key)}>{r.amount} {r.unit}{r.unit === "serving" && r.food.servingDescription ? ` (${r.food.servingDescription})` : ""}</button> : <p className="text-xs text-muted-foreground">{r.amount} {r.unit}</p>}
           {n ? <p className="text-sm">{r1(n.calories)} kcal · P {r1(n.protein)} · C {r1(n.carbs)} · F {r1(n.fat)}</p> : r.food && <p className="text-sm text-warning">Check amount and unit</p>}
           {r.food && <button type="button" className="text-xs font-semibold text-primary underline-offset-2 hover:underline" aria-label={`Change ${r.name}`} onClick={() => { setAdding(adding === r.key ? null : r.key); setQ(r.name); setResults([]); }}>Change</button>}
         </div><Button variant="ghost" size="icon" aria-label={`Delete ${r.name}`} onClick={() => setRows(rs => rs.filter(x => x.key !== r.key))}><Trash2 className="h-4 w-4" /></Button></div>

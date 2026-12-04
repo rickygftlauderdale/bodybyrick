@@ -47,12 +47,12 @@ export function normalizeGtin(input: string): string | null {
   return s.padStart(14, "0");
 }
 export const exactUpc = (a: string, b: string) => normalizeGtin(a) !== null && normalizeGtin(a) === normalizeGtin(b);
-type FdcDetail = { fdcId: number; description: string; brandOwner?: string; dataType: string; servingSize?: number; servingSizeUnit?: string; householdServingFullText?: string; labelNutrients?: Record<string, { value?: number }>; foodNutrients?: { nutrient: { id: number; unitName: string }; amount?: number }[]; foodPortions?: { amount?: number; gramWeight?: number; portionDescription?: string; modifier?: string; measureUnit?: { name: string } }[] };
+type FdcDetail = { fdcId: number; description: string; brandOwner?: string; brandName?: string; dataType: string; servingSize?: number; servingSizeUnit?: string; householdServingFullText?: string; labelNutrients?: Record<string, { value?: number }>; foodNutrients?: { nutrient: { id: number; unitName: string }; amount?: number }[]; foodPortions?: { amount?: number; gramWeight?: number; portionDescription?: string; modifier?: string; measureUnit?: { name: string } }[] };
 const value = (n: unknown): number | null => typeof n === "number" && Number.isFinite(n) && n >= 0 ? n : null;
 export function parseFdc(food: FdcDetail): Food {
   const label = food.dataType === "Branded" && food.labelNutrients && Object.keys(food.labelNutrients).length > 0;
-  const servingWeight = food.servingSizeUnit?.toLowerCase();
-  const servingGrams = value(food.servingSize) && ["g", "grm", "oz"].includes(servingWeight ?? "") ? (food.servingSize ?? 0) * (servingWeight === "oz" ? OUNCE_GRAMS : 1) : null;
+  const sizeUnit = servingUnit(food.servingSizeUnit);
+  const servingGrams = value(food.servingSize) && (sizeUnit === "g" || sizeUnit === "oz") ? (food.servingSize ?? 0) * (sizeUnit === "oz" ? OUNCE_GRAMS : 1) : null;
   const ids = { calories: [1008, 2048, 2047], protein: [1003], carbs: [1005], fat: [1004] };
   const labelKeys = { calories: "calories", protein: "protein", carbs: "carbohydrates", fat: "fat" };
   const values = Object.fromEntries(nutrients.map(n => {
@@ -82,5 +82,25 @@ export function parseFdc(food: FdcDetail): Food {
     const name = reliableName ? label : `${p.amount} × ${label}`;
     portions.push({ label: portions.some(x => x.label === name) ? `${name} · ${i + 1}` : name, grams });
   }
-  return { id: food.fdcId, name: food.description, brand: food.brandOwner ?? "", source: food.dataType, basis: label ? "serving" : "100g", values, portions, servingGrams };
+  const servingDescription = food.dataType === "Branded" ? brandedServingDescription(food.servingSize, food.servingSizeUnit, food.householdServingFullText) : null;
+  return { id: food.fdcId, name: food.description, brand: food.brandName?.trim() || food.brandOwner?.trim() || "", source: food.dataType, basis: label ? "serving" : "100g", values, portions, servingGrams, ...(servingDescription ? { servingDescription } : {}) };
+}
+/** USDA serving unit codes (case-insensitive): weights g/oz, liquids ml/fl oz. Liquids never get gram conversions. */
+export function servingUnit(raw: string | undefined): "g" | "oz" | "ml" | "fl oz" | null {
+  const u = (raw ?? "").trim().toLowerCase().replace(/[.\s]+/g, " ").trim();
+  if (["g", "grm", "gram", "grams", "gm"].includes(u)) return "g";
+  if (["oz", "onz", "ounce", "ounces"].includes(u)) return "oz";
+  if (["ml", "mlt", "milliliter", "milliliters", "millilitre"].includes(u)) return "ml";
+  if (["fl oz", "floz", "flz", "fz", "oza", "fluid ounce", "fluid ounces"].includes(u)) return "fl oz";
+  return null;
+}
+/** Readable label-serving text, e.g. "1 bottle (500 ml)" or "141 g"; drops coded text like "17 OZA". */
+export function brandedServingDescription(size: number | undefined, unit: string | undefined, household: string | undefined): string | null {
+  const u = servingUnit(unit);
+  const sizeText = value(size) && u ? `${Number((size ?? 0).toFixed(2))} ${u}` : null;
+  const h = (household ?? "").trim().replace(/\s+/g, " ");
+  const coded = !h || /^[\d.\/\s]*[A-Z]{2,4}$/.test(h) || !/[a-z]/i.test(h);
+  const readable = coded ? null : h.toLowerCase();
+  const out = readable && sizeText && readable !== sizeText ? `${readable} (${sizeText})` : readable ?? sizeText;
+  return out ? out.slice(0, 200) : null;
 }
