@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FoodDiary } from "@/components/FoodDiary";
 import { MealScan } from "@/components/MealScan";
 const RICK="1fe3ff05-5438-40ba-a02b-fc96ced83984", ME="00000000-0000-0000-0000-000000000002";
-const { api, scan, viewState } = vi.hoisted(()=>({viewState:{self:false,role:"client"},scan:{scanMeal:vi.fn()},api:{getDiary:vi.fn(),searchFood:vi.fn(),getFood:vi.fn(),saveFood:vi.fn(),copyMeal:vi.fn(),deleteFood:vi.fn(),favoriteFood:vi.fn()}}));
+const { api, scan, viewState } = vi.hoisted(()=>({viewState:{self:false,role:"client"},scan:{scanMeal:vi.fn()},api:{getDiary:vi.fn(),searchFood:vi.fn(),getFood:vi.fn(),saveFood:vi.fn(),copyMeal:vi.fn(),deleteFood:vi.fn(),favoriteFood:vi.fn(),lookupBarcode:vi.fn()}}));
 vi.mock("@tanstack/react-start",()=>({useServerFn:(fn:unknown)=>fn}));
 vi.mock("@/lib/food-diary.functions",()=>api);
 vi.mock("@/lib/meal-scan.functions",()=>scan);

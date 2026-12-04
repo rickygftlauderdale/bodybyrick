@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FoodDiary } from "@/components/FoodDiary";
-const { api, viewState } = vi.hoisted(()=>({viewState:{self:false},api:{getDiary:vi.fn(),searchFood:vi.fn(),getFood:vi.fn(),saveFood:vi.fn(),copyMeal:vi.fn(),deleteFood:vi.fn(),favoriteFood:vi.fn()}}));
+const { api, viewState } = vi.hoisted(()=>({viewState:{self:false},api:{getDiary:vi.fn(),searchFood:vi.fn(),getFood:vi.fn(),saveFood:vi.fn(),copyMeal:vi.fn(),deleteFood:vi.fn(),favoriteFood:vi.fn(),lookupBarcode:vi.fn()}}));
 vi.mock("@tanstack/react-start",()=>({useServerFn:(fn:unknown)=>fn}));
 vi.mock("@/lib/food-diary.functions",()=>api);
 vi.mock("@/lib/meal-scan.functions",()=>({scanMeal:vi.fn()}));

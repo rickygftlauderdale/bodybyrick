@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Camera, Mic, Square, Trash2 } from "lucide-react";
+import { Camera, Mic, ScanBarcode, Square, Trash2 } from "lucide-react";
+import { BarcodeScanner } from "./BarcodeScanner";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { CustomFoodForm } from "./CustomFoodForm";
 import { meals, portionUnits, scaleFood, type Food, type Meal } from "@/lib/food-diary";
 import { makeCustomFood } from "@/lib/custom-food";
-import { getFood, saveFood, searchFood } from "@/lib/food-diary.functions";
+import { getFood, lookupBarcode, saveFood, searchFood } from "@/lib/food-diary.functions";
 import { scanMeal } from "@/lib/meal-scan.functions";
 import { MAX_AUDIO_BYTES, MAX_IMAGE_BYTES, MAX_RECORD_SECONDS, mealForTime, type Candidate, type Clarify, type Estimate, type ScannedItem } from "@/lib/meal-scan";
 import { toast } from "sonner";
@@ -33,7 +34,8 @@ async function compressImage(file: File): Promise<Blob> {
   } finally { URL.revokeObjectURL(url); }
 }
 export function MealScan({ clientId, date, meal: initialMeal, onSaved, compact }: { clientId: string; date: string; meal?: Meal; onSaved: () => Promise<void>; compact?: boolean }) {
-  const scan = useServerFn(scanMeal), save = useServerFn(saveFood), search = useServerFn(searchFood), detail = useServerFn(getFood);
+  const scan = useServerFn(scanMeal), save = useServerFn(saveFood), search = useServerFn(searchFood), detail = useServerFn(getFood), barcodeLookup = useServerFn(lookupBarcode);
+  const [barcodeOpen, setBarcodeOpen] = useState(false);
   const [stage, setStage] = useState<Stage>("idle");
   const [kind, setKind] = useState<"voice" | "photo">("voice");
   const [error, setError] = useState("");
@@ -89,6 +91,15 @@ export function MealScan({ clientId, date, meal: initialMeal, onSaved, compact }
     if (blob.size > MAX_IMAGE_BYTES) { setError("That photo is too large. Try a new photo."); return; }
     setThumb(URL.createObjectURL(blob)); void analyze("photo", blob);
   }
+  async function onBarcode(code: string) {
+    setBarcodeOpen(false); setError(""); setBusy(true);
+    let food: Food | null = null;
+    try { const r = await barcodeLookup({ data: { code } }); food = r.food ?? null; } catch { food = null; }
+    setBusy(false);
+    if (food) { setFood("new", food); setStage("confirm"); return; }
+    setError(`No exact barcode match for ${code}. Search by name below or add a custom food.`);
+    setStage("confirm"); setAdding("new"); setQ(""); setResults([]);
+  }
   function update(key: number, patch: Partial<Row>) { setRows(rs => rs.map(r => r.key === key ? { ...r, ...patch } : r)); }
   function setFood(target: number | "new", food: Food, amount?: number) {
     const unit = food.basis === "serving" ? "serving" : "g"; const a = String(amount ?? (food.basis === "serving" ? 1 : 100));
@@ -120,7 +131,9 @@ export function MealScan({ clientId, date, meal: initialMeal, onSaved, compact }
     {(stage === "idle" || stage === "confirm") && <div className="grid grid-cols-2 gap-3">
       <Button className={big} onClick={() => fileRef.current?.click()}><Camera className="mr-2 h-6 w-6" />{stage === "confirm" && kind === "photo" ? "Retake photo" : "Scan photo"}</Button>
       <Button className={big} variant="secondary" onClick={startVoice}><Mic className="mr-2 h-6 w-6" />{stage === "confirm" && kind === "voice" ? "Re-record" : "Log by voice"}</Button>
+      <Button className={`${big} col-span-2`} variant="outline" disabled={busy} onClick={() => setBarcodeOpen(o => !o)}><ScanBarcode className="mr-2 h-6 w-6" />Scan barcode</Button>
     </div>}
+    {barcodeOpen && (stage === "idle" || stage === "confirm") && <BarcodeScanner onScan={code => void onBarcode(code)} onClose={() => setBarcodeOpen(false)} />}
     {stage === "recording" && <div className="rounded-lg border border-primary p-4 text-center" role="status">
       <p className="text-lg font-semibold">Say what you ate, like “2 eggs and toast”</p>
       <p className="my-2 flex items-center justify-center gap-2 text-2xl font-bold"><span className="h-3 w-3 animate-pulse rounded-full bg-destructive" aria-hidden />Recording 0:{String(seconds).padStart(2, "0")}</p>
