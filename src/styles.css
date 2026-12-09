@@ -203,6 +203,44 @@ body:has(.client-theme) { background: var(--background); }
 
 .client-theme .training-block:not(:last-child) { border-bottom: 1px solid var(--border); }
 
+/* Client home dashboard: Side Work demo palette — deep navy surfaces, championship gold. */
+.client-theme.home-theme,
+body:has(.home-theme) > [data-radix-popper-content-wrapper],
+body:has(.home-theme) > [role="dialog"],
+body:has(.home-theme) > [role="alertdialog"],
+body:has(.home-theme) {
+  --background: #0E0D1B;
+  --foreground: #FFFFFF;
+  --card: #1C1A2E;
+  --card-foreground: #FFFFFF;
+  --popover: #1C1A2E;
+  --popover-foreground: #FFFFFF;
+  --primary: #FFC83B;
+  --primary-foreground: #171528;
+  --secondary: #241F3A;
+  --secondary-foreground: #FFFFFF;
+  --muted: #241F3A;
+  --muted-foreground: #8F8CA8;
+  --accent: #FFC83B;
+  --accent-foreground: #171528;
+  --border: #2E2A45;
+  --input: #2E2A45;
+  --ring: #FFC83B;
+  --volt: #FFC83B;
+  --ink: #0E0D1B;
+  --ink-foreground: #FFFFFF;
+  --home-track: #2A2740;
+  --home-calories: #FFC83B;
+  --home-protein: #FF6B6B;
+  --home-carbs: #38D9A9;
+  --home-fat: #A855F7;
+}
+.client-theme.home-theme { background: var(--background); color: var(--foreground); }
+.home-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; }
+.home-stat { background: var(--secondary); border: 1px solid var(--border); border-radius: 12px; }
+.home-action { background: var(--card); border-color: var(--border); color: var(--foreground); }
+.home-action:hover { background: var(--secondary); }
+
 .client-theme *, body:has(.client-theme) [role="dialog"] *, body:has(.client-theme) [role="alertdialog"] * { border-color: var(--border); }
 .client-theme .set-check { border-color: var(--success); }
 body:has(.client-theme) [data-sonner-toast] { background: var(--card); color: var(--foreground); border-color: var(--border); }

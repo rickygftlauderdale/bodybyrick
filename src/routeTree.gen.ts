@@ -22,6 +22,7 @@ import { Route as AuthenticatedClientIndexRouteImport } from './routes/_authenti
 import { Route as AuthenticatedClientChatRouteImport } from './routes/_authenticated/client.chat'
 import { Route as AuthenticatedClientCheckinsRouteImport } from './routes/_authenticated/client.checkins'
 import { Route as AuthenticatedClientDiaryRouteImport } from './routes/_authenticated/client.diary'
+import { Route as AuthenticatedClientHomeRouteImport } from './routes/_authenticated/client.home'
 import { Route as AuthenticatedClientPlansRouteImport } from './routes/_authenticated/client.plans'
 import { Route as AuthenticatedCoachIndexRouteImport } from './routes/_authenticated/coach.index'
 import { Route as ApiPublicWorkoutsRouteImport } from './routes/api/public/workouts'
@@ -110,6 +111,11 @@ const AuthenticatedClientDiaryRoute =
     path: '/client/diary',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedClientHomeRoute = AuthenticatedClientHomeRouteImport.update({
+  id: '/client/home',
+  path: '/client/home',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedClientPlansRoute =
   AuthenticatedClientPlansRouteImport.update({
     id: '/client/plans',
@@ -231,6 +237,7 @@ export interface FileRoutesByFullPath {
   '/client/chat': typeof AuthenticatedClientChatRoute
   '/client/checkins': typeof AuthenticatedClientCheckinsRoute
   '/client/diary': typeof AuthenticatedClientDiaryRoute
+  '/client/home': typeof AuthenticatedClientHomeRoute
   '/client/plans': typeof AuthenticatedClientPlansRoute
   '/api/public/workouts': typeof ApiPublicWorkoutsRouteWithChildren
   '/client/': typeof AuthenticatedClientIndexRoute
@@ -264,6 +271,7 @@ export interface FileRoutesByTo {
   '/client/chat': typeof AuthenticatedClientChatRoute
   '/client/checkins': typeof AuthenticatedClientCheckinsRoute
   '/client/diary': typeof AuthenticatedClientDiaryRoute
+  '/client/home': typeof AuthenticatedClientHomeRoute
   '/client/plans': typeof AuthenticatedClientPlansRoute
   '/api/public/workouts': typeof ApiPublicWorkoutsRouteWithChildren
   '/client': typeof AuthenticatedClientIndexRoute
@@ -299,6 +307,7 @@ export interface FileRoutesById {
   '/_authenticated/client/chat': typeof AuthenticatedClientChatRoute
   '/_authenticated/client/checkins': typeof AuthenticatedClientCheckinsRoute
   '/_authenticated/client/diary': typeof AuthenticatedClientDiaryRoute
+  '/_authenticated/client/home': typeof AuthenticatedClientHomeRoute
   '/_authenticated/client/plans': typeof AuthenticatedClientPlansRoute
   '/api/public/workouts': typeof ApiPublicWorkoutsRouteWithChildren
   '/_authenticated/client/': typeof AuthenticatedClientIndexRoute
@@ -334,6 +343,7 @@ export interface FileRouteTypes {
     | '/client/chat'
     | '/client/checkins'
     | '/client/diary'
+    | '/client/home'
     | '/client/plans'
     | '/api/public/workouts'
     | '/client/'
@@ -367,6 +377,7 @@ export interface FileRouteTypes {
     | '/client/chat'
     | '/client/checkins'
     | '/client/diary'
+    | '/client/home'
     | '/client/plans'
     | '/api/public/workouts'
     | '/client'
@@ -401,6 +412,7 @@ export interface FileRouteTypes {
     | '/_authenticated/client/chat'
     | '/_authenticated/client/checkins'
     | '/_authenticated/client/diary'
+    | '/_authenticated/client/home'
     | '/_authenticated/client/plans'
     | '/api/public/workouts'
     | '/_authenticated/client/'
@@ -528,6 +540,13 @@ declare module '@tanstack/react-router' {
       path: '/client/diary'
       fullPath: '/client/diary'
       preLoaderRoute: typeof AuthenticatedClientDiaryRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/client/home': {
+      id: '/_authenticated/client/home'
+      path: '/client/home'
+      fullPath: '/client/home'
+      preLoaderRoute: typeof AuthenticatedClientHomeRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/client/plans': {
@@ -674,6 +693,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedClientChatRoute: typeof AuthenticatedClientChatRoute
   AuthenticatedClientCheckinsRoute: typeof AuthenticatedClientCheckinsRoute
   AuthenticatedClientDiaryRoute: typeof AuthenticatedClientDiaryRoute
+  AuthenticatedClientHomeRoute: typeof AuthenticatedClientHomeRoute
   AuthenticatedClientPlansRoute: typeof AuthenticatedClientPlansRoute
   AuthenticatedClientIndexRoute: typeof AuthenticatedClientIndexRoute
   AuthenticatedCoachIndexRoute: typeof AuthenticatedCoachIndexRoute
@@ -696,6 +716,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedClientChatRoute: AuthenticatedClientChatRoute,
   AuthenticatedClientCheckinsRoute: AuthenticatedClientCheckinsRoute,
   AuthenticatedClientDiaryRoute: AuthenticatedClientDiaryRoute,
+  AuthenticatedClientHomeRoute: AuthenticatedClientHomeRoute,
   AuthenticatedClientPlansRoute: AuthenticatedClientPlansRoute,
   AuthenticatedClientIndexRoute: AuthenticatedClientIndexRoute,
   AuthenticatedCoachIndexRoute: AuthenticatedCoachIndexRoute,
