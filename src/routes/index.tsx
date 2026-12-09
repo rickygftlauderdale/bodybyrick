@@ -1,7 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
-import { Dumbbell, ClipboardCheck, MessageSquareText, Salad } from "lucide-react";
+import { ClipboardCheck, MessageSquareText, Salad } from "lucide-react";
 import { sideWorkLogo as logo } from "@/lib/brand";
+
+function LogoMark({ className }: { className?: string }) {
+  return <img src={logo} alt="" className={className} />;
+}
 import { SavedSignIn } from "@/components/SavedSignIn";
 
 export const Route = createFileRoute("/")({
@@ -25,7 +29,7 @@ export const Route = createFileRoute("/")({
 });
 
 const features = [
-  { icon: Dumbbell, title: "Plans", text: "Reusable templates with sets, reps and coaching cues." },
+  { icon: LogoMark, title: "Plans", text: "Reusable templates with sets, reps and coaching cues." },
   { icon: ClipboardCheck, title: "Quick logging", text: "Weight and reps per set, built for thumbs." },
   { icon: Salad, title: "Check-ins", text: "MyFitnessPal screenshots plus a short summary." },
   { icon: MessageSquareText, title: "Feedback", text: "Coach replies, with AI-drafted starting points." },
