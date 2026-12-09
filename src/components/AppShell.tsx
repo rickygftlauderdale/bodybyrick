@@ -11,12 +11,12 @@ import { noCardTrialState } from "@/lib/billing";
 import { useTrainingView } from "@/lib/use-training-view";
 import { TrainingSwitch } from "./TrainingSwitch";
 
-export function pageHead(title: string, description = "Body By Rick coaching workspace.") {
+export function pageHead(title: string, description = "Side Work coaching workspace.") {
   return {
     meta: [
-      { title: `${title} — Body By Rick` },
+      { title: `${title} — Side Work` },
       { name: "description", content: description },
-      { property: "og:title", content: `${title} — Body By Rick` },
+      { property: "og:title", content: `${title} — Side Work` },
       { property: "og:description", content: description },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -83,7 +83,7 @@ export function AppShell({ title, back, children }: { title: string; back?: Reac
       <header className="sticky top-0 z-20 border-b bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur">
         <div className="mx-auto flex h-14 max-w-3xl items-center gap-2 px-4">
           {back}
-          {client && <img src={logo} alt="Body By Rick" className="h-7 w-7 rounded-md object-contain" />}
+          {client && <img src={logo} alt="Side Work" className="h-7 w-7 rounded-md object-contain" />}
           <h1 className="truncate text-2xl font-bold">{title}</h1>
           <div className="ml-auto flex items-center gap-1">
             <TrainingSwitch />

@@ -17,7 +17,7 @@ export function SavedSignIn({ children, billingMode }: { children: ReactNode; bi
     retry: false,
   });
 
-  if (isPending) return <main className="grid min-h-screen place-items-center bg-background" aria-busy="true"><span className="text-muted-foreground" role="status">Opening Body By Rick…</span></main>;
+  if (isPending) return <main className="grid min-h-screen place-items-center bg-background" aria-busy="true"><span className="text-muted-foreground" role="status">Opening Side Work…</span></main>;
   if (user) return billingMode
     ? <Navigate to="/client/plans" search={{ mode: billingMode }} replace />
     : <Navigate to="/app" replace />;

@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Body By Rick",
-  "short_name": "Body By Rick",
+  "name": "Side Work",
+  "short_name": "Side Work",
   "description": "Your workouts and check-ins with Coach Rick.",
   "start_url": "/app",
   "scope": "/",

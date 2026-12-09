@@ -13,10 +13,10 @@ import { checkoutMode } from "@/lib/billing";
 export const Route = createFileRoute("/join/$code")({
   head: () => ({
     meta: [
-      { title: "Join your coach — Body By Rick" },
-      { name: "description", content: "You've been invited to train with your coach on Body By Rick." },
-      { property: "og:title", content: "Join your coach — Body By Rick" },
-      { property: "og:description", content: "You've been invited to train with your coach on Body By Rick." },
+      { title: "Join your coach — Side Work" },
+      { name: "description", content: "You've been invited to train with your coach on Side Work." },
+      { property: "og:title", content: "Join your coach — Side Work" },
+      { property: "og:description", content: "You've been invited to train with your coach on Side Work." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -64,7 +64,7 @@ function JoinPage() {
           <div className="grid h-9 w-9 place-items-center rounded-lg bg-ink text-volt">
             <img src={logo} alt="" className="h-6 w-6" />
           </div>
-          <span className="font-display text-2xl font-bold uppercase">Body By Rick</span>
+          <span className="font-display text-2xl font-bold uppercase">Side Work</span>
         </Link>
 
         {!info ? (

@@ -7,12 +7,12 @@ import { SavedSignIn } from "@/components/SavedSignIn";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Body By Rick — Coaching app for workouts & check-ins" },
+      { title: "Side Work — Coaching app for workouts & check-ins" },
       {
         name: "description",
         content: "Assign workout plans, log sets from your phone, and review nutrition check-ins with your coach.",
       },
-      { property: "og:title", content: "Body By Rick — Coaching app for workouts & check-ins" },
+      { property: "og:title", content: "Side Work — Coaching app for workouts & check-ins" },
       {
         property: "og:description",
         content: "Assign workout plans, log sets from your phone, and review nutrition check-ins with your coach.",
@@ -40,7 +40,7 @@ function Index() {
           <div className="grid h-9 w-9 place-items-center rounded-lg bg-card">
             <img src={logo} alt="" className="h-6 w-6" />
           </div>
-          <span className="font-display text-2xl font-bold uppercase">Body By Rick</span>
+          <span className="font-display text-2xl font-bold uppercase">Side Work</span>
         </div>
         <h1 className="mt-16 text-6xl font-extrabold leading-[0.9]">
           Train.<br />Log.<br /><span className="text-volt">Get coached.</span>

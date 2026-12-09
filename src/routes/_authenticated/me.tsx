@@ -13,7 +13,7 @@ import { useTrainingView } from "@/lib/use-training-view";
 import { TrainingSwitch } from "@/components/TrainingSwitch";
 import { AssistantAccess } from "@/components/AssistantAccess";
 export const Route = createFileRoute("/_authenticated/me")({
-  head: () => pageHead("My profile", "Your Body By Rick profile and personal weight-unit preference."),
+  head: () => pageHead("My profile", "Your Side Work profile and personal weight-unit preference."),
   component: Profile,
 });
 function Profile() {

@@ -52,7 +52,7 @@
   --color-diary-foreground: var(--diary-foreground);
 }
 
-/* Body By Rick: deep Lakers purple surfaces, championship gold accents */
+/* Side Work: deep Lakers purple surfaces, championship gold accents */
 :root {
   --radius: 0.75rem;
   --diary-surface: oklch(0.235 0.008 285);

@@ -234,7 +234,7 @@ function FreeTrialQrCard() {
     try {
       const anchor = document.createElement("a");
       anchor.href = canvas.toDataURL("image/png");
-      anchor.download = "body-by-rick-free-trial.png";
+      anchor.download = "side-work-free-trial.png";
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();

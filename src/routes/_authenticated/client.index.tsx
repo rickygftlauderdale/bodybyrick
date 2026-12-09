@@ -20,7 +20,7 @@ import { SwapExercise } from "@/components/SwapExercise";
 import { TutorialWelcome } from "@/components/Tutorial";
 
 export const Route = createFileRoute("/_authenticated/client/")({
-  head: () => pageHead("Training", "Your scheduled Body By Rick training sessions."),
+  head: () => pageHead("Training", "Your scheduled Side Work training sessions."),
   component: Training,
 });
 
