@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/lib/me";
 import { cn } from "@/lib/utils";
-import logo from "@/assets/logo.png";
+import { sideWorkLogo as logo } from "@/lib/brand";
 import { noCardTrialState } from "@/lib/billing";
 import { useTrainingView } from "@/lib/use-training-view";
 import { TrainingSwitch } from "./TrainingSwitch";
@@ -83,7 +83,7 @@ export function AppShell({ title, back, children }: { title: string; back?: Reac
       <header className="sticky top-0 z-20 border-b bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur">
         <div className="mx-auto flex h-14 max-w-3xl items-center gap-2 px-4">
           {back}
-          {client && <img src={logo} alt="Side Work" className="h-7 w-7 rounded-md object-contain" />}
+          {client && <img src={logo} alt="Side Work" className="h-8 w-8 rounded-lg object-cover" />}
           <h1 className="truncate text-2xl font-bold">{title}</h1>
           <div className="ml-auto flex items-center gap-1">
             <TrainingSwitch />

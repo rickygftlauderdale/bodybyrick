@@ -7,7 +7,7 @@ import { getInviteInfo, joinByInvite } from "@/lib/coach.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import logo from "@/assets/logo.png";
+import { sideWorkLogo as logo } from "@/lib/brand";
 import { checkoutMode } from "@/lib/billing";
 
 export const Route = createFileRoute("/join/$code")({
@@ -61,9 +61,7 @@ function JoinPage() {
     <main className="min-h-screen bg-background">
       <div className="mx-auto max-w-sm px-6 pt-12 pb-10">
         <Link to="/" className="flex items-center gap-2">
-          <div className="grid h-9 w-9 place-items-center rounded-lg bg-ink text-volt">
-            <img src={logo} alt="" className="h-6 w-6" />
-          </div>
+          <img src={logo} alt="" className="h-10 w-10 rounded-xl object-cover" />
           <span className="font-display text-2xl font-bold uppercase">Side Work</span>
         </Link>
 

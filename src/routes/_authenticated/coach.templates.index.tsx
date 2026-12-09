@@ -9,7 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { AppShell, Empty, Loading, pageHead } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { programsQuery } from "@/lib/programs";
-import logo from "@/assets/logo.png";
+import { sideWorkLogo as logo } from "@/lib/brand";
 import { Input } from "@/components/ui/input";
 
 export const Route = createFileRoute("/_authenticated/coach/templates/")({

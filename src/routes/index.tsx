@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Dumbbell, ClipboardCheck, MessageSquareText, Salad } from "lucide-react";
-import logo from "@/assets/logo.png";
+import { sideWorkLogo as logo } from "@/lib/brand";
 import { SavedSignIn } from "@/components/SavedSignIn";
 
 export const Route = createFileRoute("/")({
@@ -37,9 +37,7 @@ function Index() {
     <main className="min-h-screen bg-background text-foreground">
       <div className="mx-auto flex min-h-screen max-w-xl flex-col px-6 pb-10 pt-12">
         <div className="flex items-center gap-2">
-          <div className="grid h-9 w-9 place-items-center rounded-lg bg-card">
-            <img src={logo} alt="" className="h-6 w-6" />
-          </div>
+          <img src={logo} alt="" className="h-10 w-10 rounded-xl object-cover" />
           <span className="font-display text-2xl font-bold uppercase">Side Work</span>
         </div>
         <h1 className="mt-16 text-6xl font-extrabold leading-[0.9]">

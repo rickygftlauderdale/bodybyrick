@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { WorkoutEditor } from "@/components/WorkoutEditor";
 import { libraryQuery } from "@/lib/library";
 import { loadWorkout } from "@/lib/programs";
-import logo from "@/assets/logo.png";
+import { sideWorkLogo as logo } from "@/lib/brand";
 export const Route=createFileRoute("/_authenticated/coach/templates/$templateId")({head:()=>pageHead("Program builder"),component:ProgramEditor});
 function ProgramEditor(){
  const {templateId}=Route.useParams();const qc=useQueryClient();const [selected,setSelected]=useState("");
