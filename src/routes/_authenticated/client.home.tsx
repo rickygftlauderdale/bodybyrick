@@ -10,6 +10,7 @@ import { getDiary } from "@/lib/food-diary.functions";
 import { totalNutrients, type Nutrients } from "@/lib/food-diary";
 import { diaryProgress } from "@/lib/diary-progress";
 import { dayStreak, goalLabel, uniqueDays, weeklyGoal } from "@/lib/client-home";
+import { demoEngagement, demoEvents, demoFeed, demoPrizes, demoSponsor } from "@/lib/client-home-demo";
 import { weekOf } from "@/lib/training";
 import { toast } from "sonner";
 
@@ -32,6 +33,11 @@ type HomeWorkout = {
 
 const exerciseCount = (w: HomeWorkout) =>
   w.client_blocks.reduce((total, block) => total + (block.client_exercises?.length ?? 0), 0);
+
+/** Marks owner-requested sample content so it is never read as a client's real result. */
+function DemoTag() {
+  return <span className="ml-2 rounded-full border border-[var(--home-track)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Demo</span>;
+}
 
 function Ring({ progress, label, value, sub }: { progress: number | null; label: string; value: string; sub: string }) {
   const size = 116;
@@ -168,7 +174,7 @@ function ClientHome() {
         <section className="home-card p-5">
           <p className="eyebrow">Today's nutrition</p>
           <div className="mt-3 flex flex-wrap items-center gap-5">
-            <Ring progress={calories.progress} value={totals.calories === null ? "—" : String(Math.round(totals.calories))} sub="cal" label={`Calories: ${totals.calories === null ? "not available" : Math.round(totals.calories)} of ${targets?.calories ?? "no"} target`} />
+            <Ring progress={calories.progress} value={totals.calories === null ? "—" : String(Math.round(totals.calories))} sub={targets?.calories ? `of ${Math.round(targets.calories)}` : "cal"} label={`Calories: ${totals.calories === null ? "not available" : Math.round(totals.calories)} of ${targets?.calories ?? "no"} target`} />
             <div className="grid min-w-0 flex-1 grid-cols-3 gap-3">
               <Macro label="Protein" value={totals.protein} target={targets?.protein ?? null} color="var(--home-protein)" />
               <Macro label="Carbs" value={totals.carbs} target={targets?.carbs ?? null} color="var(--home-carbs)" />
@@ -212,6 +218,63 @@ function ClientHome() {
           <Button asChild variant="outline" className="home-action h-auto flex-col items-start gap-1 rounded-xl p-4 text-left">
             <Link to="/client/chat"><MessageCircle className="h-5 w-5" />Chat</Link>
           </Button>
+        </section>
+
+        <section className="home-card flex items-center gap-3 p-4">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[var(--secondary)] font-display text-lg font-bold text-[var(--home-calories)]" aria-hidden="true">{demoSponsor.initials}</span>
+          <div className="min-w-0">
+            <p className="eyebrow">Presented by<DemoTag /></p>
+            <p className="truncate font-display text-xl font-bold uppercase leading-tight">{demoSponsor.name}</p>
+            <p className="text-xs text-muted-foreground">{demoSponsor.role}</p>
+          </div>
+        </section>
+
+        <section className="home-card p-5">
+          <p className="eyebrow">Points & rank<DemoTag /></p>
+          <div className="mt-2 flex items-end justify-between gap-3">
+            <p className="font-display text-4xl font-bold leading-none tabular">{demoEngagement.points.toLocaleString("en-US")}</p>
+            <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Rank #{demoEngagement.rank} {demoEngagement.rankNote}</p>
+          </div>
+        </section>
+
+        <section className="home-card p-5">
+          <p className="eyebrow">Next event<DemoTag /></p>
+          {demoEvents.map((event) => (
+            <div key={event.title} className="mt-3 flex items-start gap-3 border-t border-[var(--border)] pt-3 first:border-0 first:pt-0">
+              <span className="text-2xl" aria-hidden="true">{event.emoji}</span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-display text-lg font-bold uppercase leading-tight">{event.title}</p>
+                <p className="text-xs text-muted-foreground">{event.when} · {event.where}</p>
+                <p className="text-xs text-muted-foreground">{event.spots}</p>
+              </div>
+              <span className="home-stat shrink-0 px-2 py-1 text-[10px] font-bold uppercase tracking-wider">{event.going ? "Going" : "RSVP"}</span>
+            </div>
+          ))}
+        </section>
+
+        <section className="home-card p-5">
+          <p className="eyebrow">Community<DemoTag /></p>
+          {demoFeed.map((post) => (
+            <div key={post.author} className="mt-3 border-t border-[var(--border)] pt-3 first:border-0 first:pt-0">
+              <p className="text-sm font-semibold"><span aria-hidden="true">{post.emoji} </span>{post.author}<span className="ml-2 text-xs font-normal text-muted-foreground">{post.when}</span></p>
+              <p className="mt-1 text-sm text-muted-foreground">{post.text}</p>
+              <p className="mt-1 text-xs text-muted-foreground tabular">{post.likes} likes · {post.comments} comments</p>
+            </div>
+          ))}
+        </section>
+
+        <section className="home-card p-5">
+          <p className="eyebrow">Prizes<DemoTag /></p>
+          {demoPrizes.map((prize) => (
+            <div key={prize.title} className="mt-3 flex items-center gap-3 border-t border-[var(--border)] pt-3 first:border-0 first:pt-0">
+              <span className="text-2xl" aria-hidden="true">{prize.emoji}</span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-display text-lg font-bold uppercase leading-tight">{prize.title}</p>
+                <p className="text-xs text-muted-foreground">{prize.detail}</p>
+              </div>
+              <span className="shrink-0 font-display text-lg font-bold text-[var(--home-calories)] tabular">{prize.cost}</span>
+            </div>
+          ))}
         </section>
       </div>
     </AppShell>
