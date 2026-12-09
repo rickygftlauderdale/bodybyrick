@@ -240,6 +240,13 @@ body:has(.home-theme) {
 .home-stat { background: var(--secondary); border: 1px solid var(--border); border-radius: 12px; }
 .home-action { background: var(--card); border-color: var(--border); color: var(--foreground); }
 .home-action:hover { background: var(--secondary); }
+.checkin-btn { background: linear-gradient(135deg, #38D9A9, #4DA6FF); color: #0E0D1B; border: 0; }
+.checkin-btn:hover { filter: brightness(1.06); }
+.verified-pill { background: color-mix(in srgb, #0E0D1B 82%, transparent); color: #38D9A9; border: 1px solid color-mix(in srgb, #38D9A9 35%, transparent); }
+.going-pill { background: color-mix(in srgb, #38D9A9 16%, transparent); color: #38D9A9; border-color: color-mix(in srgb, #38D9A9 35%, transparent); }
+.rank-gold { background: #FFC83B; color: #0E0D1B; }
+.rank-silver { background: #94A3B8; color: #0E0D1B; }
+.rank-bronze { background: #CD7F32; color: #0E0D1B; }
 
 .client-theme *, body:has(.client-theme) [role="dialog"] *, body:has(.client-theme) [role="alertdialog"] * { border-color: var(--border); }
 .client-theme .set-check { border-color: var(--success); }

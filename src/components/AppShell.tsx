@@ -1,7 +1,7 @@
 import { Link, Navigate, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { Bell, Dumbbell, Home, LayoutList, LogOut, History, BookOpen, User, MessageCircle, Utensils } from "lucide-react";
+import { Award, Bell, BookOpen, Calendar, Dumbbell, Home, LayoutList, LogOut, Settings, Trophy, User, Users, Utensils } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/lib/me";
@@ -69,18 +69,19 @@ export function AppShell({ title, back, children }: { title: string; back?: Reac
           { to: "/me", label: "Me", icon: User },
         ] : [
           { to: "/client/home", label: "Home", icon: Home },
-          { to: "/client", label: "Training", icon: Dumbbell },
-          { to: "/client/diary", label: "Food diary", icon: Utensils },
-          { to: "/client/history", label: "History", icon: History },
-          { to: "/client/chat", label: "Chat", icon: MessageCircle },
-          { to: "/library", label: "Library", icon: BookOpen },
-          { to: "/me", label: "Me", icon: User },
+          { to: "/client", label: "Train", icon: Dumbbell },
+          { to: "/client/diary", label: "Food", icon: Utensils },
+          { to: "/client/rank", label: "Rank", icon: Trophy },
+          { to: "/client/feed", label: "Feed", icon: Users },
+          { to: "/client/events", label: "Events", icon: Calendar },
+          { to: "/client/prizes", label: "Prizes", icon: Award },
+          { to: "/me", label: "Me", icon: Settings },
         ];
 
   const client = clientView;
-  const initials = (me?.name || me?.email || "Me").split(/[\s@]+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase();
+  const homeThemed = ["/client/home", "/client/rank", "/client/feed", "/client/events", "/client/prizes"].includes(path);
   return (
-    <div className={cn("min-h-screen pb-[calc(6rem+env(safe-area-inset-bottom))]", client && "client-theme", client && path === "/client/home" && "home-theme", client && path.startsWith("/client/workout/") && "client-logger")}>
+    <div className={cn("min-h-screen pb-[calc(6rem+env(safe-area-inset-bottom))]", client && "client-theme", client && homeThemed && "home-theme", client && path.startsWith("/client/workout/") && "client-logger")}>
       <header className="sticky top-0 z-20 border-b bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur">
         <div className="mx-auto flex h-14 max-w-3xl items-center gap-2 px-4">
           {back}
@@ -113,11 +114,11 @@ export function AppShell({ title, back, children }: { title: string; back?: Reac
             <Link
               key={n.to}
               to={n.to}
-              activeOptions={{ exact: ["/coach", "/client", "/client/home"].includes(n.to) }}
+              activeOptions={{ exact: ["/coach", "/client", "/client/home", "/client/rank", "/client/feed", "/client/events", "/client/prizes"].includes(n.to) }}
               className="flex flex-1 flex-col items-center min-w-0 gap-0.5 px-0.5 py-2.5 text-[10px] font-semibold uppercase tracking-tight opacity-60 sm:text-[11px] sm:tracking-wider"
               activeProps={{ className: "!opacity-100 text-volt" }}
             >
-              {client && n.label === "Me" ? <span className="grid h-5 w-5 place-items-center rounded-full bg-secondary text-[9px] font-bold" aria-hidden="true">{initials}</span> : <n.icon className="h-5 w-5" />}
+              <n.icon className="h-5 w-5" />
               {n.label}
             </Link>
           ))}

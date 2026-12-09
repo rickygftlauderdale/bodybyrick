@@ -85,5 +85,5 @@ it("marks every sample section as demo", () => {
   expect(screen.getByText("Rank #7 this week")).toBeTruthy();
   expect(screen.getByText("Sunrise Run Club")).toBeTruthy();
   expect(screen.getByText("Marcus T.", { exact: false })).toBeTruthy();
-  expect(screen.getByText("Side Work merch pack")).toBeTruthy();
+  expect(screen.getByText("Side Work Tee")).toBeTruthy();
 });

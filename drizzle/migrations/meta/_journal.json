@@ -267,6 +267,20 @@
       "when": 1795547940971,
       "tag": "0037_food_ai_scan_cap",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1796850282827,
+      "tag": "0038_create_community_feed",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1796850318353,
+      "tag": "0039_community_feed_perf_indexes",
+      "breakpoints": true
     }
   ]
 }

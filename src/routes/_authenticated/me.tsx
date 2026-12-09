@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ChevronRight, CreditCard, LogOut, PlayCircle, Salad } from "lucide-react";
+import { BookOpen, ChevronRight, CreditCard, History, LogOut, MessageCircle, PlayCircle, Salad } from "lucide-react";
 import { TutorialPlayer } from "@/components/Tutorial";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
@@ -35,6 +35,9 @@ function Profile() {
       catch { toast.error("Couldn't update your weight units."); } finally { setBusy(false); }
     }}><ToggleGroupItem value="lb" aria-label="Pounds">lb · Pounds</ToggleGroupItem><ToggleGroupItem value="kg" aria-label="Kilograms">kg · Kilograms</ToggleGroupItem></ToggleGroup></section>
     {clientView && <nav className="divide-y border-b">
+      <Link to="/client/history" className="flex items-center gap-3 py-4 font-semibold"><History className="h-5 w-5 text-primary" /> Workout history<ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" /></Link>
+      <Link to="/client/chat" className="flex items-center gap-3 py-4 font-semibold"><MessageCircle className="h-5 w-5 text-primary" /> Coach chat<ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" /></Link>
+      <Link to="/library" className="flex items-center gap-3 py-4 font-semibold"><BookOpen className="h-5 w-5 text-primary" /> Exercise library<ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" /></Link>
       {!selfTraining && <Link to="/client/plans" className="flex items-center gap-3 py-4 font-semibold"><CreditCard className="h-5 w-5 text-primary" /> Plan & billing<ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" /></Link>}
       <Link to="/client/checkins" className="flex items-center gap-3 py-4 font-semibold"><Salad className="h-5 w-5 text-primary" /> Nutrition check-ins<ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" /></Link>
       <Button asChild variant="ghost" className="h-auto w-full justify-start py-4"><Link to="/client/diary"><Salad className="h-5 w-5 text-primary" /> Food diary<ChevronRight className="ml-auto h-4 w-4" /></Link></Button>

@@ -230,7 +230,10 @@ function ClientHome() {
         </section>
 
         <section className="home-card p-5">
-          <p className="eyebrow">Points & rank<DemoTag /></p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="eyebrow">Points & rank<DemoTag /></p>
+            <Link to="/client/rank" className="text-xs font-semibold text-[var(--home-calories)]">See all</Link>
+          </div>
           <div className="mt-2 flex items-end justify-between gap-3">
             <p className="font-display text-4xl font-bold leading-none tabular">{demoEngagement.points.toLocaleString("en-US")}</p>
             <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Rank #{demoEngagement.rank} {demoEngagement.rankNote}</p>
@@ -238,8 +241,11 @@ function ClientHome() {
         </section>
 
         <section className="home-card p-5">
-          <p className="eyebrow">Next event<DemoTag /></p>
-          {demoEvents.map((event) => (
+          <div className="flex items-center justify-between gap-2">
+            <p className="eyebrow">Next event<DemoTag /></p>
+            <Link to="/client/events" className="text-xs font-semibold text-[var(--home-calories)]">See all</Link>
+          </div>
+          {demoEvents.slice(0, 2).map((event) => (
             <div key={event.title} className="mt-3 flex items-start gap-3 border-t border-[var(--border)] pt-3 first:border-0 first:pt-0">
               <span className="text-2xl" aria-hidden="true">{event.emoji}</span>
               <div className="min-w-0 flex-1">
@@ -253,8 +259,11 @@ function ClientHome() {
         </section>
 
         <section className="home-card p-5">
-          <p className="eyebrow">Community<DemoTag /></p>
-          {demoFeed.map((post) => (
+          <div className="flex items-center justify-between gap-2">
+            <p className="eyebrow">Community<DemoTag /></p>
+            <Link to="/client/feed" className="text-xs font-semibold text-[var(--home-calories)]">See all</Link>
+          </div>
+          {demoFeed.slice(0, 2).map((post) => (
             <div key={post.author} className="mt-3 border-t border-[var(--border)] pt-3 first:border-0 first:pt-0">
               <p className="text-sm font-semibold"><span aria-hidden="true">{post.emoji} </span>{post.author}<span className="ml-2 text-xs font-normal text-muted-foreground">{post.when}</span></p>
               <p className="mt-1 text-sm text-muted-foreground">{post.text}</p>
@@ -264,8 +273,11 @@ function ClientHome() {
         </section>
 
         <section className="home-card p-5">
-          <p className="eyebrow">Prizes<DemoTag /></p>
-          {demoPrizes.map((prize) => (
+          <div className="flex items-center justify-between gap-2">
+            <p className="eyebrow">Prizes<DemoTag /></p>
+            <Link to="/client/prizes" className="text-xs font-semibold text-[var(--home-calories)]">See all</Link>
+          </div>
+          {demoPrizes.slice(0, 2).map((prize) => (
             <div key={prize.title} className="mt-3 flex items-center gap-3 border-t border-[var(--border)] pt-3 first:border-0 first:pt-0">
               <span className="text-2xl" aria-hidden="true">{prize.emoji}</span>
               <div className="min-w-0 flex-1">

@@ -22,8 +22,12 @@ import { Route as AuthenticatedClientIndexRouteImport } from './routes/_authenti
 import { Route as AuthenticatedClientChatRouteImport } from './routes/_authenticated/client.chat'
 import { Route as AuthenticatedClientCheckinsRouteImport } from './routes/_authenticated/client.checkins'
 import { Route as AuthenticatedClientDiaryRouteImport } from './routes/_authenticated/client.diary'
+import { Route as AuthenticatedClientEventsRouteImport } from './routes/_authenticated/client.events'
+import { Route as AuthenticatedClientFeedRouteImport } from './routes/_authenticated/client.feed'
 import { Route as AuthenticatedClientHomeRouteImport } from './routes/_authenticated/client.home'
 import { Route as AuthenticatedClientPlansRouteImport } from './routes/_authenticated/client.plans'
+import { Route as AuthenticatedClientPrizesRouteImport } from './routes/_authenticated/client.prizes'
+import { Route as AuthenticatedClientRankRouteImport } from './routes/_authenticated/client.rank'
 import { Route as AuthenticatedCoachIndexRouteImport } from './routes/_authenticated/coach.index'
 import { Route as ApiPublicWorkoutsRouteImport } from './routes/api/public/workouts'
 import { Route as AuthenticatedClientHistoryIndexRouteImport } from './routes/_authenticated/client.history.index'
@@ -111,6 +115,17 @@ const AuthenticatedClientDiaryRoute =
     path: '/client/diary',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedClientEventsRoute =
+  AuthenticatedClientEventsRouteImport.update({
+    id: '/client/events',
+    path: '/client/events',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedClientFeedRoute = AuthenticatedClientFeedRouteImport.update({
+  id: '/client/feed',
+  path: '/client/feed',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedClientHomeRoute = AuthenticatedClientHomeRouteImport.update({
   id: '/client/home',
   path: '/client/home',
@@ -122,6 +137,17 @@ const AuthenticatedClientPlansRoute =
     path: '/client/plans',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedClientPrizesRoute =
+  AuthenticatedClientPrizesRouteImport.update({
+    id: '/client/prizes',
+    path: '/client/prizes',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedClientRankRoute = AuthenticatedClientRankRouteImport.update({
+  id: '/client/rank',
+  path: '/client/rank',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedCoachIndexRoute = AuthenticatedCoachIndexRouteImport.update({
   id: '/coach/',
   path: '/coach/',
@@ -237,8 +263,12 @@ export interface FileRoutesByFullPath {
   '/client/chat': typeof AuthenticatedClientChatRoute
   '/client/checkins': typeof AuthenticatedClientCheckinsRoute
   '/client/diary': typeof AuthenticatedClientDiaryRoute
+  '/client/events': typeof AuthenticatedClientEventsRoute
+  '/client/feed': typeof AuthenticatedClientFeedRoute
   '/client/home': typeof AuthenticatedClientHomeRoute
   '/client/plans': typeof AuthenticatedClientPlansRoute
+  '/client/prizes': typeof AuthenticatedClientPrizesRoute
+  '/client/rank': typeof AuthenticatedClientRankRoute
   '/api/public/workouts': typeof ApiPublicWorkoutsRouteWithChildren
   '/client/': typeof AuthenticatedClientIndexRoute
   '/coach/': typeof AuthenticatedCoachIndexRoute
@@ -271,8 +301,12 @@ export interface FileRoutesByTo {
   '/client/chat': typeof AuthenticatedClientChatRoute
   '/client/checkins': typeof AuthenticatedClientCheckinsRoute
   '/client/diary': typeof AuthenticatedClientDiaryRoute
+  '/client/events': typeof AuthenticatedClientEventsRoute
+  '/client/feed': typeof AuthenticatedClientFeedRoute
   '/client/home': typeof AuthenticatedClientHomeRoute
   '/client/plans': typeof AuthenticatedClientPlansRoute
+  '/client/prizes': typeof AuthenticatedClientPrizesRoute
+  '/client/rank': typeof AuthenticatedClientRankRoute
   '/api/public/workouts': typeof ApiPublicWorkoutsRouteWithChildren
   '/client': typeof AuthenticatedClientIndexRoute
   '/coach': typeof AuthenticatedCoachIndexRoute
@@ -307,8 +341,12 @@ export interface FileRoutesById {
   '/_authenticated/client/chat': typeof AuthenticatedClientChatRoute
   '/_authenticated/client/checkins': typeof AuthenticatedClientCheckinsRoute
   '/_authenticated/client/diary': typeof AuthenticatedClientDiaryRoute
+  '/_authenticated/client/events': typeof AuthenticatedClientEventsRoute
+  '/_authenticated/client/feed': typeof AuthenticatedClientFeedRoute
   '/_authenticated/client/home': typeof AuthenticatedClientHomeRoute
   '/_authenticated/client/plans': typeof AuthenticatedClientPlansRoute
+  '/_authenticated/client/prizes': typeof AuthenticatedClientPrizesRoute
+  '/_authenticated/client/rank': typeof AuthenticatedClientRankRoute
   '/api/public/workouts': typeof ApiPublicWorkoutsRouteWithChildren
   '/_authenticated/client/': typeof AuthenticatedClientIndexRoute
   '/_authenticated/coach/': typeof AuthenticatedCoachIndexRoute
@@ -343,8 +381,12 @@ export interface FileRouteTypes {
     | '/client/chat'
     | '/client/checkins'
     | '/client/diary'
+    | '/client/events'
+    | '/client/feed'
     | '/client/home'
     | '/client/plans'
+    | '/client/prizes'
+    | '/client/rank'
     | '/api/public/workouts'
     | '/client/'
     | '/coach/'
@@ -377,8 +419,12 @@ export interface FileRouteTypes {
     | '/client/chat'
     | '/client/checkins'
     | '/client/diary'
+    | '/client/events'
+    | '/client/feed'
     | '/client/home'
     | '/client/plans'
+    | '/client/prizes'
+    | '/client/rank'
     | '/api/public/workouts'
     | '/client'
     | '/coach'
@@ -412,8 +458,12 @@ export interface FileRouteTypes {
     | '/_authenticated/client/chat'
     | '/_authenticated/client/checkins'
     | '/_authenticated/client/diary'
+    | '/_authenticated/client/events'
+    | '/_authenticated/client/feed'
     | '/_authenticated/client/home'
     | '/_authenticated/client/plans'
+    | '/_authenticated/client/prizes'
+    | '/_authenticated/client/rank'
     | '/api/public/workouts'
     | '/_authenticated/client/'
     | '/_authenticated/coach/'
@@ -542,6 +592,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedClientDiaryRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/client/events': {
+      id: '/_authenticated/client/events'
+      path: '/client/events'
+      fullPath: '/client/events'
+      preLoaderRoute: typeof AuthenticatedClientEventsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/client/feed': {
+      id: '/_authenticated/client/feed'
+      path: '/client/feed'
+      fullPath: '/client/feed'
+      preLoaderRoute: typeof AuthenticatedClientFeedRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/client/home': {
       id: '/_authenticated/client/home'
       path: '/client/home'
@@ -554,6 +618,20 @@ declare module '@tanstack/react-router' {
       path: '/client/plans'
       fullPath: '/client/plans'
       preLoaderRoute: typeof AuthenticatedClientPlansRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/client/prizes': {
+      id: '/_authenticated/client/prizes'
+      path: '/client/prizes'
+      fullPath: '/client/prizes'
+      preLoaderRoute: typeof AuthenticatedClientPrizesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/client/rank': {
+      id: '/_authenticated/client/rank'
+      path: '/client/rank'
+      fullPath: '/client/rank'
+      preLoaderRoute: typeof AuthenticatedClientRankRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/coach/': {
@@ -693,8 +771,12 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedClientChatRoute: typeof AuthenticatedClientChatRoute
   AuthenticatedClientCheckinsRoute: typeof AuthenticatedClientCheckinsRoute
   AuthenticatedClientDiaryRoute: typeof AuthenticatedClientDiaryRoute
+  AuthenticatedClientEventsRoute: typeof AuthenticatedClientEventsRoute
+  AuthenticatedClientFeedRoute: typeof AuthenticatedClientFeedRoute
   AuthenticatedClientHomeRoute: typeof AuthenticatedClientHomeRoute
   AuthenticatedClientPlansRoute: typeof AuthenticatedClientPlansRoute
+  AuthenticatedClientPrizesRoute: typeof AuthenticatedClientPrizesRoute
+  AuthenticatedClientRankRoute: typeof AuthenticatedClientRankRoute
   AuthenticatedClientIndexRoute: typeof AuthenticatedClientIndexRoute
   AuthenticatedCoachIndexRoute: typeof AuthenticatedCoachIndexRoute
   AuthenticatedClientHistorySessionIdRoute: typeof AuthenticatedClientHistorySessionIdRoute
@@ -716,8 +798,12 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedClientChatRoute: AuthenticatedClientChatRoute,
   AuthenticatedClientCheckinsRoute: AuthenticatedClientCheckinsRoute,
   AuthenticatedClientDiaryRoute: AuthenticatedClientDiaryRoute,
+  AuthenticatedClientEventsRoute: AuthenticatedClientEventsRoute,
+  AuthenticatedClientFeedRoute: AuthenticatedClientFeedRoute,
   AuthenticatedClientHomeRoute: AuthenticatedClientHomeRoute,
   AuthenticatedClientPlansRoute: AuthenticatedClientPlansRoute,
+  AuthenticatedClientPrizesRoute: AuthenticatedClientPrizesRoute,
+  AuthenticatedClientRankRoute: AuthenticatedClientRankRoute,
   AuthenticatedClientIndexRoute: AuthenticatedClientIndexRoute,
   AuthenticatedCoachIndexRoute: AuthenticatedCoachIndexRoute,
   AuthenticatedClientHistorySessionIdRoute:
