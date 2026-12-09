@@ -91,3 +91,5 @@
 - [ ] App Store question: how Ricardo can get Body By Rick onto the iPhone App Store (needs answer + owner decision on route)
 
 - [x] Review the supplied Side Work demo: loaded home screen shows sponsor recognition, workout goals/streaks, points/rank, nutrition, workout start and event RSVP plus eight navigation sections. Other screens and real account/data behavior not tested; no app changes or publication requested.
+
+- [x] Published the renamed Side Work app: live at https://bodybyrickfitness.com (200) with the public trial join link verified signed-out ("SIDE WORK", "Start your 14-day free trial now. No card needed."), home/sign-in/join titles and the SW mark checked on the live site, and the last dumbbell glyph on the home Plans card replaced with the SW mark. Security scan clean. The hospitality command center is a separate site outside this app (rickyland.zo.space/hospitality) and was not changed by this publish.
