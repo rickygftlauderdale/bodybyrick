@@ -87,3 +87,5 @@
 - [ ] Offer: also simplify the workouts already assigned to clients (Rosa's current Training tab) — not done, needs owner decision since it rewrites client copies
 - [x] Publish so the new check-in form goes live to clients (requested now; security scan clean, site responds 200)
 - [ ] App Store question: how Ricardo can get Body By Rick onto the iPhone App Store (needs answer + owner decision on route)
+
+- [x] Review the supplied Side Work demo: loaded home screen shows sponsor recognition, workout goals/streaks, points/rank, nutrition, workout start and event RSVP plus eight navigation sections. Other screens and real account/data behavior not tested; no app changes or publication requested.
