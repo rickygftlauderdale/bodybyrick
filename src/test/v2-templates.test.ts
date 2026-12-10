@@ -18,6 +18,14 @@ beforeAll(async () => {
  CREATE TABLE workout_sessions(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),assignment_id uuid);
  CREATE TABLE session_sets(id uuid PRIMARY KEY DEFAULT gen_random_uuid());`);
  for (const name of ["0009_p2_program_structure","0010_p2_atomic_assignment_and_duplicates","0014_p2_protect_started_workout_copies","0016_set_target_ranges","0024_v2_templates_archive_restore_remap"]) await db.exec(readFileSync(`drizzle/migrations/${name}.sql`,"utf8"));
+  // Apply the isolated date anchor before every remap test, including rollback.
+  // Production migrations are read unchanged and never run against app data.
+  const current=(await db.query<{d:string}>("SELECT CURRENT_DATE::text d")).rows[0]?.d;
+  const sql=readFileSync("drizzle/migrations/0024_v2_templates_archive_restore_remap.sql","utf8");
+  if(current!=="2026-11-09") {
+   const fn=sql.slice(sql.indexOf("CREATE FUNCTION public.remap_bodybyrick_v2"),sql.indexOf("REVOKE ALL ON FUNCTION public.remap_bodybyrick_v2"));
+   await db.exec(fn.replace("CREATE FUNCTION","CREATE OR REPLACE FUNCTION").replaceAll("'2026-11-09'::date","CURRENT_DATE"));
+  }
  await db.exec(`SET request.jwt.claim.sub='${coach}'; INSERT INTO programs(name) VALUES('Old program');`);
  for (const c of plan.clients) {
   await db.query("INSERT INTO profiles VALUES($1,'client@test.invalid')",[c.client_id]);
@@ -76,13 +84,6 @@ describe.sequential("exact v2 template release",()=>{
   const started=(await db.query<{id:string}>("INSERT INTO client_workouts(coach_id,client_id,scheduled_date) VALUES($1,$2,CURRENT_DATE+2) RETURNING id",[coach,plan.clients[0]?.client_id])).rows[0]?.id;
   await db.query("INSERT INTO workout_sessions(client_workout_id) VALUES($1)",[started]);
   const today=(await db.query("SELECT id FROM client_workouts WHERE scheduled_date=CURRENT_DATE ORDER BY id")).rows;
-  // PGlite uses wall-clock date; shift the isolated database's anchor to today while retaining the production SQL rules.
-  const current=(await db.query<{d:string}>("SELECT CURRENT_DATE::text d")).rows[0]?.d;
-  const sql=readFileSync("drizzle/migrations/0024_v2_templates_archive_restore_remap.sql","utf8");
-  if(current!=="2026-11-09") {
-   const fn=sql.slice(sql.indexOf("CREATE FUNCTION public.remap_bodybyrick_v2"),sql.indexOf("REVOKE ALL ON FUNCTION public.remap_bodybyrick_v2"));
-   await db.exec(fn.replace("CREATE FUNCTION","CREATE OR REPLACE FUNCTION").replaceAll("'2026-11-09'::date","CURRENT_DATE"));
-  }
   const r=(await db.query<{result:{futureAssigned:number}[]}>("SELECT remap_bodybyrick_v2($1,$2::jsonb) result",[coach,JSON.stringify(plan)])).rows[0]?.result;
   expect(r?.map(c=>c.futureAssigned)).toEqual([11,11,11,11,14]);
   expect((await db.query("SELECT id FROM client_workouts WHERE scheduled_date=CURRENT_DATE ORDER BY id")).rows).toEqual(today);

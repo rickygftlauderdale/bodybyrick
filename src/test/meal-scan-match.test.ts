@@ -27,7 +27,7 @@ describe("Ricardo's voice log: 6 oz chicken breast, 1 cup white rice, 2 oz brocc
     expect(name(items, 0)).toBe("Chicken, broilers or fryers, breast, meat only, cooked, roasted");
     expect(name(items, 1)).toBe("Rice, white, cooked, no added fat");
     expect(name(items, 2)).toBe("Broccoli, cooked, no added fat");
-    expect(items.map(i => [i.name, i.amount, i.unit])).toEqual([["chicken breast", 6, "oz"], ["white rice", 1, "1 × 1 cup"], ["broccoli", 2, "oz"]]);
+    expect(items.map(i => [i.name, i.amount, i.unit])).toEqual([["chicken breast", 6, "oz"], ["white rice", 1, "cup"], ["broccoli", 2, "oz"]]);
   });
   it("uses a follow-up search when the first page has no preferred hit", async () => {
     const [item] = await matchItems([f("white rice", "rice, white, cooked", 1, "cup")], "k", usda({ "rice, white, cooked": rice.filter(r => !r.description.includes("no added fat")), "Rice, white, cooked, no added fat": rice }));

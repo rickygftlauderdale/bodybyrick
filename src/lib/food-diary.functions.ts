@@ -4,13 +4,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { meals, normalizeGtin, portionGrams, scaleFood, type Food } from "./food-diary";
 import { diaryTargetsSchema } from "./food-diary-targets";
-import { customFoodSchema } from "./custom-food";
-const nutrient = z.number().finite().min(0).max(1000000).nullable();
-const values = z.object({ calories: nutrient, protein: nutrient, carbs: nutrient, fat: nutrient });
-const foodSchema = z.object({ id: z.number().int().positive().nullable(), name: z.string().trim().min(1).max(300), brand: z.string().max(300), source: z.string().max(50), basis: z.enum(["100g", "serving"]), values, portions: z.array(z.object({ label: z.string().max(300), grams: z.number().finite().positive().max(100000) })).max(100), servingGrams: z.number().finite().positive().nullable(), servingDescription: z.string().trim().min(1).max(200).optional() }).superRefine((food, ctx) => {
-  if (food.source !== "Custom") return;
-  if (food.id !== null || food.basis !== "serving" || food.servingGrams !== null || food.portions.length !== 0 || !customFoodSchema.safeParse({ name: food.name, servingDescription: food.servingDescription, quantity: 1, ...food.values }).success) ctx.addIssue({ code: "custom", message: "Invalid custom food serving or nutrition values." });
-});
+import { foodSchema } from "./food-schema";
 const daySchema = z.object({ clientId: z.string().uuid(), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) });
 export const saveDiaryTargets = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(diaryTargetsSchema).handler(async ({ data, context }) => {
   setResponseHeader("Cache-Control", "no-store");
@@ -62,8 +56,8 @@ export const lookupBarcode = createServerFn({ method: "POST" }).middleware([requ
   const access = await context.supabase.rpc("diary_can_read", { _client: context.userId });
   if (!access.data || access.error) throw new Error("Food search is unavailable to your account.");
   if (!normalizeGtin(data.code)) return { error: "Enter a valid UPC or EAN, including all leading zeros.", food: null };
-  const { lookupBarcodeFood } = await import("./usda.server");
-  return lookupBarcodeFood(process.env["USDA_API_KEY"], data.code);
+  const { lookupBarcodeWithFallback } = await import("./open-food-facts.server");
+  return lookupBarcodeWithFallback(process.env["USDA_API_KEY"], data.code);
 });
 export const getFood = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(z.number().int().positive()).handler(async ({ data, context }) => {
   setResponseHeader("Cache-Control", "no-store");
@@ -82,6 +76,25 @@ export const saveFood = createServerFn({ method: "POST" }).middleware([requireSu
   const grams = data.unit === "serving" && !data.food.servingGrams ? null : portionGrams(data.food as Food, data.amount, data.unit);
   const result = await context.supabase.from("food_diary_entries").insert({ client_id: context.userId, diary_date: data.date, meal: data.meal, food: data.food, amount: data.amount, unit: data.unit, portion_quantity: data.amount, portion_unit: data.unit === "serving" ? data.food.servingDescription ? `serving (${data.food.servingDescription})` : "label serving" : data.unit, portion_grams: grams, ...totals });
   if (result.error) throw new Error("Couldn't save this food. Check access and try again.");
+  return { ok: true };
+});
+// No UPDATE grant is needed: RLS-scoped insert-first replacement preserves history.
+export const updateFoodEntry = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(z.object({ id: z.string().uuid(), amount: z.number().finite().positive().max(100000), unit: z.string().min(1).max(300) })).handler(async ({ data, context }) => {
+  setResponseHeader("Cache-Control", "no-store");
+  const db = context.supabase;
+  const old = await db.from("food_diary_entries").select("*").eq("id", data.id).eq("client_id", context.userId).maybeSingle();
+  if (old.error || !old.data || old.data.client_id !== context.userId) throw new Error("You can only edit your own foods.");
+  const row = old.data;
+  const food = row.food as unknown as Food;
+  const totals = scaleFood(food, data.amount, data.unit);
+  const grams = data.unit === "serving" && food.basis === "serving" && !food.servingGrams ? null : portionGrams(food, data.amount, data.unit);
+  const replacement = await db.from("food_diary_entries").insert({ client_id: context.userId, diary_date: row.diary_date, meal: row.meal, food: row.food, created_at: row.created_at, amount: data.amount, unit: data.unit, portion_quantity: data.amount, portion_unit: data.unit === "serving" ? food.servingDescription ? `serving (${food.servingDescription})` : "label serving" : data.unit, portion_grams: grams, ...totals }).select("id").single();
+  if (replacement.error || !replacement.data) throw new Error("Couldn't save changes. Your original food is unchanged.");
+  const removed = await db.from("food_diary_entries").delete().eq("id", data.id).eq("client_id", context.userId).select("id");
+  if (removed.error || !removed.data?.length) {
+    const rollback = await db.from("food_diary_entries").delete().eq("id", replacement.data.id).eq("client_id", context.userId);
+    throw new Error(rollback.error ? "Your original food is safe, but a duplicate may remain. Reload your diary before trying again." : "Couldn't save changes. Your original food is unchanged.");
+  }
   return { ok: true };
 });
 export const deleteFood = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(z.string().uuid()).handler(async ({ data, context }) => {

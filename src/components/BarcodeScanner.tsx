@@ -6,7 +6,7 @@ import { normalizeGtin } from "@/lib/food-diary";
 
 const FALLBACK = "You can still take a photo of the barcode or type the numbers.";
 const TIP = "Hold steady 4-8 inches away, fill the frame with the bars, and use good light.";
-const INVALID = "That doesn't look like a valid UPC/EAN (8, 12 or 13 digits, include leading zeros).";
+const INVALID = "That doesn't look like a valid UPC/EAN (8, 12, 13 or 14 digits, include leading zeros).";
 const PHOTO_FAIL = "We couldn't read a barcode in that photo. Try again closer, or type the numbers.";
 
 export function cameraErrorText(e: unknown): string {
@@ -60,44 +60,60 @@ export function BarcodeScanner({ onScan, onClose }: { onScan: (code: string) => 
   const [typedError, setTypedError] = useState("");
   const [photoMsg, setPhotoMsg] = useState("");
   const [photoBusy, setPhotoBusy] = useState(false);
+  const [needsStart, setNeedsStart] = useState(false);
+  const startRef = useRef<() => void>(() => {});
 
   useEffect(() => {
-    let disposed = false, raf = 0, tipTimer: ReturnType<typeof setTimeout> | undefined;
+    let disposed = false, finished = false, generation = 0, raf = 0;
+    let tipTimer: ReturnType<typeof setTimeout> | undefined;
+    let startTimer: ReturnType<typeof setTimeout> | undefined;
     let stream: MediaStream | null = null; let controls: { stop: () => void } | undefined;
     const element = video.current;
-    const stopAll = () => { controls?.stop(); cancelAnimationFrame(raf); stream?.getTracks().forEach(t => t.stop()); const s = element?.srcObject; if (s && typeof (s as MediaStream).getTracks === "function") (s as MediaStream).getTracks().forEach(t => t.stop()); };
-    const hit = (text: string) => { if (disposed || !normalizeGtin(text)) return false; disposed = true; clearTimeout(tipTimer); stopAll(); scanRef.current(text); return true; };
+    const stopAll = () => { clearTimeout(tipTimer); clearTimeout(startTimer); controls?.stop(); controls = undefined; cancelAnimationFrame(raf); stream?.getTracks().forEach(t => t.stop()); stream = null; const s = element?.srcObject; if (s && typeof (s as MediaStream).getTracks === "function") (s as MediaStream).getTracks().forEach(t => t.stop()); if (element) element.srcObject = null; };
+    const hit = (text: string) => { if (disposed || finished || !normalizeGtin(text)) return false; finished = true; stopAll(); scanRef.current(text); return true; };
     async function start() {
-      if (typeof window === "undefined" || !window.isSecureContext || !navigator.mediaDevices?.getUserMedia) { setError(`This browser can't open the live camera here. ${FALLBACK}`); return; }
+      if (disposed || finished) return;
+      const attempt = ++generation; stopAll(); setError(""); setLive(false); setNeedsStart(false);
+      if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) { setError(`This browser can't open the live camera here. ${FALLBACK}`); setNeedsStart(true); return; }
+      const current = () => !disposed && !finished && attempt === generation;
+      startTimer = setTimeout(() => { if (current() && (!element || element.readyState < 2 || element.paused)) setNeedsStart(true); }, 4000);
       try {
-        stream = await openCamera();
-        if (disposed || !element) { stream.getTracks().forEach(t => t.stop()); return; }
+        // Called synchronously by the retry button, preserving the iOS gesture.
+        const opened = await openCamera();
+        if (!current() || !element) { opened.getTracks().forEach(t => t.stop()); return; }
+        stream = opened;
         const track = stream.getVideoTracks?.()[0];
-        try { const caps = track?.getCapabilities?.() as { focusMode?: string[] } | undefined; if (caps?.focusMode?.includes("continuous")) await track!.applyConstraints({ advanced: [{ focusMode: "continuous" } as MediaTrackConstraintSet] }); } catch { /* optional */ }
-        element.srcObject = stream; element.muted = true; element.playsInline = true;
-        try { await element.play(); } catch { /* autoplay may resolve later */ }
-        if (disposed) return;
-        setLive(true); tipTimer = setTimeout(() => { if (!disposed) setTip(true); }, 12000);
+        try { const caps = track?.getCapabilities?.() as { focusMode?: string[] } | undefined; if (track && caps?.focusMode?.includes("continuous")) await track.applyConstraints({ advanced: [{ focusMode: "continuous" } as MediaTrackConstraintSet] }); } catch { /* optional */ }
+        if (!current()) return;
+        element.setAttribute("webkit-playsinline", ""); element.srcObject = stream; element.muted = true; element.playsInline = true;
+        try { await element.play(); } catch { if (current()) setNeedsStart(true); }
+        if (!current()) return;
+        const playing = () => { if (current()) { setLive(true); setNeedsStart(false); clearTimeout(startTimer); } };
+        element.onplaying = playing;
+        if (element.readyState >= 2 && !element.paused) playing();
+        tipTimer = setTimeout(() => { if (current()) setTip(true); }, 12000);
         const detector = await nativeDetector();
+        if (!current()) return;
         if (detector) {
           let busy = false;
           const loop = async () => {
-            if (disposed) return;
-            if (!busy && element.readyState >= 2) { busy = true; try { for (const r of await detector.detect(element)) if (hit(r.rawValue)) return; } catch { /* keep scanning */ } busy = false; }
-            raf = requestAnimationFrame(() => void loop());
+            if (!current()) return;
+            if (!busy && element.readyState >= 2) { busy = true; try { for (const r of await detector.detect(element)) if (current() && hit(r.rawValue)) return; } catch { /* keep scanning */ } busy = false; }
+            if (current()) raf = requestAnimationFrame(() => void loop());
           };
           void loop(); return;
         }
         const reader = await zxingReader();
-        if (disposed) return;
-        controls = await reader.decodeFromVideoElement(element, (result) => { if (result) hit(result.getText()); });
-        if (disposed) controls.stop();
+        if (!current()) return;
+        const openedControls = await reader.decodeFromVideoElement(element, (result) => { if (current() && result) hit(result.getText()); });
+        if (!current()) openedControls.stop(); else controls = openedControls;
       } catch (e) {
-        if (!disposed) { stopAll(); setLive(false); setError(`${cameraErrorText(e)} ${FALLBACK}`); }
+        if (current()) { stopAll(); setLive(false); setNeedsStart(true); setError(`${cameraErrorText(e)} ${FALLBACK}`); }
       }
     }
+    startRef.current = () => { setTip(false); void start(); };
     void start();
-    return () => { disposed = true; clearTimeout(tipTimer); stopAll(); };
+    return () => { disposed = true; generation++; if (element) element.onplaying = null; stopAll(); };
   }, []);
 
   async function onPhoto(file: File | undefined) {
@@ -126,8 +142,9 @@ export function BarcodeScanner({ onScan, onClose }: { onScan: (code: string) => 
   }
 
   return <section aria-label="Barcode scanner" className="my-3 space-y-3 rounded-lg border border-primary p-3">
-    <video ref={video} autoPlay muted playsInline aria-label="Barcode camera" className={`aspect-video w-full rounded-lg bg-muted object-cover ${error ? "hidden" : ""}`} />
+    <video ref={video} autoPlay muted playsInline {...{ "webkit-playsinline": "" }} aria-label="Barcode camera" className={`aspect-video w-full rounded-lg bg-muted object-cover ${error ? "hidden" : ""}`} />
     <p role="status" className="text-sm text-muted-foreground">{error || (live ? "Point your camera at the barcode." : "Starting camera…")}</p>
+    {needsStart && <div className="space-y-2"><Button type="button" className="h-12 w-full text-base" onClick={() => startRef.current()}>Start camera</Button>{error && <Button type="button" variant="outline" className="w-full" onClick={() => startRef.current()}>Try again</Button>}</div>}
     {tip && !error && <p className="text-sm text-warning">{TIP}</p>}
     <input ref={fileRef} type="file" accept="image/*" className="hidden" aria-label="Barcode photo" onChange={e => { void onPhoto(e.target.files?.[0]); e.target.value = ""; }} />
     <Button type="button" variant="secondary" className="h-12 w-full text-base" disabled={photoBusy} onClick={() => fileRef.current?.click()}><Camera className="mr-2 h-5 w-5" />{photoBusy ? "Reading photo…" : "Take a photo of the barcode"}</Button>

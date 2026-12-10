@@ -1,0 +1,2 @@
+- Food quantity controls share household defaults and scaling; stored labels are never normalized on read, and own-entry edits use RLS insert-first replacement with delete-failure cleanup. Why: preserve legacy foods without UPDATE grants or schema changes.
+- Barcode lookup tries exact USDA then validated Open Food Facts DTOs with bounded fetches. Why: extend coverage without changing stored food shape or inventing nutrients.

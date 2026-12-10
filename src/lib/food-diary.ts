@@ -11,8 +11,18 @@ export function portionGrams(food: Food, amount: number, unit: string): number {
   if (!weight || !Number.isFinite(weight) || weight <= 0) throw new Error("No validated gram conversion for this portion.");
   return amount * weight;
 }
+/** Uses stored labels unchanged, including legacy portions in favorites/recents. */
+export function defaultPortion(food: Food): { amount: number; unit: string } {
+  if (food.basis === "serving") return { amount: 1, unit: "serving" };
+  const valid = food.portions.filter(p => Number.isFinite(p.grams) && p.grams > 0);
+  const household = valid.find(p => /\b(medium|large|small|slice|piece|each|unit|whole|fruit|item|cup|tbsp|tsp|tablespoon|teaspoon|patty|egg|can|bottle|bar|container)s?\b/i.test(p.label));
+  const portion = household ?? valid[0];
+  return portion ? { amount: 1, unit: portion.label } : { amount: 100, unit: "g" };
+}
+export const BARCODE_NOT_FOUND = "We couldn't find that barcode. Try typing the numbers, searching by name, or add a custom food.";
+export const FOOD_NETWORK_ERROR = "Couldn't reach the food database. Try again.";
 export function portionUnits(food: Food) {
-  return [{ label: "Grams", value: "g" }, { label: "Weight ounces (oz)", value: "oz" },
+  return [{ label: "grams", value: "g" }, { label: "oz", value: "oz" },
     ...(food.basis === "serving" ? [{ label: food.servingDescription ? `Serving (${food.servingDescription})` : "Label serving", value: "serving" }] : []),
     ...food.portions.filter(p => Number.isFinite(p.grams) && p.grams > 0).map(p => ({ label: p.label, value: p.label }))];
 }
@@ -71,15 +81,16 @@ export function parseFdc(food: FdcDetail): Food {
     }
   }
   for (const [i, p] of (food.foodPortions ?? []).entries()) {
-    if (!value(p.gramWeight) || !value(p.amount)) continue;
+    if (!value(p.gramWeight) || (p.amount !== undefined && !value(p.amount))) continue;
     const measure = p.measureUnit?.name;
     const reliableName = measure && !["undetermined", "not applicable"].includes(measure.toLowerCase());
     const label = reliableName ? `${measure}${p.modifier ? ` · ${p.modifier}` : ""}` : p.portionDescription || p.modifier;
     if (!label) continue;
-    // Named USDA measures are normalized to one unit; free-form descriptions
-    // remain the complete reported portion to avoid misreading "1 slice" etc.
-    const grams = reliableName ? (p.gramWeight ?? 0) / (p.amount ?? 1) : (p.gramWeight ?? 0);
-    const name = reliableName ? label : `${p.amount} × ${label}`;
+    // Normalize only newly fetched descriptions; never rewrite a stored food.
+    const leading = !reliableName ? label.match(/^\s*(\d+(?:\.\d+)?|\.\d+)\s+(.+)$/) : null;
+    const count = leading ? Number(leading[1]) : null;
+    const grams = reliableName ? (p.gramWeight ?? 0) / (p.amount ?? 1) : count && count > 0 ? (p.gramWeight ?? 0) / count : (p.gramWeight ?? 0);
+    const name = reliableName ? label : leading && count && count > 0 ? (leading[2] ?? label).trim() : (p.amount ?? 1) === 1 ? label : `${p.amount} × ${label}`;
     portions.push({ label: portions.some(x => x.label === name) ? `${name} · ${i + 1}` : name, grams });
   }
   const servingDescription = food.dataType === "Branded" ? brandedServingDescription(food.servingSize, food.servingSizeUnit, food.householdServingFullText) : null;

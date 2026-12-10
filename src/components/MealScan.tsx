@@ -5,8 +5,9 @@ import { BarcodeScanner } from "./BarcodeScanner";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
+import { FoodQuantityEditor } from "./FoodQuantityEditor";
 import { CustomFoodForm } from "./CustomFoodForm";
-import { meals, portionUnits, scaleFood, type Food, type Meal } from "@/lib/food-diary";
+import { BARCODE_NOT_FOUND, FOOD_NETWORK_ERROR, defaultPortion, meals, scaleFood, type Food, type Meal } from "@/lib/food-diary";
 import { makeCustomFood } from "@/lib/custom-food";
 import { getFood, lookupBarcode, saveFood, searchFood } from "@/lib/food-diary.functions";
 import { scanMeal } from "@/lib/meal-scan.functions";
@@ -27,7 +28,7 @@ async function compressImage(file: File): Promise<Blob> {
     const img = await new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
     const scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
     const c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * scale); c.height = Math.round(img.naturalHeight * scale);
-    c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+    const context = c.getContext("2d"); if (!context) throw new Error("Canvas unavailable"); context.drawImage(img, 0, 0, c.width, c.height);
     const out = await new Promise<Blob | null>(res => c.toBlob(res, "image/jpeg", 0.8));
     if (!out) throw new Error("encode");
     return out;
@@ -94,15 +95,16 @@ export function MealScan({ clientId, date, meal: initialMeal, onSaved, compact }
   async function onBarcode(code: string) {
     setBarcodeOpen(false); setError(""); setBusy(true);
     let food: Food | null = null;
-    try { const r = await barcodeLookup({ data: { code } }); food = r.food ?? null; } catch { food = null; }
+    let message = BARCODE_NOT_FOUND;
+    try { const r = await barcodeLookup({ data: { code } }); food = r.food ?? null; message = r.error ?? BARCODE_NOT_FOUND; } catch { message = FOOD_NETWORK_ERROR; }
     setBusy(false);
     if (food) { setFood("new", food); setStage("confirm"); return; }
-    setError(`No exact barcode match for ${code}. Search by name below or add a custom food.`);
+    setError(message);
     setStage("confirm"); setAdding("new"); setQ(""); setResults([]);
   }
   function update(key: number, patch: Partial<Row>) { setRows(rs => rs.map(r => r.key === key ? { ...r, ...patch } : r)); }
   function setFood(target: number | "new", food: Food, amount?: number) {
-    const unit = food.basis === "serving" ? "serving" : "g"; const a = String(amount ?? (food.basis === "serving" ? 1 : 100));
+    const initial = defaultPortion(food); const unit = initial.unit; const a = String(amount ?? initial.amount);
     if (target === "new") setRows(rs => [...rs, { key: ++seq, name: food.name, amount: a, unit, food, candidates: [], estimate: null, clarify: null }]);
     else update(target, { food, amount: a, unit, candidates: [], clarify: null });
     setAdding(null); setCustom(null); setResults([]); setQ(""); if (target !== "new") setEditing(target);
@@ -113,7 +115,7 @@ export function MealScan({ clientId, date, meal: initialMeal, onSaved, compact }
   function reset() { setRows([]); setTranscript(null); setThumb(null); setError(""); setEditing(null); setAdding(null); setCustom(null); setStage("idle"); }
   async function logAll() {
     setBusy(true); setError(""); const failed: Row[] = [];
-    for (const r of rows) { try { await save({ data: { clientId, date, meal, food: r.food!, amount: Number(r.amount), unit: r.unit } }); } catch { failed.push(r); } }
+    for (const r of rows) { try { if (!r.food) throw new Error("Choose a food first."); await save({ data: { clientId, date, meal, food: r.food, amount: Number(r.amount), unit: r.unit } }); } catch { failed.push(r); } }
     setBusy(false);
     if (failed.length) { setRows(failed); setError(`Couldn't log: ${failed.map(f => f.name).join(", ")}. The other items were logged. Try again.`); await onSaved(); return; }
     toast.success(`Logged ${rows.length} item${rows.length === 1 ? "" : "s"} to ${meal}`); reset(); await onSaved();
@@ -159,13 +161,10 @@ export function MealScan({ clientId, date, meal: initialMeal, onSaved, compact }
         {!r.food && !r.clarify && <div className="mt-2 text-sm">
           <p className="text-muted-foreground">No USDA match yet.</p>
           <div className="mt-1 flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={() => { setAdding(r.key); setQ(r.name); setResults([]); }}>Search or add custom</Button>
-          {r.estimate && r.candidates.length === 0 && <Button size="sm" variant="outline" onClick={() => { try { setFood(r.key, makeCustomFood({ name: `${r.name} (estimate)`, servingDescription: `${r.amount} ${r.unit}`, quantity: 1, calories: r.estimate!.calories ?? 0, protein: r.estimate!.protein ?? 0, carbs: r.estimate!.carbs ?? 0, fat: r.estimate!.fat ?? 0 }).food, 1); } catch { setError("Couldn't use that estimate."); } }}>Use AI estimate (~{r1(r.estimate.calories)} kcal)</Button>}</div>
+          {r.estimate && r.candidates.length === 0 && <Button size="sm" variant="outline" onClick={() => { try { const estimate = r.estimate; if (!estimate) return; setFood(r.key, makeCustomFood({ name: `${r.name} (estimate)`, servingDescription: `${r.amount} ${r.unit}`, quantity: 1, calories: estimate.calories ?? 0, protein: estimate.protein ?? 0, carbs: estimate.carbs ?? 0, fat: estimate.fat ?? 0 }).food, 1); } catch { setError("Couldn't use that estimate."); } }}>Use AI estimate (~{r1(r.estimate.calories)} kcal)</Button>}</div>
         </div>}
         {adding === r.key && finder(r.key)}
-        {r.food && editing === r.key && <div className="mt-2 grid grid-cols-2 gap-2">
-          <div><Label htmlFor={`amt-${r.key}`}>Amount</Label><Input id={`amt-${r.key}`} type="number" min="0.001" step="any" value={r.amount} onChange={e => update(r.key, { amount: e.target.value })} /></div>
-          <div><Label htmlFor={`unit-${r.key}`}>Unit</Label><select id={`unit-${r.key}`} className="mt-1 block w-full rounded-md border bg-background p-2" value={r.unit} onChange={e => update(r.key, { unit: e.target.value })}>{portionUnits(r.food).map(p => <option key={p.value} value={p.value}>{p.label}</option>)}</select></div>
-        </div>}
+        {r.food && <div className="mt-2"><FoodQuantityEditor food={r.food} amount={r.amount} unit={r.unit} onAmount={amount => update(r.key, { amount })} onUnit={unit => update(r.key, { unit })} id={`amt-${r.key}`} /></div>}
       </li>; })}</ul>
       <Button variant="outline" onClick={() => { setAdding("new"); setQ(""); setResults([]); }}>Add another item</Button>
       {adding === "new" && finder("new")}

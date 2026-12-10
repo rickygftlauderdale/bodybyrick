@@ -1,9 +1,9 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const z = vi.hoisted(() => ({ video: vi.fn(), image: vi.fn(), url: vi.fn(), canvas: vi.fn(), stop: vi.fn() }));
 vi.mock("@zxing/library", () => ({ BarcodeFormat: { UPC_A: 1, EAN_13: 2, EAN_8: 3 }, DecodeHintType: { POSSIBLE_FORMATS: 10, TRY_HARDER: 11 } }));
 vi.mock("@zxing/browser", () => ({ BrowserMultiFormatReader: class { hints: unknown; constructor(h: unknown) { this.hints = h; } decodeFromVideoElement = z.video; decodeFromImageElement = z.image; decodeFromImageUrl = z.url; decodeFromCanvas = z.canvas; } }));
-import { BarcodeScanner } from "@/components/BarcodeScanner";
+import { BarcodeScanner, cameraErrorText } from "@/components/BarcodeScanner";
 const track = { stop: vi.fn(), getCapabilities: () => ({ focusMode: ["continuous"] }), applyConstraints: vi.fn(async () => {}) };
 const stream = { getTracks: () => [track], getVideoTracks: () => [track] };
 function cam(impl: () => Promise<unknown>) { const gum = vi.fn((_c?: unknown) => impl()); Object.defineProperty(window, "isSecureContext", { value: true, configurable: true }); Object.defineProperty(navigator, "mediaDevices", { value: { getUserMedia: gum }, configurable: true }); return gum; }
@@ -48,8 +48,36 @@ describe("BarcodeScanner", () => {
     render(<BarcodeScanner onScan={onScan} onClose={vi.fn()} />);
     await waitFor(() => expect(onScan).toHaveBeenCalledTimes(1));
     expect(onScan).toHaveBeenCalledWith("710779770171");
-    expect(gum.mock.calls[0]![0]).toEqual({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+    expect(gum.mock.calls[0]?.[0]).toEqual({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
     expect(track.stop).toHaveBeenCalled();
     expect(track.applyConstraints).toHaveBeenCalledWith({ advanced: [{ focusMode: "continuous" }] });
   });
+  it("retries from a Start camera tap after permission failure", async () => {
+    let calls = 0; const gum = cam(async () => { calls++; if (calls === 1) return denied(); return stream; });
+    z.video.mockResolvedValue({ stop: z.stop });
+    const view = render(<BarcodeScanner onScan={vi.fn()} onClose={vi.fn()} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Start camera" }));
+    await waitFor(() => expect(gum).toHaveBeenCalledTimes(2));
+    expect(screen.getByLabelText("Barcode camera").hasAttribute("webkit-playsinline")).toBe(true);
+    view.unmount(); expect(track.stop).toHaveBeenCalled();
+  });
+  it("offers a gesture retry when video has not started after four seconds", async () => {
+    vi.useFakeTimers(); cam(async () => stream); z.video.mockResolvedValue({ stop: z.stop });
+    try {
+      render(<BarcodeScanner onScan={vi.fn()} onClose={vi.fn()} />);
+      await act(async () => { await vi.advanceTimersByTimeAsync(4000); });
+      expect(screen.getByRole("button", { name: "Start camera" })).toBeTruthy();
+      expect(screen.getByLabelText("Barcode numbers")).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Take a photo of the barcode" })).toBeTruthy();
+    } finally { cleanup(); vi.useRealTimers(); }
+  });
+  it.each([["NotFoundError", "No camera was found."], ["NotReadableError", "The camera is busy."], ["NotAllowedError", "Camera access is off."]])("distinguishes %s", (name, text) => expect(cameraErrorText({ name })).toContain(text));
+  it("unsupported browser leaves both fallback paths available", async () => {
+    Object.defineProperty(window, "isSecureContext", { value: false, configurable: true });
+    render(<BarcodeScanner onScan={vi.fn()} onClose={vi.fn()} />);
+    expect(await screen.findByText(/This browser can't open the live camera here/)).toBeTruthy();
+    expect(screen.getByLabelText("Barcode numbers")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Take a photo of the barcode" })).toBeTruthy();
+  });
+
 });

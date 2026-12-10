@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-const { api, scanner } = vi.hoisted(() => ({ scanner: { code: "710779770171" }, api: { getDiary: vi.fn(), searchFood: vi.fn(), getFood: vi.fn(), saveFood: vi.fn(), copyMeal: vi.fn(), deleteFood: vi.fn(), favoriteFood: vi.fn(), lookupBarcode: vi.fn() } }));
+const { api, scanner } = vi.hoisted(() => ({ scanner: { code: "710779770171" }, api: { getDiary: vi.fn(), searchFood: vi.fn(), getFood: vi.fn(), saveFood: vi.fn(), copyMeal: vi.fn(), deleteFood: vi.fn(), favoriteFood: vi.fn(), lookupBarcode: vi.fn(), updateFoodEntry: vi.fn() } }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@/lib/food-diary.functions", () => api);
 vi.mock("@/lib/meal-scan.functions", () => ({ scanMeal: vi.fn() }));
@@ -27,15 +27,15 @@ describe("MealScan barcode", () => {
     expect(screen.getByRole("button", { name: "Log 1 item" })).toBeTruthy();
   });
   it("no match opens the finder with a message", async () => {
-    api.lookupBarcode.mockResolvedValue({ error: "none", food: null });
+    api.lookupBarcode.mockResolvedValue({ error: null, food: null });
     wrap(<MealScan clientId="c1" date="2026-12-04" onSaved={async () => {}} />);
     fireEvent.click(screen.getByRole("button", { name: "Scan barcode" })); fireEvent.click(screen.getByText("fake scan"));
-    expect(await screen.findByText("No exact barcode match for 710779770171. Search by name below or add a custom food.")).toBeTruthy();
+    expect(await screen.findByText("We couldn't find that barcode. Try typing the numbers, searching by name, or add a custom food.")).toBeTruthy();
     expect(screen.getByLabelText("Search USDA foods for this item")).toBeTruthy();
   });
   it("FoodPicker scan button has visible text", async () => {
     wrap(<FoodDiary />);
-    fireEvent.click((await screen.findAllByRole("button", { name: /Add food to breakfast|Add to breakfast|breakfast/i }))[0]!);
+    fireEvent.click((await screen.findAllByRole("button", { name: /Add food to breakfast|Add to breakfast|breakfast/i }))[0] as HTMLElement);
     const b = await screen.findByRole("button", { name: "Scan", exact: true } as never);
     expect(b.textContent).toContain("Scan");
     expect(screen.getByLabelText("UPC or EAN barcode")).toBeTruthy();

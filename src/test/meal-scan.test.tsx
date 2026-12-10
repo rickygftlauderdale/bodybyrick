@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FoodDiary } from "@/components/FoodDiary";
 import { MealScan } from "@/components/MealScan";
 const RICK="1fe3ff05-5438-40ba-a02b-fc96ced83984", ME="00000000-0000-0000-0000-000000000002";
-const { api, scan, viewState } = vi.hoisted(()=>({viewState:{self:false,role:"client"},scan:{scanMeal:vi.fn()},api:{getDiary:vi.fn(),searchFood:vi.fn(),getFood:vi.fn(),saveFood:vi.fn(),copyMeal:vi.fn(),deleteFood:vi.fn(),favoriteFood:vi.fn(),lookupBarcode:vi.fn()}}));
+const { api, scan, viewState } = vi.hoisted(()=>({viewState:{self:false,role:"client"},scan:{scanMeal:vi.fn()},api:{getDiary:vi.fn(),searchFood:vi.fn(),getFood:vi.fn(),saveFood:vi.fn(),copyMeal:vi.fn(),deleteFood:vi.fn(),favoriteFood:vi.fn(),lookupBarcode:vi.fn(),updateFoodEntry:vi.fn()}}));
 vi.mock("@tanstack/react-start",()=>({useServerFn:(fn:unknown)=>fn}));
 vi.mock("@/lib/food-diary.functions",()=>api);
 vi.mock("@/lib/meal-scan.functions",()=>scan);
@@ -39,7 +39,7 @@ describe("voice confirm flow",()=>{
   resolve({ok:true,transcript:"two eggs and toast",items:[item(),item({name:"toast",food:{...egg,id:10,name:"Toast"}})]});
   expect(await screen.findByText(/two eggs and toast/)).toBeTruthy();
   fireEvent.click(screen.getByRole("button",{name:"Edit eggs"}));
-  fireEvent.change(screen.getByLabelText("Amount"),{target:{value:"3"}});
+  fireEvent.change(screen.getAllByLabelText("How many")[0] as HTMLElement,{target:{value:"3"}});
   fireEvent.click(screen.getByRole("button",{name:"Delete toast"}));
   fireEvent.change(screen.getByLabelText("Meal"),{target:{value:"dinner"}});
   fireEvent.click(screen.getByRole("button",{name:"Add another item"}));
