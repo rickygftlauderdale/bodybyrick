@@ -31,7 +31,7 @@ export const Route = createFileRoute("/")({
 const features = [
   { icon: LogoMark, title: "Plans", text: "Reusable templates with sets, reps and coaching cues." },
   { icon: ClipboardCheck, title: "Quick logging", text: "Weight and reps per set, built for thumbs." },
-  { icon: Salad, title: "Check-ins", text: "MyFitnessPal screenshots plus a short summary." },
+  { icon: Salad, title: "Check-ins", text: "Log meals in the app and send a short weekly summary." },
   { icon: MessageSquareText, title: "Feedback", text: "Coach replies, with AI-drafted starting points." },
 ];
 

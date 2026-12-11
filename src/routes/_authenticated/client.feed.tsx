@@ -3,13 +3,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { Camera, CheckCircle2, Heart, MessageCircle, Send, Share2, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
-import { AppShell, Loading, pageHead } from "@/components/AppShell";
+import { AppShell, Empty, Loading, pageHead } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/lib/me";
 import { communityPhotoPath, formatDisplayName, timeAgo, validateCheckinFile } from "@/lib/community";
-import { demoFeed, type DemoComment } from "@/lib/client-home-demo";
+import { CommunityNav } from "@/components/CommunityNav";
 
 export const Route = createFileRoute("/_authenticated/client/feed")({
   head: () => pageHead("Community", "Side Work community feed, gym check-in photos, and comments."),
@@ -31,10 +31,6 @@ type RealPost = {
   comments: RealComment[];
 };
 
-function DemoTag() {
-  return <span className="ml-2 rounded-full border border-[var(--home-track)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Demo</span>;
-}
-
 function ClientFeed() {
   const { data: me } = useMe();
   const qc = useQueryClient();
@@ -48,8 +44,6 @@ function ClientFeed() {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [sending, setSending] = useState<string | null>(null);
-  const [demoLikes, setDemoLikes] = useState<Record<string, boolean>>({});
-  const [demoAdded, setDemoAdded] = useState<Record<string, DemoComment[]>>({});
 
   const feed = useQuery({
     queryKey: ["community-feed"],
@@ -190,6 +184,7 @@ function ClientFeed() {
 
   return (
     <AppShell title="Community">
+      <CommunityNav />
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-display text-3xl font-bold uppercase tracking-wide">Community</h2>
@@ -277,71 +272,7 @@ function ClientFeed() {
           );
         })}
 
-        <div className="pt-2">
-          <p className="eyebrow mb-3">Community highlights<DemoTag /></p>
-          <div className="space-y-4">
-            {demoFeed.map((post) => {
-              const liked = !!demoLikes[post.id];
-              const extra = demoAdded[post.id] ?? [];
-              const allComments = [...post.commentList, ...extra];
-              const isOpen = !!expanded[post.id];
-              return (
-                <article key={post.id} className="home-card p-4">
-                  <div className="flex items-center gap-2.5">
-                    <span className="text-xl" aria-hidden="true">{post.emoji}</span>
-                    <p className="flex min-w-0 flex-1 items-center gap-2 text-sm font-bold">
-                      <span className="truncate">{post.author}</span>
-                      {post.official && <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--home-calories)]">Official</span>}
-                      <DemoTag />
-                    </p>
-                    <span className="text-xs text-muted-foreground">{post.when}</span>
-                  </div>
-                  <p className="mt-2.5 text-sm leading-relaxed">{post.text}</p>
-                  {post.verifiedCheckin && (
-                    <div className="mt-2 inline-flex items-center gap-1 rounded-full bg-[var(--secondary)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[var(--home-carbs)]">
-                      <CheckCircle2 className="h-3.5 w-3.5" /> Verified Check-In
-                    </div>
-                  )}
-                  <div className="mt-3 flex items-center gap-5 border-t border-[var(--border)] pt-3 text-xs text-muted-foreground">
-                    <button type="button" onClick={() => setDemoLikes((p) => ({ ...p, [post.id]: !p[post.id] }))} className={`inline-flex items-center gap-1.5 font-semibold ${liked ? "text-[var(--home-protein)]" : "hover:text-foreground"}`}>
-                      <Heart className={`h-4 w-4 ${liked ? "fill-current" : ""}`} /> {post.likes + (liked ? 1 : 0)}
-                    </button>
-                    <button type="button" onClick={() => setExpanded((p) => ({ ...p, [post.id]: !p[post.id] }))} className={`inline-flex items-center gap-1.5 font-semibold ${isOpen ? "text-[var(--home-calories)]" : "hover:text-foreground"}`}>
-                      <MessageCircle className="h-4 w-4" /> {allComments.length}
-                    </button>
-                    <button type="button" onClick={() => sharePost(post.author, post.text)} className="inline-flex items-center gap-1.5 hover:text-foreground" aria-label="Share demo post">
-                      <Share2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                  {isOpen && (
-                    <div className="mt-3 space-y-2 border-t border-[var(--border)] pt-3">
-                      {allComments.map((cm) => (
-                        <div key={cm.id} className="home-stat px-3 py-2">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-bold"><span aria-hidden="true">{cm.emoji} </span>{cm.author}</span>
-                            <span className="text-[11px] text-muted-foreground">{cm.when}</span>
-                          </div>
-                          <p className="mt-0.5 text-sm text-foreground/90">{cm.text}</p>
-                        </div>
-                      ))}
-                      <form className="flex items-center gap-2 pt-1" onSubmit={(e) => {
-                        e.preventDefault();
-                        const text = (drafts[post.id] ?? "").trim();
-                        if (!text) return;
-                        setDemoAdded((p) => ({ ...p, [post.id]: [...(p[post.id] ?? []), { id: `local-${Date.now()}`, emoji: "💬", author: formatDisplayName(me?.name, me?.email), when: "Just now", text }] }));
-                        setDrafts((p) => ({ ...p, [post.id]: "" }));
-                        toast.info("Demo comment shown locally — use Check In to post for real.");
-                      }}>
-                        <input type="text" value={drafts[post.id] ?? ""} onChange={(e) => setDrafts((p) => ({ ...p, [post.id]: e.target.value }))} placeholder="Write a comment..." maxLength={500} className="h-10 min-w-0 flex-1 rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3 text-sm" />
-                        <Button type="submit" variant="volt" size="icon" className="h-10 w-10 shrink-0 rounded-xl" disabled={!(drafts[post.id] ?? "").trim()} aria-label="Send demo comment"><Send className="h-4 w-4" /></Button>
-                      </form>
-                    </div>
-                  )}
-                </article>
-              );
-            })}
-          </div>
-        </div>
+        {!feed.isLoading && !feed.isError && realPosts.length === 0 && <Empty>No posts yet. Share a check-in or a win with the community.</Empty>}
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>

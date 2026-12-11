@@ -1,17 +1,18 @@
 import { Link, Navigate, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { Award, Bell, BookOpen, Calendar, Dumbbell, Home, LayoutList, LogOut, Settings, Trophy, User, Users, Utensils } from "lucide-react";
+import { Bell, BookOpen, Home, LayoutList, LogOut, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/lib/me";
 import { cn } from "@/lib/utils";
+import { clientNavigation, isClientHomeThemed, isClientTabActive } from "@/lib/client-navigation";
 import { sideWorkLogo as logo } from "@/lib/brand";
 import { noCardTrialState } from "@/lib/billing";
 import { useTrainingView } from "@/lib/use-training-view";
 import { TrainingSwitch } from "./TrainingSwitch";
 
-export function pageHead(title: string, description = "Side Work coaching workspace.") {
+export function pageHead(title: string, description = `${title} — your Side Work coaching workspace.`) {
   return {
     meta: [
       { title: `${title} — Side Work` },
@@ -67,19 +68,10 @@ export function AppShell({ title, back, children }: { title: string; back?: Reac
       : billingLocked ? [
           { to: "/client/plans", label: "Plan", icon: LayoutList },
           { to: "/me", label: "Me", icon: User },
-        ] : [
-          { to: "/client/home", label: "Home", icon: Home },
-          { to: "/client", label: "Train", icon: Dumbbell },
-          { to: "/client/diary", label: "Food", icon: Utensils },
-          { to: "/client/rank", label: "Rank", icon: Trophy },
-          { to: "/client/feed", label: "Feed", icon: Users },
-          { to: "/client/events", label: "Events", icon: Calendar },
-          { to: "/client/prizes", label: "Prizes", icon: Award },
-          { to: "/me", label: "Me", icon: Settings },
-        ];
+        ] : clientNavigation;
 
   const client = clientView;
-  const homeThemed = ["/client/home", "/client/rank", "/client/feed", "/client/events", "/client/prizes"].includes(path);
+  const homeThemed = isClientHomeThemed(path);
   return (
     <div className={cn("min-h-screen pb-[calc(6rem+env(safe-area-inset-bottom))]", client && "client-theme", client && homeThemed && "home-theme", client && path.startsWith("/client/workout/") && "client-logger")}>
       <header className="sticky top-0 z-20 border-b bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur">
@@ -106,7 +98,7 @@ export function AppShell({ title, back, children }: { title: string; back?: Reac
       </header>
       <main className="mx-auto max-w-3xl px-4 py-5">
         {!pending && me?.role === "client" && trial && me.noCardTrialBanner && <section role="status" className="trial-banner mb-4 flex flex-wrap items-center justify-between gap-3 border-y border-primary/40 bg-primary/10 p-3 text-sm"><p className="min-w-0 flex-1">{trial.expired ? "Your free trial has ended — add a card to continue after your free trial." : `Free trial: ${trial.daysLeft} days left — no card needed`}</p><Button asChild size="sm"><Link to="/client/plans">{trial.expired ? "Add card to continue" : "Add card (optional)"}</Link></Button></section>}
-        {!me ? <Loading /> : pending ? me.linkStatus === "pending" ? <PendingNotice /> : <Empty>This account is no longer active. Please contact Coach Rick.</Empty> : billingLocked && !billingAllowed ? <section className="py-8 text-center"><h2 className="text-3xl font-bold">Choose your plan</h2><p className="my-4 text-muted-foreground">Choose a plan and complete checkout to unlock your workouts. Already paid Rick directly? Ask him to enable your access.</p><Button asChild><Link to="/client/plans">Plan & billing</Link></Button></section> : children}
+        {!me ? <Loading /> : pending ? me.linkStatus === "pending" ? <PendingNotice /> : <Empty>This account is no longer active. Please contact your coach.</Empty> : billingLocked && !billingAllowed ? <section className="py-8 text-center"><h2 className="text-3xl font-bold">Choose your plan</h2><p className="my-4 text-muted-foreground">Choose a plan and complete checkout to unlock your workouts. Already paid your coach directly? Ask your coach to enable your access.</p><Button asChild><Link to="/client/plans">Plan & billing</Link></Button></section> : children}
       </main>
       <nav className="client-tabs fixed inset-x-0 bottom-0 z-20 border-t bg-ink pb-[env(safe-area-inset-bottom)] text-ink-foreground">
         <div className="mx-auto flex max-w-3xl">
@@ -114,8 +106,9 @@ export function AppShell({ title, back, children }: { title: string; back?: Reac
             <Link
               key={n.to}
               to={n.to}
-              activeOptions={{ exact: ["/coach", "/client", "/client/home", "/client/rank", "/client/feed", "/client/events", "/client/prizes"].includes(n.to) }}
-              className="flex flex-1 flex-col items-center min-w-0 gap-0.5 px-0.5 py-2.5 text-[10px] font-semibold uppercase tracking-tight opacity-60 sm:text-[11px] sm:tracking-wider"
+              activeOptions={{ exact: ["/coach", "/client", "/client/home", "/client/feed"].includes(n.to) }}
+              aria-current={client && !billingLocked && isClientTabActive(n.to, path) ? "page" : undefined}
+              className={cn("flex flex-1 flex-col items-center min-w-0 gap-0.5 px-0.5 py-2.5 text-[10px] font-semibold uppercase opacity-60 sm:text-[11px] sm:tracking-wider", client && !billingLocked && isClientTabActive(n.to, path) && "!opacity-100 text-volt")}
               activeProps={{ className: "!opacity-100 text-volt" }}
             >
               <n.icon className="h-5 w-5" />
@@ -153,7 +146,7 @@ export function PendingNotice() {
     <div className="mx-auto max-w-sm rounded-2xl border bg-card p-6 text-center">
       <div className="font-display text-2xl font-bold uppercase">Almost there</div>
       <p className="mt-2 text-sm text-muted-foreground">
-        Coach Rick needs to approve your account. You'll get a notification here as soon as you're in. After approval, choose a plan and complete checkout to start training.
+        Your coach needs to approve your account. You'll get a notification here as soon as you're in. After approval, choose a plan and complete checkout to start training.
       </p>
     </div>
   );

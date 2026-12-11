@@ -1,3 +1,4 @@
+import { displaySystemCopy } from "@/lib/display-copy";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -53,9 +54,9 @@ function Notifications() {
               >
                 <div className="flex items-center gap-2">
                   {!n.read_at && <span className="h-2 w-2 rounded-full bg-destructive" />}
-                  <span className="font-semibold">{n.title}</span>
+                  <span className="font-semibold">{displaySystemCopy(n.title)}</span>
                 </div>
-                {n.body && <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">{n.body}</p>}
+                {n.body && <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">{displaySystemCopy(n.body)}</p>}
                 <div className="mt-1 text-xs text-muted-foreground">{new Date(n.created_at).toLocaleString()}</div>
               </button>
             </li>

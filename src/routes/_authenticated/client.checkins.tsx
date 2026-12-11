@@ -14,7 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { checkinDue, fmtDate, useMe } from "@/lib/me";
 
 export const Route = createFileRoute("/_authenticated/client/checkins")({
-  head: () => pageHead("Nutrition check-in"),
+  head: () => pageHead("Nutrition check-in", "Log meals in Side Work and send your coach a weekly nutrition summary."),
   component: Checkins,
 });
 
@@ -141,7 +141,7 @@ function Checkins() {
               onChange={(e) => { const f = e.target.files?.[0]; if (f && f.size > 150 * 1024 * 1024) toast.error("Video is too big (max 150 MB)"); else setVideo(f ?? null); e.target.value = ""; }} />
           </label>
           <label className="block">
-            <span className="eyebrow">MyFitnessPal screenshots</span>
+            <span className="eyebrow">Food log screenshots</span>
             <div className="mt-2 flex flex-wrap gap-2">
               {files.map((f, i) => (
                 <div key={i} className="relative">

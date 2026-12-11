@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Side Work",
   "short_name": "Side Work",
-  "description": "Your workouts and check-ins with Coach Rick.",
+  "description": "Your workouts, in-app food logging and check-ins with your coach.",
   "start_url": "/app",
   "scope": "/",
   "display": "standalone",

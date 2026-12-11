@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Camera, ChevronRight, History, MessageCircle, Play, Utensils } from "lucide-react";
+import { Award, Calendar, Camera, ChevronRight, History, MessageCircle, Play, Trophy, Users, Utensils } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell, Loading, pageHead } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,6 @@ import { getDiary } from "@/lib/food-diary.functions";
 import { totalNutrients, type Nutrients } from "@/lib/food-diary";
 import { diaryProgress } from "@/lib/diary-progress";
 import { dayStreak, goalLabel, uniqueDays, weeklyGoal } from "@/lib/client-home";
-import { demoEngagement, demoEvents, demoFeed, demoPrizes, demoSponsor } from "@/lib/client-home-demo";
 import { weekOf } from "@/lib/training";
 import { toast } from "sonner";
 
@@ -33,11 +32,6 @@ type HomeWorkout = {
 
 const exerciseCount = (w: HomeWorkout) =>
   w.client_blocks.reduce((total, block) => total + (block.client_exercises?.length ?? 0), 0);
-
-/** Marks owner-requested sample content so it is never read as a client's real result. */
-function DemoTag() {
-  return <span className="ml-2 rounded-full border border-[var(--home-track)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Demo</span>;
-}
 
 function Ring({ progress, label, value, sub }: { progress: number | null; label: string; value: string; sub: string }) {
   const size = 116;
@@ -108,7 +102,10 @@ function ClientHome() {
   const diary = useQuery({
     queryKey: ["client-home-diary", me?.id, today],
     enabled: !!me,
-    queryFn: () => readDiary({ data: { clientId: me!.id, date: today } }),
+    queryFn: () => {
+      if (!me) throw new Error("Sign in to see your food diary.");
+      return readDiary({ data: { clientId: me.id, date: today } });
+    },
   });
 
   const workouts = data?.workouts ?? [];
@@ -220,73 +217,11 @@ function ClientHome() {
           </Button>
         </section>
 
-        <section className="home-card flex items-center gap-3 p-4">
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[var(--secondary)] font-display text-lg font-bold text-[var(--home-calories)]" aria-hidden="true">{demoSponsor.initials}</span>
-          <div className="min-w-0">
-            <p className="eyebrow">Presented by<DemoTag /></p>
-            <p className="truncate font-display text-xl font-bold uppercase leading-tight">{demoSponsor.name}</p>
-            <p className="text-xs text-muted-foreground">{demoSponsor.role}</p>
-          </div>
-        </section>
-
-        <section className="home-card p-5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="eyebrow">Points & rank<DemoTag /></p>
-            <Link to="/client/rank" className="text-xs font-semibold text-[var(--home-calories)]">See all</Link>
-          </div>
-          <div className="mt-2 flex items-end justify-between gap-3">
-            <p className="font-display text-4xl font-bold leading-none tabular">{demoEngagement.points.toLocaleString("en-US")}</p>
-            <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Rank #{demoEngagement.rank} {demoEngagement.rankNote}</p>
-          </div>
-        </section>
-
-        <section className="home-card p-5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="eyebrow">Next event<DemoTag /></p>
-            <Link to="/client/events" className="text-xs font-semibold text-[var(--home-calories)]">See all</Link>
-          </div>
-          {demoEvents.slice(0, 2).map((event) => (
-            <div key={event.title} className="mt-3 flex items-start gap-3 border-t border-[var(--border)] pt-3 first:border-0 first:pt-0">
-              <span className="text-2xl" aria-hidden="true">{event.emoji}</span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-display text-lg font-bold uppercase leading-tight">{event.title}</p>
-                <p className="text-xs text-muted-foreground">{event.when} · {event.where}</p>
-                <p className="text-xs text-muted-foreground">{event.spots}</p>
-              </div>
-              <span className="home-stat shrink-0 px-2 py-1 text-[10px] font-bold uppercase tracking-wider">{event.going ? "Going" : "RSVP"}</span>
-            </div>
-          ))}
-        </section>
-
-        <section className="home-card p-5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="eyebrow">Community<DemoTag /></p>
-            <Link to="/client/feed" className="text-xs font-semibold text-[var(--home-calories)]">See all</Link>
-          </div>
-          {demoFeed.slice(0, 2).map((post) => (
-            <div key={post.author} className="mt-3 border-t border-[var(--border)] pt-3 first:border-0 first:pt-0">
-              <p className="text-sm font-semibold"><span aria-hidden="true">{post.emoji} </span>{post.author}<span className="ml-2 text-xs font-normal text-muted-foreground">{post.when}</span></p>
-              <p className="mt-1 text-sm text-muted-foreground">{post.text}</p>
-              <p className="mt-1 text-xs text-muted-foreground tabular">{post.likes} likes · {post.comments} comments</p>
-            </div>
-          ))}
-        </section>
-
-        <section className="home-card p-5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="eyebrow">Prizes<DemoTag /></p>
-            <Link to="/client/prizes" className="text-xs font-semibold text-[var(--home-calories)]">See all</Link>
-          </div>
-          {demoPrizes.slice(0, 2).map((prize) => (
-            <div key={prize.title} className="mt-3 flex items-center gap-3 border-t border-[var(--border)] pt-3 first:border-0 first:pt-0">
-              <span className="text-2xl" aria-hidden="true">{prize.emoji}</span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-display text-lg font-bold uppercase leading-tight">{prize.title}</p>
-                <p className="text-xs text-muted-foreground">{prize.detail}</p>
-              </div>
-              <span className="shrink-0 font-display text-lg font-bold text-[var(--home-calories)] tabular">{prize.cost}</span>
-            </div>
-          ))}
+        <section className="grid grid-cols-2 gap-3">
+          <Button asChild variant="outline" className="home-action h-auto justify-start p-4"><Link to="/client/feed"><Users />Community</Link></Button>
+          <Button asChild variant="outline" className="home-action h-auto justify-start p-4"><Link to="/client/events"><Calendar />Meetups</Link></Button>
+          <Button asChild variant="outline" className="home-action h-auto justify-start p-4"><Link to="/client/rank"><Trophy />Rank</Link></Button>
+          <Button asChild variant="outline" className="home-action h-auto justify-start p-4"><Link to="/client/prizes"><Award />Prizes</Link></Button>
         </section>
       </div>
     </AppShell>

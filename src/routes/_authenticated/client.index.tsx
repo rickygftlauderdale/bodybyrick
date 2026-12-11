@@ -198,7 +198,7 @@ function CommentDialog({ open, initial, onClose, onSave }: { open: boolean; init
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
         <DialogHeader><DialogTitle>Comment on session</DialogTitle></DialogHeader>
-        <Textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder="Anything Coach Rick should know about this session" />
+        <Textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder="Anything your coach should know about this session" />
         <p className="text-xs text-muted-foreground">Saving a comment opens this session so your coach can see it.</p>
         <DialogFooter><Button onClick={() => onSave(text)}>Save comment</Button></DialogFooter>
       </DialogContent>

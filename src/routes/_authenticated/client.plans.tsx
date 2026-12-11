@@ -1,3 +1,4 @@
+import { displaySystemCopy } from "@/lib/display-copy";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -65,10 +66,10 @@ function PlansPage() {
     setBusy(true);
     try {
       const r = await fn();
-      if (r && typeof r === "object" && "error" in r) throw new Error(r.error);
+      if (r && typeof r === "object" && "error" in r) throw new Error(displaySystemCopy(r.error));
       toast.success(ok);
       setTimeout(refresh, 1500);
-    } catch (e) { toast.error((e as Error).message); } finally { setBusy(false); }
+    } catch (e) { toast.error(displaySystemCopy((e as Error).message)); } finally { setBusy(false); }
   }
 
   if (pay) {
@@ -82,7 +83,7 @@ function PlansPage() {
   }
 
   const secret = (r: { clientSecret: string } | { error: string }) => {
-    if ("error" in r) throw new Error(r.error);
+    if ("error" in r) throw new Error(displaySystemCopy(r.error));
     return r.clientSecret;
   };
   const pendingOffers = data.offers.filter((o) => o.status === "pending");
@@ -123,7 +124,7 @@ function PlansPage() {
               <Button variant="ghost" disabled={busy}
                 onClick={async () => {
                   const r = await portal({ data: { environment: getStripeEnvironment(), returnUrl: window.location.href } });
-                  if ("error" in r) return void toast.error(r.error);
+                  if ("error" in r) return void toast.error(displaySystemCopy(r.error));
                   window.open(r.url, "_blank");
                 }}>Update card & receipts</Button>
             </div>
@@ -194,7 +195,7 @@ function PlansPage() {
           </ul>
         </Section>
       )}
-      {!sub && data.subs.length === 0 && pendingOffers.length === 0 && <Empty>No card needed during an eligible free trial. Choose a monthly plan to continue afterward. If you paid Rick directly, ask him to enable your access.</Empty>}
+      {!sub && data.subs.length === 0 && pendingOffers.length === 0 && <Empty>No card needed during an eligible free trial. Choose a monthly plan to continue afterward. If you paid your coach directly, ask your coach to enable your access.</Empty>}
     </AppShell>
   );
 }

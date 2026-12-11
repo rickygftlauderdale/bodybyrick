@@ -76,14 +76,3 @@ it("starts today's workout through a new session", async () => {
   expect(state.inserted.row.client_workout_id).toBe("w1");
   expect(state.inserted.row.session_date).toBe("2026-11-19");
 });
-
-it("marks every sample section as demo", () => {
-  render(<state.component />);
-  expect(screen.getAllByText("Demo").length).toBe(5);
-  expect(screen.getByText("Brand X Spirits")).toBeTruthy();
-  expect(screen.getByText("2,840")).toBeTruthy();
-  expect(screen.getByText("Rank #7 this week")).toBeTruthy();
-  expect(screen.getByText("Sunrise Run Club")).toBeTruthy();
-  expect(screen.getByText("Marcus T.", { exact: false })).toBeTruthy();
-  expect(screen.getByText("Side Work Tee")).toBeTruthy();
-});

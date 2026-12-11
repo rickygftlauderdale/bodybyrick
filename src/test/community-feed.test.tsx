@@ -13,7 +13,7 @@ const mockPosts = [
   {
     id: "post-1",
     author_id: "u-2",
-    author_name: "Marcus T.",
+    author_name: "Taylor B.",
     body: "Double shift plus leg day.",
     photo_path: "u-2/pic.jpg",
     is_verified_checkin: true,
@@ -24,6 +24,8 @@ const mockPosts = [
 
 vi.mock("@tanstack/react-router", () => ({
   createFileRoute: () => (opts: any) => ({ options: opts }),
+  Link: ({ children, to, activeOptions: _activeOptions, ...props }: any) => <a href={to} {...props}>{children}</a>,
+  useRouterState: ({ select }: any) => select({ location: { pathname: "/client/feed" } }),
 }));
 vi.mock("@/components/AppShell", () => ({
   AppShell: ({ children }: any) => <main>{children}</main>,
@@ -114,7 +116,7 @@ describe("ClientFeed UI", () => {
   it("shows real check-in photo posts, likes them, and saves comments", async () => {
     renderFeed();
     expect(await screen.findByText("Double shift plus leg day.")).toBeTruthy();
-    expect(screen.getByAltText("Marcus T. gym check-in")).toBeTruthy();
+    expect(screen.getByAltText("Taylor B. gym check-in")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Like post" }));
     await waitFor(() => expect(likeInsert).toHaveBeenCalledWith({ post_id: "post-1", user_id: "u-1" }));

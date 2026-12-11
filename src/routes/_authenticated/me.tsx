@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { BookOpen, ChevronRight, CreditCard, History, LogOut, MessageCircle, PlayCircle, Salad } from "lucide-react";
+import { Award, BookOpen, ChevronRight, CreditCard, History, LogOut, MessageCircle, PlayCircle, Salad } from "lucide-react";
 import { TutorialPlayer } from "@/components/Tutorial";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
@@ -35,6 +35,7 @@ function Profile() {
       catch { toast.error("Couldn't update your weight units."); } finally { setBusy(false); }
     }}><ToggleGroupItem value="lb" aria-label="Pounds">lb · Pounds</ToggleGroupItem><ToggleGroupItem value="kg" aria-label="Kilograms">kg · Kilograms</ToggleGroupItem></ToggleGroup></section>
     {clientView && <nav className="divide-y border-b">
+      <Button asChild variant="outline" className="my-4 h-auto w-full justify-start py-4"><Link to="/client/prizes"><Award className="h-5 w-5 text-primary" /> Prizes<ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" /></Link></Button>
       <Link to="/client/history" className="flex items-center gap-3 py-4 font-semibold"><History className="h-5 w-5 text-primary" /> Workout history<ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" /></Link>
       <Link to="/client/chat" className="flex items-center gap-3 py-4 font-semibold"><MessageCircle className="h-5 w-5 text-primary" /> Coach chat<ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" /></Link>
       <Link to="/library" className="flex items-center gap-3 py-4 font-semibold"><BookOpen className="h-5 w-5 text-primary" /> Exercise library<ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" /></Link>

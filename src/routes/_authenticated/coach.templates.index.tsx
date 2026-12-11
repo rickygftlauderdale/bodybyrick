@@ -1,3 +1,4 @@
+import { displaySystemCopy } from "@/lib/display-copy";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -31,7 +32,7 @@ function Templates() {
       const r = await restoreFn();
       toast.success(`Added ${r.exercisesAdded} exercises and ${r.programsAdded} programs; archived ${r.programsArchived} older templates`);
       await qc.invalidateQueries();
-    } catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't restore templates"); }
+    } catch (e) { toast.error(e instanceof Error ? displaySystemCopy(e.message) : "Couldn't restore templates"); }
     finally { setRestoring(false); }
   }
 
