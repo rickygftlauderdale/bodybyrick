@@ -37,8 +37,8 @@ export async function extractFoods(input: { transcript: string } | { image: stri
 }
 type Provider = typeof usdaRequest;
 type Food0 = z.infer<typeof foodsSchema>["foods"][number];
-async function resolvePackaged(f: Food0, explicit: boolean, usdaKey: string | undefined, provider: Provider): Promise<{ food: Food; amount: number; unit: string } | "none" | "error"> {
-  const search = async (query: string) => { const r = await provider(usdaKey, "foods/search", { query, dataType: ["Branded"], pageSize: 25 }); return "error" in r ? null : pickBranded(f.brand, f.query, searchMatches(r.data), f.package_text); };
+async function resolvePackaged(f: Food0, explicit: boolean, usdaKey: string | undefined, provider: Provider, exact = false): Promise<{ food: Food; amount: number; unit: string } | "none" | "error"> {
+  const search = async (query: string) => { const r = await provider(usdaKey, "foods/search", { query, dataType: ["Branded"], pageSize: 25 }); return "error" in r ? null : pickBranded(f.brand, f.query, searchMatches(r.data), f.package_text, exact); };
   let pick = await search(f.query);
   const fallback = productWords(f.brand, f.query);
   if (!pick && fallback && fallback !== f.query.toLowerCase()) pick = await search(fallback);
@@ -48,15 +48,15 @@ async function resolvePackaged(f: Food0, explicit: boolean, usdaKey: string | un
   const food: Food = parseFdc(detail.data);
   return { food, ...pickUnit(food, f.amount, f.unit, { packaged: true, explicit }) };
 }
-async function resolve(query: string, amount: number, unit: string, usdaKey: string | undefined, provider: Provider): Promise<{ food: Food; amount: number; unit: string } | "none" | "error"> {
+async function resolve(query: string, amount: number, unit: string, usdaKey: string | undefined, provider: Provider, exact = false): Promise<{ food: Food; amount: number; unit: string } | "none" | "error"> {
   const search = await provider(usdaKey, "foods/search", { query, pageSize: 20 });
   if ("error" in search) return "error";
   let candidates = searchMatches(search.data);
-  let { pick, preferred } = pickBest(query, candidates);
+  let { pick, preferred } = pickBest(query, candidates, { exact });
   const staple = stapleFor(query);
   if (staple && !preferred && staple.followUp !== query) {
     const more = await provider(usdaKey, "foods/search", { query: staple.followUp, pageSize: 20 });
-    if (!("error" in more)) { const seen = new Set(candidates.map(c => c.id)); candidates = [...candidates, ...searchMatches(more.data).filter(c => !seen.has(c.id))]; ({ pick } = pickBest(query, candidates)); }
+    if (!("error" in more)) { const seen = new Set(candidates.map(c => c.id)); candidates = [...candidates, ...searchMatches(more.data).filter(c => !seen.has(c.id))]; ({ pick } = pickBest(query, candidates, { exact })); }
   }
   if (!pick) return "none";
   const detail = await provider(usdaKey, `food/${pick.id}`);
@@ -64,23 +64,24 @@ async function resolve(query: string, amount: number, unit: string, usdaKey: str
   const food: Food = parseFdc(detail.data);
   return { food, ...pickUnit(food, amount, unit) };
 }
-export async function matchItems(foods: z.input<typeof foodsSchema>["foods"], usdaKey: string | undefined, provider: Provider = usdaRequest, opts: { voice?: boolean } = {}): Promise<ScannedItem[]> {
+export async function matchItems(foods: z.input<typeof foodsSchema>["foods"], usdaKey: string | undefined, provider: Provider = usdaRequest, opts: { voice?: boolean; exact?: boolean } = {}): Promise<ScannedItem[]> {
+  const exact = !!opts.exact;
   return Promise.all(foods.map(async (raw): Promise<ScannedItem> => {
     const f: Food0 = { ...raw, brand: raw.brand ?? null, packaged: raw.packaged ?? false, package_text: raw.package_text ?? null };
     const estimate = [f.calories, f.protein, f.carbs, f.fat].every(v => v === null) ? null : { calories: f.calories, protein: f.protein, carbs: f.carbs, fat: f.fat };
     const base = { name: f.name, query: f.query, amount: f.amount, unit: f.unit, estimate, ...(f.packaged ? { brand: f.brand, packaged: true } : {}) };
     if (f.packaged) {
-      const r = await resolvePackaged(f, !!opts.voice, usdaKey, provider);
+      const r = await resolvePackaged(f, !!opts.voice, usdaKey, provider, exact);
       return typeof r === "object" ? { ...base, amount: r.amount, unit: r.unit, food: r.food, candidates: [] } : { ...base, food: null, candidates: [] };
     }
     const spec = clarifyFor(f.name, f.query);
     if (spec) {
       const options: Clarify["options"] = [];
-      for (const o of spec.options.slice(0, 3)) { const r = await resolve(o.query, f.amount, f.unit, usdaKey, provider); if (typeof r === "object") options.push({ label: o.label, name: o.name, ...r }); }
+      for (const o of spec.options.slice(0, 3)) { const r = await resolve(o.query, f.amount, f.unit, usdaKey, provider, exact); if (typeof r === "object") options.push({ label: o.label, name: o.name, ...r }); }
       if (options.length) return { ...base, food: null, candidates: [], clarify: { prompt: spec.prompt, options } };
     }
-    let r = await resolve(f.query, f.amount, f.unit, usdaKey, provider);
-    if (r === "none" && f.name !== f.query) r = await resolve(f.name, f.amount, f.unit, usdaKey, provider);
+    let r = await resolve(f.query, f.amount, f.unit, usdaKey, provider, exact);
+    if (r === "none" && f.name !== f.query) r = await resolve(f.name, f.amount, f.unit, usdaKey, provider, exact);
     if (typeof r === "object") return { ...base, amount: r.amount, unit: r.unit, food: r.food, candidates: [] };
     return { ...base, food: null, candidates: [] };
   }));

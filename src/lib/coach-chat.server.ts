@@ -1,3 +1,4 @@
+import { matchCheck } from "./meal-scan-match";
 import { z } from "zod";
 import { meals, nutrients, portionUnits, entryPortion, type Food, type Nutrients } from "./food-diary";
 import { foodSchema } from "./food-schema";
@@ -119,6 +120,14 @@ function rowFor(food: Food, amount: number, unit: string, memberEstimate: boolea
   const f = portionFields(food, amount, unit);
   return { food, amount, unit, label: `${food.brand ? `${food.brand} ` : ""}${food.name}`, calories: f.calories, protein: f.protein, carbs: f.carbs, fat: f.fat, memberEstimate };
 }
+/** Why a searched food may not be what the member meant, or null when it fits their words exactly. */
+export function matchDoubt(said: string, food: Pick<Food, "name" | "brand">, brandSaid: boolean): string | null {
+  const m = matchCheck(said, food), parts: string[] = [];
+  if (m.missing.length) parts.push(`nothing matched "${m.missing.join(" ")}"`);
+  if (m.assumed.length) parts.push(`it assumes ${m.assumed.slice(0, 4).join(", ")}`);
+  if (food.brand && !brandSaid) parts.push(`it is a ${food.brand} product`);
+  return parts.length ? `Closest match in the food database: ${parts.join("; ")}.` : null;
+}
 /** Same sources the diary and meal scan use: member's own numbers, barcode (USDA then Open Food Facts), favorites/recents, then the USDA matcher. */
 async function resolveFood(ctx: CoachCtx, item: Item, saved: Food[]): Promise<Resolved> {
   const name = item.name;
@@ -129,7 +138,7 @@ async function resolveFood(ctx: CoachCtx, item: Item, saved: Food[]): Promise<Re
       return { row: rowFor(food, item.amount, "serving", item.member_estimate) };
     }
     if (given.length) return { unresolved: { name, reason: "Custom numbers need calories, protein, total carbs and fat. Ask the member for the missing ones, or look the food up instead." } };
-    let food: Food | null = null;
+    let food: Food | null = null, searched = false;
     if (item.barcode) food = (await lookupBarcodeWithFallback(ctx.usdaKey, item.barcode, ctx.usda ?? usdaRequest, ctx.fetcher ?? fetch)).food;
     if (!food) {
       const wanted = norm(item.brand ? `${item.brand} ${name}` : name);
@@ -139,17 +148,19 @@ async function resolveFood(ctx: CoachCtx, item: Item, saved: Food[]): Promise<Re
     }
     let clarify: string[] | undefined;
     if (!food) {
-      const [match] = await matchItems([{ name, query: item.query ?? (item.brand ? `${item.brand} ${name}` : name), amount: item.amount, unit: item.unit, brand: item.brand, packaged: item.packaged ?? !!item.brand, package_text: item.package_text ?? null, calories: null, protein: null, carbs: null, fat: null }], ctx.usdaKey, ctx.usda ?? usdaRequest);
-      food = match?.food ?? null;
+      const [match] = await matchItems([{ name, query: item.query ?? (item.brand ? `${item.brand} ${name}` : name), amount: item.amount, unit: item.unit, brand: item.brand, packaged: item.packaged ?? !!item.brand, package_text: item.package_text ?? null, calories: null, protein: null, carbs: null, fat: null }], ctx.usdaKey, ctx.usda ?? usdaRequest, { exact: true });
+      food = match?.food ?? null; searched = true;
       clarify = match?.clarify?.options.map(o => o.name);
     }
     if (!food) return { unresolved: clarify?.length ? { name, reason: "More than one kind matches. Ask the member which one.", options: clarify } : { name, reason: "No confident match in the food database. Ask for a barcode, the label numbers (calories, protein, total carbs, fat), or a more specific name. Do not guess the numbers." } };
     const portion = coachPortion(food, item.amount, item.unit);
     if (!portion) return { unresolved: { name: `${food.brand ? `${food.brand} ` : ""}${food.name}`, reason: "Matched the food but this amount can't be converted. Ask the member for grams, ounces or one of the listed units.", available_units: portionUnits(food).map(u => u.value).slice(0, 12) } };
-    return { row: rowFor(food, portion.amount, portion.unit, false) };
+    const row = rowFor(food, portion.amount, portion.unit, false);
+    const said = item.brand ? `${item.brand} ${name}` : name, check = searched ? matchDoubt(said, food, !!item.brand) : null;
+    return { row: check ? { ...row, said, check } : row };
   } catch { return { unresolved: { name, reason: "This food could not be prepared. Ask the member to rephrase it." } }; }
 }
-const rowForModel = (r: FoodRow) => ({ name: r.label, portion: `${r.amount} ${r.unit}`, source: r.food.source, ...macrosForModel(r), ...(r.memberEstimate ? { member_estimate: true } : {}) });
+const rowForModel = (r: FoodRow) => ({ name: r.label, portion: `${r.amount} ${r.unit}`, source: r.food.source, ...macrosForModel(r), ...(r.memberEstimate ? { member_estimate: true } : {}), ...(r.check ? { uncertain_match: true, member_said: r.said, why: r.check } : {}) });
 const pending = (card: CoachCard) => ({ status: "awaiting_member_confirmation", card_id: card.id, note: "NOT saved yet. The member sees a card with Confirm and Cancel. Tell them to tap Confirm." });
 
 async function coachTargets(ctx: Pick<CoachCtx, "db" | "userId">) {
@@ -175,7 +186,8 @@ async function prepareFoodLog(ctx: CoachCtx, items: Item[], meal: z.infer<typeof
   if (!rows.length) return { status: "nothing_prepared", unresolved };
   const card: CoachCard = { id: cardId(), kind: "food_log", status: "pending", date: date ?? today(ctx), meal, rows, unresolved: unresolved.map(u => ({ name: u.name, reason: u.reason })) };
   ctx.cards.push(card);
-  return { ...pending(card), date: card.date, meal: card.meal, items: rows.map(rowForModel), unresolved };
+  const doubtful = rows.some(r => r.check);
+  return { ...pending(card), ...(doubtful ? { note: "NOT saved yet. Some items are closest matches, not exact (uncertain_match), and the card flags them. Name each one, say what it assumed, and ask the member to check it before tapping Confirm, or to give a barcode or the label numbers instead. Do not call them exact." } : {}), date: card.date, meal: card.meal, items: rows.map(rowForModel), unresolved };
 }
 type Handler<K extends CoachToolName> = (ctx: CoachCtx, input: z.infer<typeof schemas[K]>) => Promise<unknown>;
 const handlers: { [K in CoachToolName]: Handler<K> } = {

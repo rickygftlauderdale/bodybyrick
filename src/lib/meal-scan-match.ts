@@ -88,10 +88,23 @@ export function scoreCandidate(query: string, c: MatchCandidate): number {
   for (const w of q) if (nt.has(w)) s += 2;
   return s - n.length * 0.02;
 }
-/** Preferred staple hit (clean), else best score. Returns null only for an empty list. */
-export function pickBest(query: string, candidates: MatchCandidate[]): { pick: MatchCandidate | null; preferred: boolean } {
+const NEUTRAL = new Set("cooked raw whole meat only no added fat not eaten skin skinless roasted baked boiled broiled grilled steamed poached ns as to regular plain with without and or fresh from in all type method cooking of the a".split(" "));
+const FILLER = new Set("large small medium big little a an the of some my fresh cooked plain piece pieces slice slices one two three four five six seven eight nine ten half couple few".split(" "));
+const word = (w: string) => !!w && !/^\d+$/.test(w);
+export type MatchCheck = { exact: boolean; assumed: string[]; missing: string[] };
+/** How closely a database food fits what was said: `assumed` = words the food adds, `missing` = said words it lacks. */
+export function matchCheck(said: string, found: { name: string; brand?: string }): MatchCheck {
+  const s = toks(said), f = toks(`${found.brand ?? ""} ${found.name}`);
+  const missing = [...new Set(norm(said).split(" ").filter(w => word(w) && !FILLER.has(w) && !f.has(sing(w))))];
+  const assumed = [...new Set(norm(found.name).split(" ").filter(w => word(w) && !NEUTRAL.has(w) && !s.has(sing(w))))];
+  return { exact: !missing.length && !assumed.length, assumed, missing };
+}
+const exactCost = (query: string, c: MatchCandidate) => { const m = matchCheck(query, c); return m.assumed.length * 4 + m.missing.length * 6; };
+/** Preferred staple hit (clean), else best score. Returns null only for an empty list. `exact` puts foods that add or drop words behind exact ones. */
+export function pickBest(query: string, candidates: MatchCandidate[], opts: { exact?: boolean } = {}): { pick: MatchCandidate | null; preferred: boolean } {
   if (!candidates.length) return { pick: null, preferred: false };
-  const best = (list: MatchCandidate[]) => list.reduce((a, b) => scoreCandidate(query, b) > scoreCandidate(query, a) ? b : a);
+  const score = (c: MatchCandidate) => scoreCandidate(query, c) - (opts.exact ? exactCost(query, c) : 0);
+  const best = (list: MatchCandidate[]) => list.reduce((a, b) => score(b) > score(a) ? b : a);
   const staple = stapleFor(query);
   if (staple) for (const pat of staple.prefer) {
     const hits = candidates.filter(c => hasAll(toks(c.name), pat) && penalty(query, c.name) < 5);
@@ -102,7 +115,7 @@ export function pickBest(query: string, candidates: MatchCandidate[]): { pick: M
 
 const FORMS = /\b(powder|mix|concentrate|bar|cereal|bulk)\b/;
 /** Brand-aware pick for packaged items: Branded only, needs a brand-token overlap when a brand is given; else null (never a generic fallback). */
-export function pickBranded(brand: string | null, query: string, candidates: MatchCandidate[], sizeHint?: string | null): MatchCandidate | null {
+export function pickBranded(brand: string | null, query: string, candidates: MatchCandidate[], sizeHint?: string | null, exact = false): MatchCandidate | null {
   const bt = brand ? toks(brand) : new Set<string>();
   const pt = [...toks(query)].filter(w => !bt.has(w));
   const hintNum = sizeHint?.match(/\d+(?:\.\d+)?/)?.[0];
@@ -119,6 +132,7 @@ export function pickBranded(brand: string | null, query: string, candidates: Mat
     const form = norm(c.name).match(FORMS)?.[1];
     if (form && !toks(query).has(form)) s -= 4;
     if (hintNum && c.size && new RegExp(`(^|[^\\d.])${hintNum.replace(".", "\\.")}([^\\d]|$)`).test(c.size)) s += 2;
+    if (exact) s -= matchCheck(`${brand ?? ""} ${query}`, c).assumed.length * 1.5;
     if (s > bestScore) { best = c; bestScore = s; }
   }
   return best;

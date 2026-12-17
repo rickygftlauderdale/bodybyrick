@@ -53,7 +53,7 @@ export function macrosForModel(v: Nutrients) {
 }
 
 export type CardStatus = "pending" | "saving" | "confirmed" | "cancelled" | "saved";
-export type FoodRow = { food: Food; amount: number; unit: string; label: string; calories: number | null; protein: number | null; carbs: number | null; fat: number | null; memberEstimate: boolean };
+export type FoodRow = { food: Food; amount: number; unit: string; label: string; calories: number | null; protein: number | null; carbs: number | null; fat: number | null; memberEstimate: boolean; /** Set only when the database food is a closest match, not an exact one: what the member said and why to check it. */ said?: string; check?: string };
 export type WorkoutExercise = { name: string; sets: { reps: number; weight_lb: number | null }[] };
 export type PlanExerciseCard = { name: string; group: string; target: string; notes: string };
 type Base = { id: string; status: CardStatus; error?: string };

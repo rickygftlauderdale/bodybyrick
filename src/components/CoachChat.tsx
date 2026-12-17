@@ -54,9 +54,11 @@ export function CoachCardView({ card, unit, busy, onDecide }: { card: CoachCard;
         {card.rows.map((r, i) => <li key={i} className="py-2">
           <p className="font-semibold">{r.label} <span className="font-normal text-muted-foreground">· {r.amount} {r.food.source === "Custom" && r.food.servingDescription ? r.food.servingDescription : r.unit}</span></p>
           <p className="text-xs text-muted-foreground">{macros(r)}{r.memberEstimate ? " · your estimate" : r.food.source === "Custom" ? " · your numbers" : ""}</p>
+          {r.check && <p className="mt-1 rounded-md border border-primary/60 bg-primary/10 px-2 py-1 text-xs"><strong className="font-semibold uppercase tracking-wide text-primary">Check this match</strong> · You said “{r.said}”. {r.check}</p>}
         </li>)}
       </ul>
       {card.rows.length > 1 && <p className="mt-2 border-t border-border pt-2 text-xs font-semibold">Total: {macros({ calories: sum(card.rows, "calories"), protein: sum(card.rows, "protein"), carbs: sum(card.rows, "carbs"), fat: sum(card.rows, "fat") })}</p>}
+      {card.status === "pending" && card.rows.some(r => r.check) && <p role="note" className="mt-2 text-xs font-semibold text-primary">{card.rows.filter(r => r.check).length === 1 ? "1 item is" : `${card.rows.filter(r => r.check).length} items are`} a closest match, not an exact one. Check before you confirm, or cancel and give a barcode or the label numbers.</p>}
       {card.unresolved.map((u, i) => <p key={i} className="mt-2 text-xs text-muted-foreground">Not added: {u.name}</p>)}
     </>}
     {card.kind === "food_edit" && <p>{card.before} → <strong>{card.after}</strong>{card.calories !== null && <span className="text-muted-foreground"> · {n(card.calories)} cal</span>}<span className="block text-xs text-muted-foreground">{card.meal} · {fmtDate(card.date)}</span></p>}
