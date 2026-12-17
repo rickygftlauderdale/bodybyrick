@@ -67,7 +67,25 @@ export type CoachCard =
   | Base & { kind: "profile"; changes: { label: string; value: string }[] };
 export type ChatMessage = { id: string; role: "user" | "assistant"; content: string; cards: CoachCard[]; created_at: string };
 export type CoachUsage = { used: number; limit: number };
-export type CoachChatState = { messages: ChatMessage[]; today: DaySummary; usage: CoachUsage };
+export type CoachChatState = { messages: ChatMessage[]; today: DaySummary; usage: CoachUsage; voice: CoachUsage };
+/** Voice notes are transcribed in memory and never stored; the transcript goes to the input box for the member to edit. */
+export type VoiceErrorCode = "cap" | "access" | "nothing" | "too_large" | "unsupported" | "credits" | "rate" | "ai";
+export type VoiceNoteResult = { ok: true; transcript: string; voice: CoachUsage } | { ok: false; code: VoiceErrorCode; message: string; voice: CoachUsage | null };
+export const voiceMessages = (limit: number): Record<VoiceErrorCode, string> => ({
+  cap: `You've used today's ${limit} voice notes. You can still type your message. It resets at midnight Eastern time.`,
+  access: "The AI coach is available with an active plan or trial.",
+  nothing: "I couldn't hear anything in that recording. Try again a little closer to the microphone, or type your message.",
+  too_large: "That recording is too long. Keep it under 30 seconds, or type your message.",
+  unsupported: "That recording couldn't be read. Try again, or type your message.",
+  credits: "Voice notes are out of credits right now. Please type your message and tell your coach.",
+  rate: "Voice notes are busy right now. Wait a minute and try again, or type your message.",
+  ai: "I couldn't turn that recording into text just now. Try again, or type your message.",
+});
+export const VOICE_NETWORK_ERROR = "Your voice note couldn't be sent. Check your connection and try again, or type your message.";
+/** How much of a reply is read aloud. */
+export const MAX_SPOKEN_CHARS = 600;
+export type SpeechResult = { ok: true; mime: string; audio: string } | { ok: false; message: string };
+export const speechMessages = { cap: (limit: number) => `You've reached today's ${limit} read-aloud replies. Replies still show as text.`, access: "The AI coach is available with an active plan or trial.", ai: "That reply couldn't be read aloud just now. It is still shown as text." };
 export type CoachReply = { ok: true; messages: ChatMessage[]; today: DaySummary; usage: CoachUsage } | { ok: false; code: "cap" | "access" | "ai"; message: string; usage: CoachUsage | null };
 
 export const capMessage = (limit: number) => `You've reached today's limit of ${limit} coach messages. It resets at midnight Eastern time.`;

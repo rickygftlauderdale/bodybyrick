@@ -11,7 +11,7 @@ import { BARCODE_NOT_FOUND, FOOD_NETWORK_ERROR, defaultPortion, meals, scaleFood
 import { makeCustomFood } from "@/lib/custom-food";
 import { getFood, lookupBarcode, saveFood, searchFood } from "@/lib/food-diary.functions";
 import { scanMeal } from "@/lib/meal-scan.functions";
-import { MAX_AUDIO_BYTES, MAX_IMAGE_BYTES, MAX_RECORD_SECONDS, mealForTime, type Candidate, type Clarify, type Estimate, type ScannedItem } from "@/lib/meal-scan";
+import { MAX_AUDIO_BYTES, MAX_IMAGE_BYTES, MAX_RECORD_SECONDS, blobToBase64, mealForTime, pickAudioType, type Candidate, type Clarify, type Estimate, type ScannedItem } from "@/lib/meal-scan";
 import { toast } from "sonner";
 type Row = { key: number; name: string; amount: string; unit: string; food: Food | null; candidates: Candidate[]; estimate: Estimate | null; clarify: Clarify | null };
 type Stage = "idle" | "recording" | "processing" | "confirm";
@@ -20,8 +20,7 @@ const CAM_DENIED = "Camera or photo access is off. On iPhone: Settings → Safar
 const r1 = (v: number | null) => v === null ? "—" : Math.round(v * 10) / 10;
 let seq = 0;
 function toRow(i: ScannedItem): Row { return { key: ++seq, name: i.name, amount: String(i.amount), unit: i.unit, food: i.food, candidates: i.candidates, estimate: i.estimate, clarify: i.clarify ?? null }; }
-function blobToBase64(b: Blob): Promise<string> { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1] ?? ""); r.onerror = rej; r.readAsDataURL(b); }); }
-export function pickAudioType(): string { const MR = (globalThis as { MediaRecorder?: { isTypeSupported?: (t: string) => boolean } }).MediaRecorder; for (const t of ["audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/webm;codecs=opus", "audio/webm"]) if (MR?.isTypeSupported?.(t)) return t; return ""; }
+export { pickAudioType };
 async function compressImage(file: File): Promise<Blob> {
   const url = URL.createObjectURL(file);
   try {

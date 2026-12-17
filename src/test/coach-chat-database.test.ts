@@ -24,6 +24,7 @@ beforeAll(async () => {
     CREATE TABLE client_sets(exercise_row_id uuid REFERENCES client_exercises(id), set_number int, reps_min int, reps_max int, duration_sec int, duration_max_sec int);
     GRANT SELECT, INSERT, UPDATE ON workout_sessions, session_sets TO authenticated; GRANT SELECT ON exercises TO authenticated;`);
   await db.exec(readFileSync("drizzle/migrations/0040_ai_coach_chat.sql", "utf8").replaceAll("--> statement-breakpoint", ""));
+  await db.exec(readFileSync("drizzle/migrations/0041_coach_voice_notes.sql", "utf8").replaceAll("--> statement-breakpoint", ""));
 }, 30000);
 afterAll(() => db.close());
 
@@ -101,6 +102,40 @@ describe("daily message cap", () => {
     await as(null);
     const rows = (await db.query<{ user_id: string; tokens: string }>("SELECT user_id,tokens FROM coach_usage ORDER BY user_id")).rows;
     expect(rows.map(r => [r.user_id, Number(r.tokens)])).toEqual([[me, 0], [other, 500]]);
+  });
+});
+
+describe("daily voice note cap", () => {
+  type Gate = { r: { allowed: boolean; reason?: string; used: number; limit: number } };
+  const voice = () => one<Gate>("SELECT consume_coach_voice_note() r");
+  it("allows 40 voice notes a day, refuses the 41st, and leaves the 60-message cap alone", async () => {
+    await as(me);
+    for (let i = 1; i <= 40; i++) expect((await voice()).r).toMatchObject({ allowed: true, used: i, limit: 40 });
+    expect((await voice()).r).toMatchObject({ allowed: false, reason: "cap", limit: 40 });
+    expect(await one("SELECT messages, voice_notes FROM coach_usage")).toEqual({ messages: 60, voice_notes: 40 });
+    expect((await one<{ r: number }>("SELECT coach_daily_message_limit() r")).r).toBe(60);
+  });
+  it("a voice note does not use up a message, and a member cannot raise or reset either counter", async () => {
+    await as(other);
+    expect((await voice()).r).toMatchObject({ allowed: true, used: 1 });
+    expect(await one("SELECT messages, voice_notes FROM coach_usage")).toEqual({ messages: 1, voice_notes: 1 });
+    await expect(db.query(`UPDATE coach_usage SET voice_notes=0`)).rejects.toThrow(/permission/);
+    await expect(db.query(`UPDATE coach_usage SET spoken_replies=0`)).rejects.toThrow(/permission/);
+    await expect(db.query(`DELETE FROM coach_usage`)).rejects.toThrow(/permission/);
+  });
+  it("read-aloud replies have their own 60-a-day counter", async () => {
+    await as(other);
+    expect((await one<Gate>("SELECT consume_coach_speech() r")).r).toMatchObject({ allowed: true, used: 1, limit: 60 });
+    expect(await one("SELECT messages, voice_notes, spoken_replies FROM coach_usage")).toEqual({ messages: 1, voice_notes: 1, spoken_replies: 1 });
+  });
+  it("members without coaching access and signed-out callers get nothing", async () => {
+    for (const who of [locked, null]) {
+      await as(who);
+      expect((await voice()).r).toMatchObject({ allowed: false, reason: "access" });
+      expect((await one<Gate>("SELECT consume_coach_speech() r")).r).toMatchObject({ allowed: false, reason: "access" });
+    }
+    await as(null);
+    expect((await db.query(`SELECT 1 FROM coach_usage WHERE user_id='${locked}'`)).rows).toHaveLength(0);
   });
 });
 

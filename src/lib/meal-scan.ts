@@ -6,6 +6,9 @@ export const MAX_RECORD_SECONDS = 30;
 export const DAILY_SCAN_LIMIT = 30;
 export const AUDIO_TYPES = ["audio/mp4", "audio/m4a", "audio/x-m4a", "audio/webm", "audio/mpeg", "audio/mp3", "audio/wav", "audio/x-wav", "audio/ogg"];
 export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+/** Best audio container this browser's MediaRecorder supports (mp4 first for iPhone). */
+export function pickAudioType(): string { const MR = (globalThis as { MediaRecorder?: { isTypeSupported?: (t: string) => boolean } }).MediaRecorder; for (const t of ["audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/webm;codecs=opus", "audio/webm"]) if (MR?.isTypeSupported?.(t)) return t; return ""; }
+export function blobToBase64(b: Blob): Promise<string> { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1] ?? ""); r.onerror = rej; r.readAsDataURL(b); }); }
 export type Estimate = { calories: number | null; protein: number | null; carbs: number | null; fat: number | null };
 export type Candidate = { id: number; name: string; brand: string; source: string };
 export type ScannedItem = { name: string; brand?: string | null; packaged?: boolean; query: string; amount: number; unit: string; estimate: Estimate | null; food: Food | null; candidates: Candidate[]; clarify?: Clarify };

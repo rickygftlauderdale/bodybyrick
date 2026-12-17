@@ -288,6 +288,13 @@
       "when": 1797512011553,
       "tag": "0040_ai_coach_chat",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797514224729,
+      "tag": "0041_coach_voice_notes",
+      "breakpoints": true
     }
   ]
 }

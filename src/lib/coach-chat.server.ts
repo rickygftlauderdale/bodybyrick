@@ -4,7 +4,7 @@ import { foodSchema } from "./food-schema";
 import { makeCustomFood } from "./custom-food";
 import { portionFields, replaceFoodEntry } from "./food-diary-entry";
 import { usdaRequest } from "./usda.server";
-import { matchItems } from "./meal-scan.server";
+import { extractFoods, matchItems } from "./meal-scan.server";
 import { lookupBarcodeWithFallback } from "./open-food-facts.server";
 import { workoutLogInput } from "./assistant-workout.server";
 import { buildPlanBlocks, planExercises, planName } from "./assistant-plan-input";
@@ -25,7 +25,7 @@ const MAX_STEPS = 6;
 type Db = any;
 export type CoachCtx = {
   db: Db; userId: string; now: Date; profile: CoachProfile; unit: WeightUnit; cards: CoachCard[];
-  usdaKey?: string | undefined; usda?: typeof usdaRequest; fetcher?: typeof fetch;
+  usdaKey?: string | undefined; usda?: typeof usdaRequest; fetcher?: typeof fetch; aiKey?: string | undefined;
 };
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(s => { const d = new Date(s); return Number.isFinite(d.getTime()) && d.toISOString().slice(0, 10) === s; });
 const cardId = () => crypto.randomUUID();
@@ -68,6 +68,7 @@ const foodItem = z.object({
 });
 const schemas = {
   log_food: z.object({ items: z.array(foodItem).min(1).max(15), meal: z.enum(meals), date: day.nullable().describe("YYYY-MM-DD, or null for the member's current diary day.") }),
+  log_voice_meal: z.object({ description: z.string().trim().min(1).max(2000).describe("The member's own words about what they ate, copied exactly. Do not add or correct foods."), meal: z.enum(meals), date: day.nullable().describe("YYYY-MM-DD, or null for the member's current diary day.") }),
   get_day_summary: z.object({ date: day.nullable() }),
   edit_food_entry: z.object({ entry_id: z.string().uuid(), amount: z.number().finite().positive().max(100000), unit: z.string().trim().min(1).max(300) }),
   delete_food_entry: z.object({ entry_id: z.string().uuid() }),
@@ -90,6 +91,7 @@ const schemas = {
 export type CoachToolName = keyof typeof schemas;
 const descriptions: Record<CoachToolName, string> = {
   log_food: "Prepare a food log for the member's diary. Shows the member a card with Confirm and Cancel; nothing is saved until they tap Confirm.",
+  log_voice_meal: "Prepare a food log from a dictated description of a meal. Reads the foods and amounts with the same parser as the app's meal scan, then shows the member a card with Confirm and Cancel; nothing is saved until they tap Confirm.",
   get_day_summary: "Read the member's diary for one day: entries with ids, totals, targets and what is left. Carbs are total carbs.",
   edit_food_entry: "Prepare a change to the amount or unit of one of the member's own diary entries (id from get_day_summary). Shows a confirm card.",
   delete_food_entry: "Prepare deleting one of the member's own diary entries (id from get_day_summary). Shows a confirm card. Ask the member first.",
@@ -110,7 +112,8 @@ async function savedFoods(ctx: CoachCtx): Promise<Food[]> {
   for (const r of [...(fav.data ?? []), ...(recent.data ?? [])]) { const p = foodSchema.safeParse(r.food); if (p.success) out.push(p.data); }
   return out;
 }
-type Item = z.infer<typeof foodItem>;
+/** `query`, `packaged` and `package_text` come from the meal scan parser when the item was dictated. */
+type Item = z.infer<typeof foodItem> & { query?: string; packaged?: boolean; package_text?: string | null };
 type Resolved = { row: FoodRow } | { unresolved: { name: string; reason: string; available_units?: string[]; options?: string[] } };
 function rowFor(food: Food, amount: number, unit: string, memberEstimate: boolean): FoodRow {
   const f = portionFields(food, amount, unit);
@@ -136,7 +139,7 @@ async function resolveFood(ctx: CoachCtx, item: Item, saved: Food[]): Promise<Re
     }
     let clarify: string[] | undefined;
     if (!food) {
-      const [match] = await matchItems([{ name, query: item.brand ? `${item.brand} ${name}` : name, amount: item.amount, unit: item.unit, brand: item.brand, packaged: !!item.brand, package_text: null, calories: null, protein: null, carbs: null, fat: null }], ctx.usdaKey, ctx.usda ?? usdaRequest);
+      const [match] = await matchItems([{ name, query: item.query ?? (item.brand ? `${item.brand} ${name}` : name), amount: item.amount, unit: item.unit, brand: item.brand, packaged: item.packaged ?? !!item.brand, package_text: item.package_text ?? null, calories: null, protein: null, carbs: null, fat: null }], ctx.usdaKey, ctx.usda ?? usdaRequest);
       food = match?.food ?? null;
       clarify = match?.clarify?.options.map(o => o.name);
     }
@@ -163,17 +166,28 @@ async function readDay(ctx: Pick<CoachCtx, "db" | "userId" | "profile">, date: s
 }
 const summaryForModel = (s: DaySummary) => ({ date: s.date, eaten: macrosForModel(s.totals), targets: macrosForModel(s.targets), remaining: macrosForModel(s.remaining), ...(s.incomplete ? { note: "Some entries are missing a nutrient, so that total is incomplete." } : {}), carbs_note: "All carb figures are total carbohydrates." });
 
+/** One pending food card for every item that resolved; shared by typed and dictated food logs. */
+async function prepareFoodLog(ctx: CoachCtx, items: Item[], meal: z.infer<typeof schemas.log_food>["meal"], date: string | null) {
+  const saved = await savedFoods(ctx);
+  const results = await Promise.all(items.map(i => resolveFood(ctx, i, saved)));
+  const rows = results.flatMap(r => "row" in r ? [r.row] : []);
+  const unresolved = results.flatMap(r => "unresolved" in r ? [r.unresolved] : []);
+  if (!rows.length) return { status: "nothing_prepared", unresolved };
+  const card: CoachCard = { id: cardId(), kind: "food_log", status: "pending", date: date ?? today(ctx), meal, rows, unresolved: unresolved.map(u => ({ name: u.name, reason: u.reason })) };
+  ctx.cards.push(card);
+  return { ...pending(card), date: card.date, meal: card.meal, items: rows.map(rowForModel), unresolved };
+}
 type Handler<K extends CoachToolName> = (ctx: CoachCtx, input: z.infer<typeof schemas[K]>) => Promise<unknown>;
 const handlers: { [K in CoachToolName]: Handler<K> } = {
-  async log_food(ctx, input) {
-    const saved = await savedFoods(ctx);
-    const results = await Promise.all(input.items.map(i => resolveFood(ctx, i, saved)));
-    const rows = results.flatMap(r => "row" in r ? [r.row] : []);
-    const unresolved = results.flatMap(r => "unresolved" in r ? [r.unresolved] : []);
-    if (!rows.length) return { status: "nothing_prepared", unresolved };
-    const card: CoachCard = { id: cardId(), kind: "food_log", status: "pending", date: input.date ?? today(ctx), meal: input.meal, rows, unresolved: unresolved.map(u => ({ name: u.name, reason: u.reason })) };
-    ctx.cards.push(card);
-    return { ...pending(card), date: card.date, meal: card.meal, items: rows.map(rowForModel), unresolved };
+  log_food: (ctx, input) => prepareFoodLog(ctx, input.items, input.meal, input.date),
+  async log_voice_meal(ctx, input) {
+    const unavailable = { error: "The meal couldn't be read from that description. Use log_food with each item instead." };
+    if (!ctx.aiKey) return unavailable;
+    let foods: Awaited<ReturnType<typeof extractFoods>>;
+    try { foods = await extractFoods({ transcript: input.description }, ctx.aiKey, ctx.fetcher ?? fetch); } catch { return unavailable; }
+    if (!foods.length) return { status: "nothing_prepared", note: "No food was found in that description. Ask the member what they ate." };
+    // The parser's own calorie guesses are dropped: numbers come only from the food database or the member.
+    return prepareFoodLog(ctx, foods.map(f => ({ name: f.name, brand: f.brand, amount: f.amount, unit: f.unit, barcode: null, calories: null, protein: null, carbs: null, fat: null, member_estimate: false, query: f.query, packaged: f.packaged, package_text: f.package_text })), input.meal, input.date);
   },
   async get_day_summary(ctx, input) {
     const { rows, summary, failed } = await readDay(ctx, input.date ?? today(ctx));
@@ -271,7 +285,10 @@ export async function runCoachTool(ctx: CoachCtx, name: CoachToolName, raw: unkn
   if (!parsed.success) return { error: "Invalid input for this tool." };
   try { return await (handlers[name] as Handler<CoachToolName>)(ctx, parsed.data); } catch { console.error("coach tool failed", name); return { error: "That didn't work. Nothing was saved." }; }
 }
-export const coachToolNames = Object.keys(schemas) as CoachToolName[];
+/** Offered only when the member's message was dictated, so typed chat keeps exactly its original tools. */
+export const VOICE_TOOLS: CoachToolName[] = ["log_voice_meal"];
+export const coachToolNames = (Object.keys(schemas) as CoachToolName[]).filter(n => !VOICE_TOOLS.includes(n));
+export const VOICE_NOTE_RULE = "VOICE NOTE: the member's newest message was dictated and transcribed, so a word may be slightly wrong; if something looks off, ask instead of guessing. If it describes food they ate, call log_voice_meal with their words exactly, unless they gave label numbers or a barcode (then use log_food). The card shows calories, protein, total carbs and fat; tell them to tap Confirm.";
 
 export function buildCoachPrompt(input: { name: string; profile: CoachProfile; unit: WeightUnit; memories: CoachMemory[]; summary: DaySummary; now: Date }): string {
   const p = input.profile;
@@ -306,10 +323,10 @@ export function buildCoachPrompt(input: { name: string; profile: CoachProfile; u
   ].join("\n");
 }
 
-export type GenerateInput = { system: string; messages: { role: "user" | "assistant"; content: string }[]; run: (name: CoachToolName, input: unknown) => Promise<unknown> };
+export type GenerateInput = { system: string; messages: { role: "user" | "assistant"; content: string }[]; tools?: CoachToolName[]; run: (name: CoachToolName, input: unknown) => Promise<unknown> };
 export type Generate = (input: GenerateInput) => Promise<{ text: string; inputTokens: number; outputTokens: number }>;
 /** Lovable AI Gateway through the Vercel AI SDK, with tool calling. Server-only. */
-export const gatewayGenerate = (apiKey: string | undefined): Generate => async ({ system, messages, run }) => {
+export const gatewayGenerate = (apiKey: string | undefined): Generate => async ({ system, messages, run, tools: offered = coachToolNames }) => {
   if (!apiKey) throw new Error("AI is not configured for this app.");
   const [{ createOpenAI }, { stepCountIs, streamText, tool }] = await Promise.all([import("@ai-sdk/openai"), import("ai")]);
   let runId: string | undefined;
@@ -324,7 +341,7 @@ export const gatewayGenerate = (apiKey: string | undefined): Generate => async (
       return res;
     },
   });
-  const tools = Object.fromEntries(coachToolNames.map(name => [name, tool({ description: descriptions[name], inputSchema: schemas[name], execute: async (input: unknown) => run(name, input) })]));
+  const tools = Object.fromEntries(offered.map(name => [name, tool({ description: descriptions[name], inputSchema: schemas[name], execute: async (input: unknown) => run(name, input) })]));
   let failure: unknown;
   const result = streamText({
     model: provider.responses(COACH_CHAT_MODEL), system, messages, tools, stopWhen: stepCountIs(MAX_STEPS),
@@ -360,25 +377,27 @@ async function thread(base: Base, create: boolean): Promise<string | null> {
   return made.data.id;
 }
 const toMessage = (r: { id: string; role: "user" | "assistant"; content: string; tool_calls: unknown; created_at: string }): ChatMessage => ({ id: r.id, role: r.role, content: r.content, cards: Array.isArray(r.tool_calls) ? r.tool_calls as CoachCard[] : [], created_at: r.created_at });
-async function usageNow(base: Base): Promise<CoachUsage> {
+async function usageNow(base: Base): Promise<{ usage: CoachUsage; voice: CoachUsage }> {
   const date = coachDay(base.now, "America/New_York", 0);
-  const [u, l] = await Promise.all([
-    base.db.from("coach_usage").select("messages").eq("user_id", base.userId).eq("usage_date", date).maybeSingle(),
+  const [u, l, v] = await Promise.all([
+    base.db.from("coach_usage").select("messages,voice_notes").eq("user_id", base.userId).eq("usage_date", date).maybeSingle(),
     base.db.rpc("coach_daily_message_limit"),
+    base.db.rpc("coach_daily_voice_limit"),
   ]);
-  return { used: u.data?.messages ?? 0, limit: typeof l.data === "number" ? l.data : 60 };
+  return { usage: { used: u.data?.messages ?? 0, limit: typeof l.data === "number" ? l.data : 60 }, voice: { used: u.data?.voice_notes ?? 0, limit: typeof v.data === "number" ? v.data : 40 } };
 }
 export async function loadCoachChat(base: Base): Promise<CoachChatState> {
-  const [{ profile }, id, usage] = await Promise.all([loadProfile(base), thread(base, false), usageNow(base)]);
+  const [{ profile }, id, { usage, voice }] = await Promise.all([loadProfile(base), thread(base, false), usageNow(base)]);
   const [{ summary }, rows] = await Promise.all([
     readDay({ ...base, profile }, coachDay(base.now, profile.timezone, profile.day_cutoff_hour)),
     id ? base.db.from("coach_messages").select("id,role,content,tool_calls,created_at").eq("thread_id", id).eq("user_id", base.userId).order("created_at", { ascending: false }).limit(60) : Promise.resolve({ data: [] }),
   ]);
-  return { messages: ((rows.data ?? []) as Parameters<typeof toMessage>[0][]).map(toMessage).reverse(), today: summary, usage };
+  return { messages: ((rows.data ?? []) as Parameters<typeof toMessage>[0][]).map(toMessage).reverse(), today: summary, usage, voice };
 }
 
-export type ChatDeps = Base & { generate: Generate; usdaKey?: string | undefined; usda?: typeof usdaRequest; fetcher?: typeof fetch };
-export async function runCoachChat(deps: ChatDeps, text: string): Promise<CoachReply> {
+export type ChatDeps = Base & { generate: Generate; usdaKey?: string | undefined; usda?: typeof usdaRequest; fetcher?: typeof fetch; aiKey?: string | undefined };
+/** `voice` marks a message the member dictated (and could edit) before sending. */
+export async function runCoachChat(deps: ChatDeps, text: string, opts: { voice?: boolean } = {}): Promise<CoachReply> {
   // The cap is checked and counted in the database before any AI call.
   const gate = await deps.db.rpc("consume_coach_message");
   const g = gate.data as { allowed?: boolean; reason?: string; used?: number; limit?: number } | null;
@@ -386,7 +405,7 @@ export async function runCoachChat(deps: ChatDeps, text: string): Promise<CoachR
   const usage: CoachUsage = { used: g.used ?? 0, limit: g.limit ?? 60 };
   if (!g.allowed) return g.reason === "cap" ? { ok: false, code: "cap", message: capMessage(usage.limit), usage } : { ok: false, code: "access", message: "The AI coach is available with an active plan or trial.", usage: null };
   const { profile, unit, name } = await loadProfile(deps);
-  const ctx: CoachCtx = { db: deps.db, userId: deps.userId, now: deps.now, profile, unit, cards: [], usdaKey: deps.usdaKey, ...(deps.usda ? { usda: deps.usda } : {}), ...(deps.fetcher ? { fetcher: deps.fetcher } : {}) };
+  const ctx: CoachCtx = { db: deps.db, userId: deps.userId, now: deps.now, profile, unit, cards: [], usdaKey: deps.usdaKey, aiKey: deps.aiKey, ...(deps.usda ? { usda: deps.usda } : {}), ...(deps.fetcher ? { fetcher: deps.fetcher } : {}) };
   const threadId = await thread(deps, true);
   const [memories, history, { summary }] = await Promise.all([
     deps.db.from("coach_memories").select("id,category,content,source").eq("user_id", deps.userId).is("archived_at", null).order("created_at").limit(100),
@@ -401,7 +420,8 @@ export async function runCoachChat(deps: ChatDeps, text: string): Promise<CoachR
   });
   let out: Awaited<ReturnType<Generate>>;
   try {
-    out = await deps.generate({ system: buildCoachPrompt({ name, profile, unit, memories: (memories.data ?? []) as CoachMemory[], summary, now: deps.now }), messages: [...past, { role: "user", content: text }], run: (tool, input) => runCoachTool(ctx, tool, input) });
+    const system = buildCoachPrompt({ name, profile, unit, memories: (memories.data ?? []) as CoachMemory[], summary, now: deps.now });
+    out = await deps.generate({ system: opts.voice ? `${system}\n${VOICE_NOTE_RULE}` : system, messages: [...past, { role: "user", content: text }], tools: opts.voice ? [...coachToolNames, ...VOICE_TOOLS] : coachToolNames, run: (tool, input) => runCoachTool(ctx, tool, input) });
   } catch (e) {
     if (!(e instanceof CoachAiError)) console.error("coach chat failed");
     return { ok: false, code: "ai", message: aiMessage(e), usage };
