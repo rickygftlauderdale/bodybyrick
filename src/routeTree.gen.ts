@@ -21,6 +21,7 @@ import { Route as JoinCodeRouteImport } from './routes/join.$code'
 import { Route as AuthenticatedClientIndexRouteImport } from './routes/_authenticated/client.index'
 import { Route as AuthenticatedClientChatRouteImport } from './routes/_authenticated/client.chat'
 import { Route as AuthenticatedClientCheckinsRouteImport } from './routes/_authenticated/client.checkins'
+import { Route as AuthenticatedClientCoachMemoryRouteImport } from './routes/_authenticated/client.coach-memory'
 import { Route as AuthenticatedClientDiaryRouteImport } from './routes/_authenticated/client.diary'
 import { Route as AuthenticatedClientEventsRouteImport } from './routes/_authenticated/client.events'
 import { Route as AuthenticatedClientFeedRouteImport } from './routes/_authenticated/client.feed'
@@ -107,6 +108,12 @@ const AuthenticatedClientCheckinsRoute =
   AuthenticatedClientCheckinsRouteImport.update({
     id: '/client/checkins',
     path: '/client/checkins',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedClientCoachMemoryRoute =
+  AuthenticatedClientCoachMemoryRouteImport.update({
+    id: '/client/coach-memory',
+    path: '/client/coach-memory',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedClientDiaryRoute =
@@ -262,6 +269,7 @@ export interface FileRoutesByFullPath {
   '/join/$code': typeof JoinCodeRoute
   '/client/chat': typeof AuthenticatedClientChatRoute
   '/client/checkins': typeof AuthenticatedClientCheckinsRoute
+  '/client/coach-memory': typeof AuthenticatedClientCoachMemoryRoute
   '/client/diary': typeof AuthenticatedClientDiaryRoute
   '/client/events': typeof AuthenticatedClientEventsRoute
   '/client/feed': typeof AuthenticatedClientFeedRoute
@@ -300,6 +308,7 @@ export interface FileRoutesByTo {
   '/join/$code': typeof JoinCodeRoute
   '/client/chat': typeof AuthenticatedClientChatRoute
   '/client/checkins': typeof AuthenticatedClientCheckinsRoute
+  '/client/coach-memory': typeof AuthenticatedClientCoachMemoryRoute
   '/client/diary': typeof AuthenticatedClientDiaryRoute
   '/client/events': typeof AuthenticatedClientEventsRoute
   '/client/feed': typeof AuthenticatedClientFeedRoute
@@ -340,6 +349,7 @@ export interface FileRoutesById {
   '/join/$code': typeof JoinCodeRoute
   '/_authenticated/client/chat': typeof AuthenticatedClientChatRoute
   '/_authenticated/client/checkins': typeof AuthenticatedClientCheckinsRoute
+  '/_authenticated/client/coach-memory': typeof AuthenticatedClientCoachMemoryRoute
   '/_authenticated/client/diary': typeof AuthenticatedClientDiaryRoute
   '/_authenticated/client/events': typeof AuthenticatedClientEventsRoute
   '/_authenticated/client/feed': typeof AuthenticatedClientFeedRoute
@@ -380,6 +390,7 @@ export interface FileRouteTypes {
     | '/join/$code'
     | '/client/chat'
     | '/client/checkins'
+    | '/client/coach-memory'
     | '/client/diary'
     | '/client/events'
     | '/client/feed'
@@ -418,6 +429,7 @@ export interface FileRouteTypes {
     | '/join/$code'
     | '/client/chat'
     | '/client/checkins'
+    | '/client/coach-memory'
     | '/client/diary'
     | '/client/events'
     | '/client/feed'
@@ -457,6 +469,7 @@ export interface FileRouteTypes {
     | '/join/$code'
     | '/_authenticated/client/chat'
     | '/_authenticated/client/checkins'
+    | '/_authenticated/client/coach-memory'
     | '/_authenticated/client/diary'
     | '/_authenticated/client/events'
     | '/_authenticated/client/feed'
@@ -583,6 +596,13 @@ declare module '@tanstack/react-router' {
       path: '/client/checkins'
       fullPath: '/client/checkins'
       preLoaderRoute: typeof AuthenticatedClientCheckinsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/client/coach-memory': {
+      id: '/_authenticated/client/coach-memory'
+      path: '/client/coach-memory'
+      fullPath: '/client/coach-memory'
+      preLoaderRoute: typeof AuthenticatedClientCoachMemoryRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/client/diary': {
@@ -770,6 +790,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedNotificationsRoute: typeof AuthenticatedNotificationsRoute
   AuthenticatedClientChatRoute: typeof AuthenticatedClientChatRoute
   AuthenticatedClientCheckinsRoute: typeof AuthenticatedClientCheckinsRoute
+  AuthenticatedClientCoachMemoryRoute: typeof AuthenticatedClientCoachMemoryRoute
   AuthenticatedClientDiaryRoute: typeof AuthenticatedClientDiaryRoute
   AuthenticatedClientEventsRoute: typeof AuthenticatedClientEventsRoute
   AuthenticatedClientFeedRoute: typeof AuthenticatedClientFeedRoute
@@ -797,6 +818,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedNotificationsRoute: AuthenticatedNotificationsRoute,
   AuthenticatedClientChatRoute: AuthenticatedClientChatRoute,
   AuthenticatedClientCheckinsRoute: AuthenticatedClientCheckinsRoute,
+  AuthenticatedClientCoachMemoryRoute: AuthenticatedClientCoachMemoryRoute,
   AuthenticatedClientDiaryRoute: AuthenticatedClientDiaryRoute,
   AuthenticatedClientEventsRoute: AuthenticatedClientEventsRoute,
   AuthenticatedClientFeedRoute: AuthenticatedClientFeedRoute,

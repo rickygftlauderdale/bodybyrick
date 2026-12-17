@@ -21,7 +21,7 @@ export function isCommunityPath(path: string): boolean {
 
 export function isClientHomeThemed(path: string): boolean {
   const normalized = path.replace(/\/$/, "");
-  return isCommunityPath(normalized) || ["/client/home", "/client/prizes"].includes(normalized);
+  return isCommunityPath(normalized) || ["/client/home", "/client/prizes", "/client/coach-memory"].includes(normalized);
 }
 
 export function isClientTabActive(to: string, path: string): boolean {

@@ -1,0 +1,161 @@
+import { Link } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { useEffect, useRef, useState } from "react";
+import { Brain, Check, Send, Sparkles, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Loading } from "@/components/AppShell";
+import { fmtDate, useMe } from "@/lib/me";
+import { coachChat, confirmCoachAction, getCoachChat } from "@/lib/coach-chat.functions";
+import { MAX_MESSAGE_CHARS, memoryLabels, type ChatMessage, type CoachCard, type CoachChatState, type DaySummary } from "@/lib/coach-chat";
+import { fromKg, roundWeight, toKg, type WeightUnit } from "@/lib/units";
+
+const n = (v: number | null) => v === null ? "–" : new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(Math.abs(v));
+const cells = [
+  { key: "calories", label: "Calories", unit: "" },
+  { key: "protein", label: "Protein", unit: "g" },
+  { key: "carbs", label: "Total carbs", unit: "g" },
+  { key: "fat", label: "Fat", unit: "g" },
+] as const;
+
+/** Today at a glance: what is left against the member's targets. Carbs are total carbs. */
+export function TodayStrip({ today }: { today: DaySummary }) {
+  return <section aria-label="Today" className="home-card mb-4 p-3">
+    <div className="mb-2 flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground"><span>Today</span><span>{fmtDate(today.date)}</span></div>
+    <dl className="grid grid-cols-4 gap-2 text-center">
+      {cells.map(c => {
+        const left = today.remaining[c.key], target = today.targets[c.key], eaten = today.totals[c.key];
+        return <div key={c.key} className="home-stat min-w-0 px-1 py-2">
+          <dt className="truncate text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{c.label}</dt>
+          <dd className="font-display text-xl font-bold tabular-nums">{target === null ? n(eaten) : n(left)}{c.unit}</dd>
+          <dd className="text-[10px] text-muted-foreground">{target === null ? "eaten · no target" : left === null ? "incomplete" : left < 0 ? "over" : "left"}</dd>
+        </div>;
+      })}
+    </dl>
+  </section>;
+}
+
+const macros = (r: { calories: number | null; protein: number | null; carbs: number | null; fat: number | null }) => `${n(r.calories)} cal · ${n(r.protein)}g protein · ${n(r.carbs)}g total carbs · ${n(r.fat)}g fat`;
+const sum = (rows: { calories: number | null; protein: number | null; carbs: number | null; fat: number | null }[], k: "calories" | "protein" | "carbs" | "fat") => rows.some(r => r[k] === null) ? null : rows.reduce((s, r) => s + (r[k] ?? 0), 0);
+
+export function CoachCardView({ card, unit, busy, onDecide }: { card: CoachCard; unit: WeightUnit; busy: boolean; onDecide: (accept: boolean) => void }) {
+  const title = card.kind === "food_log" ? `Log to ${card.meal} · ${fmtDate(card.date)}`
+    : card.kind === "food_edit" ? `Change ${card.name}`
+    : card.kind === "food_delete" ? `Delete ${card.name}?`
+    : card.kind === "workout_log" ? `Log workout · ${fmtDate(card.date)}`
+    : card.kind === "workout_plan" ? `Schedule workout · ${fmtDate(card.date)}`
+    : card.kind === "memory" ? (card.removed ? "Forgotten" : "Saved to memory")
+    : "Profile updated";
+  return <article aria-label={title} className="home-card mt-2 p-3 text-sm">
+    <h3 className="mb-2 font-display text-base font-bold uppercase tracking-wide">{title}</h3>
+    {card.kind === "food_log" && <>
+      <ul className="divide-y divide-border">
+        {card.rows.map((r, i) => <li key={i} className="py-2">
+          <p className="font-semibold">{r.label} <span className="font-normal text-muted-foreground">· {r.amount} {r.food.source === "Custom" && r.food.servingDescription ? r.food.servingDescription : r.unit}</span></p>
+          <p className="text-xs text-muted-foreground">{macros(r)}{r.memberEstimate ? " · your estimate" : r.food.source === "Custom" ? " · your numbers" : ""}</p>
+        </li>)}
+      </ul>
+      {card.rows.length > 1 && <p className="mt-2 border-t border-border pt-2 text-xs font-semibold">Total: {macros({ calories: sum(card.rows, "calories"), protein: sum(card.rows, "protein"), carbs: sum(card.rows, "carbs"), fat: sum(card.rows, "fat") })}</p>}
+      {card.unresolved.map((u, i) => <p key={i} className="mt-2 text-xs text-muted-foreground">Not added: {u.name}</p>)}
+    </>}
+    {card.kind === "food_edit" && <p>{card.before} → <strong>{card.after}</strong>{card.calories !== null && <span className="text-muted-foreground"> · {n(card.calories)} cal</span>}<span className="block text-xs text-muted-foreground">{card.meal} · {fmtDate(card.date)}</span></p>}
+    {card.kind === "food_delete" && <p>{card.portion}{card.calories !== null && ` · ${n(card.calories)} cal`}<span className="block text-xs text-muted-foreground">{card.meal} · {fmtDate(card.date)}</span></p>}
+    {card.kind === "workout_log" && <>
+      <p className="font-semibold">{card.name}</p>
+      <ul className="mt-1 space-y-1 text-xs text-muted-foreground">{card.exercises.map((e, i) => <li key={i}><span className="font-semibold text-foreground">{e.name}</span> — {e.sets.map(s => `${s.reps}${s.weight_lb === null ? "" : ` × ${roundWeight(fromKg(toKg(s.weight_lb, "lb"), unit))} ${unit}`}`).join(", ")}</li>)}</ul>
+      {card.notes && <p className="mt-1 text-xs text-muted-foreground">{card.notes}</p>}
+    </>}
+    {card.kind === "workout_plan" && <>
+      <p className="font-semibold">{card.name}</p>
+      <ul className="mt-1 space-y-1 text-xs text-muted-foreground">{card.exercises.map((e, i) => <li key={i}><span className="font-semibold text-foreground">{e.group} · {e.name}</span> — {e.target}{e.notes ? ` · ${e.notes}` : ""}</li>)}</ul>
+      {card.sameDay.length > 0 && <p className="mt-2 text-xs text-muted-foreground">Already on that day (stays as is): {card.sameDay.join(", ")}</p>}
+    </>}
+    {card.kind === "memory" && <p><span className="text-xs font-semibold uppercase text-primary">{memoryLabels[card.category]}</span><span className={card.removed ? "block text-muted-foreground line-through" : "block"}>{card.content}</span></p>}
+    {card.kind === "profile" && <ul className="space-y-1">{card.changes.map((c, i) => <li key={i}><span className="text-muted-foreground">{c.label}:</span> {c.value}</li>)}</ul>}
+    {card.error && <p role="alert" className="mt-2 text-xs text-destructive">{card.error}</p>}
+    {card.status === "pending" && <div className="mt-3 grid grid-cols-2 gap-2">
+      <Button size="sm" variant={card.kind === "food_delete" ? "destructive" : "volt"} disabled={busy} onClick={() => onDecide(true)}><Check /> {card.kind === "food_delete" ? "Delete" : "Confirm"}</Button>
+      <Button size="sm" variant="outline" disabled={busy} onClick={() => onDecide(false)}><X /> Cancel</Button>
+    </div>}
+    {card.status === "saving" && <p className="mt-2 text-xs text-muted-foreground">Saving…</p>}
+    {card.status === "confirmed" && <p className="mt-2 flex items-center gap-1 text-xs font-semibold text-primary"><Check className="h-4 w-4" /> {card.kind === "food_delete" ? "Deleted" : "Saved"}</p>}
+    {card.status === "cancelled" && <p className="mt-2 text-xs text-muted-foreground">Cancelled — nothing was saved.</p>}
+    {(card.kind === "memory" || card.kind === "profile") && <Link to="/client/coach-memory" className="mt-2 inline-block text-xs font-semibold text-primary underline">See what my coach remembers</Link>}
+  </article>;
+}
+
+const starters = ["What do I have left today?", "Log my breakfast", "Plan a workout for tomorrow"];
+
+export function CoachChat() {
+  const { data: me } = useMe();
+  const qc = useQueryClient();
+  const load = useServerFn(getCoachChat), send = useServerFn(coachChat), decide = useServerFn(confirmCoachAction);
+  const key = ["coach-chat", me?.id];
+  const chat = useQuery({ queryKey: key, enabled: !!me, queryFn: () => load() });
+  const [text, setText] = useState("");
+  const [notice, setNotice] = useState<string | null>(null);
+  const end = useRef<HTMLDivElement>(null);
+  const sending = useMutation({
+    mutationFn: (message: string) => send({ data: { message } }),
+    onSuccess: r => {
+      if (r.ok) { setNotice(null); qc.setQueryData<CoachChatState>(key, old => ({ messages: [...(old?.messages ?? []), ...r.messages], today: r.today, usage: r.usage })); }
+      else { setNotice(r.message); void qc.invalidateQueries({ queryKey: key }); }
+    },
+    onError: () => { setNotice("The AI coach couldn't be reached. Check your connection and try again."); void qc.invalidateQueries({ queryKey: key }); },
+  });
+  const deciding = useMutation({
+    mutationFn: (v: { messageId: string; cardId: string; accept: boolean }) => decide({ data: v }),
+    onSuccess: (r, v) => {
+      qc.setQueryData<CoachChatState>(key, old => old && ({ ...old, today: r.today, messages: old.messages.map(m => m.id === v.messageId ? { ...m, cards: r.cards } : m) }));
+      // Diary, home and training screens read the same data the card just changed.
+      if (v.accept) void qc.invalidateQueries({ predicate: q => q.queryKey[0] !== "coach-chat" && q.queryKey[0] !== "me" });
+    },
+    onError: () => setNotice("That couldn't be saved. Try again."),
+  });
+  const messages: ChatMessage[] = chat.data?.messages ?? [];
+  useEffect(() => { if (end.current) window.scrollTo({ top: document.documentElement.scrollHeight }); }, [messages.length, sending.isPending]);
+  function submit(value = text) {
+    const message = value.trim();
+    if (!message || sending.isPending) return;
+    setText(""); setNotice(null); sending.mutate(message);
+  }
+  if (!me || chat.isLoading) return <Loading />;
+  if (chat.isError || !chat.data) return <p role="alert" className="py-8 text-center text-sm text-muted-foreground">The AI coach couldn't load. Pull to refresh or try again shortly.</p>;
+  const { usage, today } = chat.data;
+  const capped = usage.used >= usage.limit;
+  return <div>
+    <TodayStrip today={today} />
+    <div className="mb-3 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+      <span className="flex items-center gap-1"><Sparkles className="h-4 w-4 text-primary" /> AI coach · not medical advice</span>
+      <Link to="/client/coach-memory" className="flex items-center gap-1 font-semibold text-primary"><Brain className="h-4 w-4" /> What my coach remembers</Link>
+    </div>
+    <ol aria-label="Conversation" className="space-y-3">
+      {messages.length === 0 && !sending.isPending && <li className="home-card p-4 text-sm">
+        <p className="font-display text-lg font-bold uppercase">Hey {me.name.split(" ")[0]} — I'm your AI coach.</p>
+        <p className="mt-1 text-muted-foreground">Tell me what you ate or trained and I'll get it ready to log. You confirm before anything is saved.</p>
+        <div className="mt-3 flex flex-wrap gap-2">{starters.map(s => <Button key={s} size="sm" variant="outline" onClick={() => submit(s)}>{s}</Button>)}</div>
+      </li>}
+      {messages.map(m => <li key={m.id} className={m.role === "user" ? "flex justify-end" : ""}>
+        {m.role === "user"
+          ? <p className="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-sm bg-primary px-3 py-2 text-sm text-primary-foreground">{m.content}</p>
+          : <div className="max-w-[92%]">
+              <p className="whitespace-pre-wrap break-words rounded-2xl rounded-bl-sm border bg-card px-3 py-2 text-sm">{m.content}</p>
+              {m.cards.map(c => <CoachCardView key={c.id} card={c} unit={me.unit} busy={deciding.isPending} onDecide={accept => deciding.mutate({ messageId: m.id, cardId: c.id, accept })} />)}
+            </div>}
+      </li>)}
+      {sending.isPending && <>
+        <li className="flex justify-end"><p className="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-sm bg-primary px-3 py-2 text-sm text-primary-foreground opacity-70">{sending.variables}</p></li>
+        <li role="status" className="text-sm text-muted-foreground">Coach is thinking…</li>
+      </>}
+    </ol>
+    {notice && <p role="alert" className="mt-3 rounded-lg border border-destructive/50 p-3 text-sm">{notice}</p>}
+    <div ref={end} className="h-4" />
+    <form className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-10 mt-2 rounded-2xl border bg-card p-2" onSubmit={e => { e.preventDefault(); submit(); }}>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2">
+        <textarea aria-label="Message your AI coach" rows={1} maxLength={MAX_MESSAGE_CHARS} value={text} disabled={capped} placeholder={capped ? "Daily limit reached" : "Ask or log anything…"} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); } }} className="max-h-32 min-h-10 w-full resize-none bg-transparent px-2 py-2 text-base outline-hidden placeholder:text-muted-foreground" />
+        <Button type="submit" size="icon" variant="volt" disabled={capped || sending.isPending || !text.trim()} aria-label="Send message"><Send /></Button>
+      </div>
+      <p className="px-2 pt-1 text-[11px] text-muted-foreground">{usage.used} of {usage.limit} messages today</p>
+    </form>
+  </div>;
+}

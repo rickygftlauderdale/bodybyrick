@@ -5,6 +5,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { meals, normalizeGtin, portionGrams, scaleFood, type Food } from "./food-diary";
 import { diaryTargetsSchema } from "./food-diary-targets";
 import { foodSchema } from "./food-schema";
+import { replaceFoodEntry } from "./food-diary-entry";
 const daySchema = z.object({ clientId: z.string().uuid(), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) });
 export const saveDiaryTargets = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(diaryTargetsSchema).handler(async ({ data, context }) => {
   setResponseHeader("Cache-Control", "no-store");
@@ -81,20 +82,7 @@ export const saveFood = createServerFn({ method: "POST" }).middleware([requireSu
 // No UPDATE grant is needed: RLS-scoped insert-first replacement preserves history.
 export const updateFoodEntry = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(z.object({ id: z.string().uuid(), amount: z.number().finite().positive().max(100000), unit: z.string().min(1).max(300) })).handler(async ({ data, context }) => {
   setResponseHeader("Cache-Control", "no-store");
-  const db = context.supabase;
-  const old = await db.from("food_diary_entries").select("*").eq("id", data.id).eq("client_id", context.userId).maybeSingle();
-  if (old.error || !old.data || old.data.client_id !== context.userId) throw new Error("You can only edit your own foods.");
-  const row = old.data;
-  const food = row.food as unknown as Food;
-  const totals = scaleFood(food, data.amount, data.unit);
-  const grams = data.unit === "serving" && food.basis === "serving" && !food.servingGrams ? null : portionGrams(food, data.amount, data.unit);
-  const replacement = await db.from("food_diary_entries").insert({ client_id: context.userId, diary_date: row.diary_date, meal: row.meal, food: row.food, created_at: row.created_at, amount: data.amount, unit: data.unit, portion_quantity: data.amount, portion_unit: data.unit === "serving" ? food.servingDescription ? `serving (${food.servingDescription})` : "label serving" : data.unit, portion_grams: grams, ...totals }).select("id").single();
-  if (replacement.error || !replacement.data) throw new Error("Couldn't save changes. Your original food is unchanged.");
-  const removed = await db.from("food_diary_entries").delete().eq("id", data.id).eq("client_id", context.userId).select("id");
-  if (removed.error || !removed.data?.length) {
-    const rollback = await db.from("food_diary_entries").delete().eq("id", replacement.data.id).eq("client_id", context.userId);
-    throw new Error(rollback.error ? "Your original food is safe, but a duplicate may remain. Reload your diary before trying again." : "Couldn't save changes. Your original food is unchanged.");
-  }
+  await replaceFoodEntry(context.supabase, context.userId, data);
   return { ok: true };
 });
 export const deleteFood = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(z.string().uuid()).handler(async ({ data, context }) => {

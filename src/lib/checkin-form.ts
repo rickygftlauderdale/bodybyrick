@@ -20,3 +20,6 @@ export const CHECKIN_QUESTIONS: CheckinQuestion[] = [
 export function missingAnswers(answers: Record<string, string>): CheckinQuestion[] {
   return CHECKIN_QUESTIONS.filter((q) => q.required && !(answers[q.id] ?? "").trim());
 }
+
+/** Coaching-style choices, shared with the AI coach profile so both always offer the same options. */
+export const COACHING_STYLES: string[] = CHECKIN_QUESTIONS.find((q) => q.id === "coaching_style")?.options ?? [];

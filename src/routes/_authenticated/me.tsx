@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Award, BookOpen, ChevronRight, CreditCard, History, LogOut, MessageCircle, PlayCircle, Salad } from "lucide-react";
+import { Award, BookOpen, Brain, ChevronRight, CreditCard, History, LogOut, MessageCircle, PlayCircle, Salad } from "lucide-react";
 import { TutorialPlayer } from "@/components/Tutorial";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
@@ -37,7 +37,8 @@ function Profile() {
     {clientView && <nav className="divide-y border-b">
       <Button asChild variant="outline" className="my-4 h-auto w-full justify-start py-4"><Link to="/client/prizes"><Award className="h-5 w-5 text-primary" /> Prizes<ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" /></Link></Button>
       <Link to="/client/history" className="flex items-center gap-3 py-4 font-semibold"><History className="h-5 w-5 text-primary" /> Workout history<ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" /></Link>
-      <Link to="/client/chat" className="flex items-center gap-3 py-4 font-semibold"><MessageCircle className="h-5 w-5 text-primary" /> Coach chat<ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" /></Link>
+      <Link to="/client/chat" className="flex items-center gap-3 py-4 font-semibold"><MessageCircle className="h-5 w-5 text-primary" /> AI coach chat<ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" /></Link>
+      <Link to="/client/coach-memory" className="flex items-center gap-3 py-4 font-semibold"><Brain className="h-5 w-5 text-primary" /> What my coach remembers<ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" /></Link>
       <Link to="/library" className="flex items-center gap-3 py-4 font-semibold"><BookOpen className="h-5 w-5 text-primary" /> Exercise library<ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" /></Link>
       {!selfTraining && <Link to="/client/plans" className="flex items-center gap-3 py-4 font-semibold"><CreditCard className="h-5 w-5 text-primary" /> Plan & billing<ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" /></Link>}
       <Link to="/client/checkins" className="flex items-center gap-3 py-4 font-semibold"><Salad className="h-5 w-5 text-primary" /> Nutrition check-ins<ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" /></Link>

@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AppShell, Empty, pageHead } from "@/components/AppShell";
+import { AppShell, pageHead } from "@/components/AppShell";
 import { CommunityNav } from "@/components/CommunityNav";
+import { CoachChat } from "@/components/CoachChat";
 
 export const Route = createFileRoute("/_authenticated/client/chat")({
-  head: () => pageHead("Chat", "Chat with your coach on Side Work."),
-  component: () => <AppShell title="Chat"><CommunityNav /><Empty>Chat with your coach is coming soon.</Empty></AppShell>,
+  head: () => pageHead("AI coach chat", "Chat with your Side Work AI coach to log food and workouts and check what's left today."),
+  component: () => <AppShell title="Chat"><CommunityNav /><CoachChat /></AppShell>,
 });
