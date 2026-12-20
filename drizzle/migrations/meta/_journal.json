@@ -295,6 +295,13 @@
       "when": 1797514224729,
       "tag": "0041_coach_voice_notes",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1797732544935,
+      "tag": "0042_coach_live_calls",
+      "breakpoints": true
     }
   ]
 }

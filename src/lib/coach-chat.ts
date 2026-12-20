@@ -67,7 +67,8 @@ export type CoachCard =
   | Base & { kind: "profile"; changes: { label: string; value: string }[] };
 export type ChatMessage = { id: string; role: "user" | "assistant"; content: string; cards: CoachCard[]; created_at: string };
 export type CoachUsage = { used: number; limit: number };
-export type CoachChatState = { messages: ChatMessage[]; today: DaySummary; usage: CoachUsage; voice: CoachUsage };
+/** `live` counts seconds of live calls used today against the daily limit. */
+export type CoachChatState = { messages: ChatMessage[]; today: DaySummary; usage: CoachUsage; voice: CoachUsage; live: CoachUsage };
 /** Voice notes are transcribed in memory and never stored; the transcript goes to the input box for the member to edit. */
 export type VoiceErrorCode = "cap" | "access" | "nothing" | "too_large" | "unsupported" | "credits" | "rate" | "ai";
 export type VoiceNoteResult = { ok: true; transcript: string; voice: CoachUsage } | { ok: false; code: VoiceErrorCode; message: string; voice: CoachUsage | null };
@@ -101,3 +102,25 @@ export function cardNote(card: CoachCard): string {
   const state = card.status === "pending" ? "waiting for the member to tap Confirm — NOT saved yet" : card.status === "confirmed" || card.status === "saved" ? "saved" : card.status === "cancelled" ? "cancelled by the member — not saved" : "saving";
   return `${what} — ${state}`;
 }
+
+export const MIC_DENIED = "Microphone access is off. On iPhone: Settings → Safari (or this app) → Microphone → Allow, then reload this page.";
+/** Longest single live call, in seconds. The daily total is set in the database (coach_daily_live_seconds_limit). */
+export const LIVE_CALL_MAX_SECONDS = 600;
+/** Why a live call did not start or ended. Members only ever see the matching message below, never a raw error. */
+export type CallErrorCode = "mic_denied" | "no_mic" | "mic_busy" | "unsupported" | "signed_out" | "access" | "daily_limit" | "call_limit" | "credits" | "start_failed" | "lost" | "left" | "idle";
+export const callMessages = (dailyMinutes: number): Record<CallErrorCode, string> => ({
+  mic_denied: MIC_DENIED,
+  no_mic: "No microphone was found. You can still type your message.",
+  mic_busy: "The microphone couldn't be used. Close other apps using it and tap Talk to coach again, or type your message.",
+  unsupported: "Live calls aren't supported in this browser. Update Safari or Chrome, or type your message.",
+  signed_out: "Please sign in again to talk to your coach.",
+  access: "The AI coach is available with an active plan or trial.",
+  daily_limit: `You've used today's ${dailyMinutes} minutes of live calls. You can still type or send a voice note. It resets at midnight Eastern time.`,
+  call_limit: `That call reached the ${LIVE_CALL_MAX_SECONDS / 60}-minute limit. Tap Talk to coach to start a new one.`,
+  credits: "Live calls are unavailable right now. Please type your message and tell your coach.",
+  start_failed: "The call couldn't start. Check your connection and tap Talk to coach to try again, or type your message.",
+  lost: "The call was disconnected. Tap Talk to coach to start a new call.",
+  left: "The call ended because you left the app. Tap Talk to coach to start a new one.",
+  idle: "The call ended because it was quiet for a while. Tap Talk to coach to start a new one.",
+});
+export const isCallErrorCode = (v: unknown): v is CallErrorCode => typeof v === "string" && v in callMessages(0);

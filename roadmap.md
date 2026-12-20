@@ -101,3 +101,6 @@
 
 - [x] AI coach chat (draft only, not published): additive migration 0040 (profile, memories, threads/messages, action log, usage with 60/day cap, member-scoped workout log/plan routines), `coachChat` server function on openai/gpt-6-luna with ten tools and confirm cards, Chat tab + "What my coach remembers" screen. 604 tests/69 files pass; build OK; checked in a phone-sized browser as a test member (food log confirm, memory save/edit/delete, workout log and plan, medication reply).
 - [ ] AI coach follow-ups awaiting owner decision: replacing an AI-planned workout instead of adding beside it; a form to edit coach profile settings (day cutoff, timezone) outside chat; example data file for future drafts.
+
+- [x] Live "Talk to coach" calls (draft only, not published): GPT Live voice with the typed coach's model and tools behind it, confirm cards during calls, captions saved to chat history, no audio stored, server-checked access, 15 min/day and 10 min/call limits (migration 0042), call ends on leaving the app. 674 tests/75 files pass; production build OK. Sandbox browser opened a real session but call sound can't travel there.
+- [ ] Owner to try the audible back-and-forth on his iPhone (Safari and home-screen app): greeting, interruption, food proposal + Confirm, leaving the app, microphone blocked.

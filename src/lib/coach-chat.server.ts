@@ -297,6 +297,8 @@ export async function runCoachTool(ctx: CoachCtx, name: CoachToolName, raw: unkn
   if (!parsed.success) return { error: "Invalid input for this tool." };
   try { return await (handlers[name] as Handler<CoachToolName>)(ctx, parsed.data); } catch { console.error("coach tool failed", name); return { error: "That didn't work. Nothing was saved." }; }
 }
+/** Name, description and input schema of one tool, for callers that talk to the model themselves (live calls). */
+export const coachToolSpec = (name: CoachToolName): { name: CoachToolName; description: string; schema: z.ZodTypeAny } => ({ name, description: descriptions[name], schema: schemas[name] });
 /** Offered only when the member's message was dictated, so typed chat keeps exactly its original tools. */
 export const VOICE_TOOLS: CoachToolName[] = ["log_voice_meal"];
 export const coachToolNames = (Object.keys(schemas) as CoachToolName[]).filter(n => !VOICE_TOOLS.includes(n));
@@ -388,23 +390,44 @@ async function thread(base: Base, create: boolean): Promise<string | null> {
   if (made.error || !made.data) throw new Error("Chat could not be started.");
   return made.data.id;
 }
-const toMessage = (r: { id: string; role: "user" | "assistant"; content: string; tool_calls: unknown; created_at: string }): ChatMessage => ({ id: r.id, role: r.role, content: r.content, cards: Array.isArray(r.tool_calls) ? r.tool_calls as CoachCard[] : [], created_at: r.created_at });
-async function usageNow(base: Base): Promise<{ usage: CoachUsage; voice: CoachUsage }> {
+export const toMessage = (r: { id: string; role: "user" | "assistant"; content: string; tool_calls: unknown; created_at: string }): ChatMessage => ({ id: r.id, role: r.role, content: r.content, cards: Array.isArray(r.tool_calls) ? r.tool_calls as CoachCard[] : [], created_at: r.created_at });
+async function usageNow(base: Base): Promise<{ usage: CoachUsage; voice: CoachUsage; live: CoachUsage }> {
   const date = coachDay(base.now, "America/New_York", 0);
-  const [u, l, v] = await Promise.all([
-    base.db.from("coach_usage").select("messages,voice_notes").eq("user_id", base.userId).eq("usage_date", date).maybeSingle(),
+  const [u, l, v, c] = await Promise.all([
+    base.db.from("coach_usage").select("messages,voice_notes,live_seconds").eq("user_id", base.userId).eq("usage_date", date).maybeSingle(),
     base.db.rpc("coach_daily_message_limit"),
     base.db.rpc("coach_daily_voice_limit"),
+    base.db.rpc("coach_daily_live_seconds_limit"),
   ]);
-  return { usage: { used: u.data?.messages ?? 0, limit: typeof l.data === "number" ? l.data : 60 }, voice: { used: u.data?.voice_notes ?? 0, limit: typeof v.data === "number" ? v.data : 40 } };
+  return { live: { used: u.data?.live_seconds ?? 0, limit: typeof c.data === "number" ? c.data : 900 }, usage: { used: u.data?.messages ?? 0, limit: typeof l.data === "number" ? l.data : 60 }, voice: { used: u.data?.voice_notes ?? 0, limit: typeof v.data === "number" ? v.data : 40 } };
 }
 export async function loadCoachChat(base: Base): Promise<CoachChatState> {
-  const [{ profile }, id, { usage, voice }] = await Promise.all([loadProfile(base), thread(base, false), usageNow(base)]);
+  const [{ profile }, id, { usage, voice, live }] = await Promise.all([loadProfile(base), thread(base, false), usageNow(base)]);
   const [{ summary }, rows] = await Promise.all([
     readDay({ ...base, profile }, coachDay(base.now, profile.timezone, profile.day_cutoff_hour)),
     id ? base.db.from("coach_messages").select("id,role,content,tool_calls,created_at").eq("thread_id", id).eq("user_id", base.userId).order("created_at", { ascending: false }).limit(60) : Promise.resolve({ data: [] }),
   ]);
-  return { messages: ((rows.data ?? []) as Parameters<typeof toMessage>[0][]).map(toMessage).reverse(), today: summary, usage, voice };
+  return { messages: ((rows.data ?? []) as Parameters<typeof toMessage>[0][]).map(toMessage).reverse(), today: summary, usage, voice, live };
+}
+
+export type TurnDeps = Base & { usdaKey?: string | undefined; usda?: typeof usdaRequest; fetcher?: typeof fetch; aiKey?: string | undefined };
+/** What one coach turn needs: the member's tool context, thread, instructions and recent history. Shared by typed chat and live calls. */
+export async function coachTurn(deps: TurnDeps) {
+  const { profile, unit, name } = await loadProfile(deps);
+  const ctx: CoachCtx = { db: deps.db, userId: deps.userId, now: deps.now, profile, unit, cards: [], usdaKey: deps.usdaKey, aiKey: deps.aiKey, ...(deps.usda ? { usda: deps.usda } : {}), ...(deps.fetcher ? { fetcher: deps.fetcher } : {}) };
+  const threadId: string = await thread(deps, true) ?? "";
+  if (!threadId) throw new Error("Chat could not be started.");
+  const [memories, history, { summary }] = await Promise.all([
+    deps.db.from("coach_memories").select("id,category,content,source").eq("user_id", deps.userId).is("archived_at", null).order("created_at").limit(100),
+    deps.db.from("coach_messages").select("role,content,tool_calls").eq("thread_id", threadId).eq("user_id", deps.userId).order("created_at", { ascending: false }).limit(HISTORY_MESSAGES),
+    readDay(ctx, today(ctx)),
+  ]);
+  const past = ((history.data ?? []) as { role: "user" | "assistant"; content: string; tool_calls: unknown }[]).reverse().map(m => {
+    const cards = Array.isArray(m.tool_calls) ? m.tool_calls as CoachCard[] : [];
+    return { role: m.role, content: [m.content, ...cards.map(c => `[card: ${cardNote(c)}]`)].filter(Boolean).join("\n") || "(no text)" };
+  });
+  const system = buildCoachPrompt({ name, profile, unit, memories: (memories.data ?? []) as CoachMemory[], summary, now: deps.now });
+  return { ctx, threadId, system, past, name };
 }
 
 export type ChatDeps = Base & { generate: Generate; usdaKey?: string | undefined; usda?: typeof usdaRequest; fetcher?: typeof fetch; aiKey?: string | undefined };
@@ -416,23 +439,11 @@ export async function runCoachChat(deps: ChatDeps, text: string, opts: { voice?:
   if (gate.error || !g) return { ok: false, code: "ai", message: "The AI coach is unavailable right now.", usage: null };
   const usage: CoachUsage = { used: g.used ?? 0, limit: g.limit ?? 60 };
   if (!g.allowed) return g.reason === "cap" ? { ok: false, code: "cap", message: capMessage(usage.limit), usage } : { ok: false, code: "access", message: "The AI coach is available with an active plan or trial.", usage: null };
-  const { profile, unit, name } = await loadProfile(deps);
-  const ctx: CoachCtx = { db: deps.db, userId: deps.userId, now: deps.now, profile, unit, cards: [], usdaKey: deps.usdaKey, aiKey: deps.aiKey, ...(deps.usda ? { usda: deps.usda } : {}), ...(deps.fetcher ? { fetcher: deps.fetcher } : {}) };
-  const threadId = await thread(deps, true);
-  const [memories, history, { summary }] = await Promise.all([
-    deps.db.from("coach_memories").select("id,category,content,source").eq("user_id", deps.userId).is("archived_at", null).order("created_at").limit(100),
-    deps.db.from("coach_messages").select("role,content,tool_calls").eq("thread_id", threadId).eq("user_id", deps.userId).order("created_at", { ascending: false }).limit(HISTORY_MESSAGES),
-    readDay(ctx, today(ctx)),
-  ]);
+  const { ctx, threadId, system, past } = await coachTurn(deps);
   const saved = await deps.db.from("coach_messages").insert({ thread_id: threadId, user_id: deps.userId, role: "user", content: text }).select("id,role,content,tool_calls,created_at").single();
   if (saved.error || !saved.data) return { ok: false, code: "ai", message: "Your message couldn't be saved. Try again.", usage };
-  const past = ((history.data ?? []) as { role: "user" | "assistant"; content: string; tool_calls: unknown }[]).reverse().map(m => {
-    const cards = Array.isArray(m.tool_calls) ? m.tool_calls as CoachCard[] : [];
-    return { role: m.role, content: [m.content, ...cards.map(c => `[card: ${cardNote(c)}]`)].filter(Boolean).join("\n") || "(no text)" };
-  });
   let out: Awaited<ReturnType<Generate>>;
   try {
-    const system = buildCoachPrompt({ name, profile, unit, memories: (memories.data ?? []) as CoachMemory[], summary, now: deps.now });
     out = await deps.generate({ system: opts.voice ? `${system}\n${VOICE_NOTE_RULE}` : system, messages: [...past, { role: "user", content: text }], tools: opts.voice ? [...coachToolNames, ...VOICE_TOOLS] : coachToolNames, run: (tool, input) => runCoachTool(ctx, tool, input) });
   } catch (e) {
     if (!(e instanceof CoachAiError)) console.error("coach chat failed");

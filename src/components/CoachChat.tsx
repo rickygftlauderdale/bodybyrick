@@ -1,13 +1,15 @@
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useRef, useState } from "react";
-import { Brain, Check, Mic, Send, Sparkles, Square, Volume2, VolumeX, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Brain, Check, Mic, MicOff, Phone, PhoneOff, Send, Sparkles, Square, Volume2, VolumeX, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Loading } from "@/components/AppShell";
 import { fmtDate, useMe } from "@/lib/me";
 import { coachChat, confirmCoachAction, getCoachChat } from "@/lib/coach-chat.functions";
-import { MAX_MESSAGE_CHARS, memoryLabels, type ChatMessage, type CoachCard, type CoachChatState, type DaySummary } from "@/lib/coach-chat";
+import { LIVE_CALL_MAX_SECONDS, MAX_MESSAGE_CHARS, callMessages, memoryLabels, type ChatMessage, type CoachCard, type CoachChatState, type CoachUsage, type DaySummary } from "@/lib/coach-chat";
+import { supabase } from "@/integrations/supabase/client";
+import { useLiveVoice, type LiveEvent } from "@/hooks/use-live-voice";
 import { fromKg, roundWeight, toKg, type WeightUnit } from "@/lib/units";
 import { useReadAloud, useVoiceNote } from "./CoachVoice";
 
@@ -87,6 +89,18 @@ export function CoachCardView({ card, unit, busy, onDecide }: { card: CoachCard;
   </article>;
 }
 
+/** The member's session token for the call's first message. Refreshed first when it would run out during a call. */
+async function callToken(): Promise<string | null> {
+  const { data } = await supabase.auth.getSession();
+  const session = data.session;
+  if (!session) return null;
+  if ((session.expires_at ?? 0) * 1000 - Date.now() > (LIVE_CALL_MAX_SECONDS + 300) * 1000) return session.access_token;
+  const fresh = await supabase.auth.refreshSession();
+  return fresh.data.session?.access_token ?? session.access_token;
+}
+const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+type Caption = { role: "user" | "assistant"; text: string };
+
 const starters = ["What do I have left today?", "Log my breakfast", "Plan a workout for tomorrow"];
 
 export function CoachChat() {
@@ -127,8 +141,43 @@ export function CoachChat() {
     },
     onError: () => setNotice("That couldn't be saved. Try again."),
   });
+  // Live call: captions being spoken right now. Each finished turn arrives from the server as a saved chat message.
+  const [captions, setCaptions] = useState<Caption[]>([]);
+  const [callSeconds, setCallSeconds] = useState(0);
+  const [working, setWorking] = useState(false);
+  const onCallEvent = useCallback((e: LiveEvent) => {
+    if (e.type === "session.input_transcript.delta" || e.type === "session.output_transcript.delta") {
+      const role = e.type === "session.input_transcript.delta" ? "user" : "assistant", delta = e["delta"];
+      if (typeof delta !== "string" || !delta.trim()) return;
+      setCaptions(old => { const last = old.at(-1); return last?.role === role ? [...old.slice(0, -1), { role, text: last.text + delta }] : [...old, { role, text: delta }]; });
+    } else if (e.type === "app.coach.message") {
+      const message = e["message"] as ChatMessage | undefined;
+      if (!message?.id) return;
+      qc.setQueryData<CoachChatState>(key, old => old && !old.messages.some(m => m.id === message.id) ? { ...old, messages: [...old.messages, message] } : old);
+      if (e["caption"] === true) setCaptions(old => old.slice(1));
+    } else if (e.type === "app.coach.usage" || e.type === "app.error") {
+      const live = e["live"] as CoachUsage | undefined;
+      if (live && typeof live.used === "number" && typeof live.limit === "number") qc.setQueryData<CoachChatState>(key, old => old && ({ ...old, live }));
+    } else if (e.type === "app.delegation.pending" || e.type === "app.delegation.done") setWorking(e.type === "app.delegation.pending");
+    else if (e.type === "app.closed") {
+      setCaptions([]); setWorking(false);
+      // The last words of a call are saved as it hangs up, so the history is read again now and once more shortly after.
+      void qc.invalidateQueries({ queryKey: key });
+      setTimeout(() => { void qc.invalidateQueries({ queryKey: key }); }, 2500);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [qc, me?.id]);
+  const call = useLiveVoice({ getToken: callToken, onEvent: onCallEvent });
+  const onCall = call.status === "connecting" || call.status === "connected" || call.status === "stopping";
+  useEffect(() => {
+    if (call.status !== "connected") return;
+    const from = Date.now();
+    setCallSeconds(0);
+    const timer = setInterval(() => setCallSeconds(Math.floor((Date.now() - from) / 1000)), 1000);
+    return () => clearInterval(timer);
+  }, [call.status]);
   const messages: ChatMessage[] = chat.data?.messages ?? [];
-  useEffect(() => { if (end.current) window.scrollTo({ top: document.documentElement.scrollHeight }); }, [messages.length, sending.isPending]);
+  useEffect(() => { if (end.current) window.scrollTo({ top: document.documentElement.scrollHeight }); }, [messages.length, sending.isPending, captions.length]);
   // Grow the box with its text so a whole voice-note transcript can be read before sending.
   useEffect(() => { const b = box.current; if (b) { b.style.height = "auto"; b.style.height = `${b.scrollHeight}px`; } }, [text, voice.stage]);
   function submit(value = text, fromVoice = dictated) {
@@ -138,8 +187,14 @@ export function CoachChat() {
   }
   if (!me || chat.isLoading) return <Loading />;
   if (chat.isError || !chat.data) return <p role="alert" className="py-8 text-center text-sm text-muted-foreground">The AI coach couldn't load. Pull to refresh or try again shortly.</p>;
-  const { usage, today } = chat.data, voiceUse = chat.data.voice;
-  const capped = usage.used >= usage.limit, voiceCapped = voiceUse.used >= voiceUse.limit;
+  const { usage, today } = chat.data, voiceUse = chat.data.voice, live = chat.data.live;
+  const capped = usage.used >= usage.limit, voiceCapped = voiceUse.used >= voiceUse.limit, liveCapped = live.used >= live.limit;
+  const callMinutes = Math.round(live.limit / 60), callLeft = Math.max(0, Math.ceil((live.limit - live.used) / 60));
+  function startCall() {
+    setNotice(null); setCaptions([]); setCallSeconds(0); aloud.stop();
+    // Started straight from the tap so the phone allows the microphone and the coach's voice.
+    call.start();
+  }
   return <div>
     <TodayStrip today={today} />
     <div className="mb-3 flex items-center justify-between gap-2 text-xs text-muted-foreground">
@@ -166,8 +221,32 @@ export function CoachChat() {
       </>}
     </ol>
     {notice && <p role="alert" className="mt-3 rounded-lg border border-destructive/50 p-3 text-sm">{notice}</p>}
+    {!notice && call.error && <p role="alert" className="mt-3 rounded-lg border border-destructive/50 p-3 text-sm">{callMessages(callMinutes)[call.error]}</p>}
+    {/* The coach's voice plays through this element; it stays mounted for the whole call. */}
+    <audio ref={call.audioRef} autoPlay playsInline className="hidden" />
     <div ref={end} className="h-4" />
     <form className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-10 mt-2 rounded-2xl border bg-card p-2" onSubmit={e => { e.preventDefault(); submit(); }}>
+      {onCall
+        ? <section aria-label="Live call with your coach" className="mb-2 rounded-xl border border-primary/60 bg-primary/10 p-2">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+              <p role="status" className="flex min-w-0 items-center gap-2 text-sm font-semibold">
+                <span className={`h-3 w-3 shrink-0 rounded-full ${call.status === "connected" ? "animate-pulse bg-primary" : "bg-muted-foreground"}`} aria-hidden />
+                <span className="truncate">{call.status === "connecting" ? "Calling your coach…" : call.status === "stopping" ? "Ending call…" : `On a call · ${clock(callSeconds)}`}</span>
+              </p>
+              <div className="flex shrink-0 gap-2">
+                {call.status === "connected" && <Button type="button" size="sm" variant="outline" aria-pressed={call.muted} onClick={() => call.setMuted(!call.muted)}>{call.muted ? <MicOff /> : <Mic />} {call.muted ? "Unmute" : "Mute"}</Button>}
+                <Button type="button" size="sm" variant="destructive" disabled={call.status === "stopping"} onClick={call.stop}><PhoneOff /> End call</Button>
+              </div>
+            </div>
+            {call.playbackBlocked && <Button type="button" size="sm" variant="volt" className="mt-2 w-full" onClick={call.resumePlayback}><Volume2 /> Tap to hear your coach</Button>}
+            <div aria-label="Live captions" aria-live="polite" className="mt-2 space-y-1 text-sm">
+              {captions.slice(-2).map((c, i) => <p key={i} className="break-words"><span className="font-semibold text-primary">{c.role === "user" ? "You" : "Coach"}:</span> {c.text.trim()}</p>)}
+              {working && <p className="text-xs text-muted-foreground">Coach is checking your app…</p>}
+              {call.status === "connected" && !captions.length && !working && <p className="text-xs text-muted-foreground">{call.muted ? "You're muted." : "Just talk — your coach is listening. You can interrupt any time."}</p>}
+            </div>
+            <p className="mt-1 text-[11px] text-muted-foreground">Nothing is saved until you tap Confirm on a card. Calls end after {LIVE_CALL_MAX_SECONDS / 60} minutes or when you leave the app.</p>
+          </section>
+        : <Button type="button" variant="outline" className="mb-2 w-full" disabled={liveCapped || voice.stage !== "idle"} onClick={startCall}><Phone /> {liveCapped ? "Talk to coach · today's call time is used" : "Talk to coach"}</Button>}
       {voice.stage === "recording"
         ? <div className="flex items-center justify-between gap-2 px-2 py-1">
             <p role="status" className="flex items-center gap-2 text-sm font-semibold"><span className="h-3 w-3 animate-pulse rounded-full bg-destructive" aria-hidden />Recording 0:{String(voice.seconds).padStart(2, "0")}</p>
@@ -178,14 +257,14 @@ export function CoachChat() {
           </div>
         : <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-end gap-2">
             <textarea ref={box} aria-label="Message your AI coach" rows={1} maxLength={MAX_MESSAGE_CHARS} value={text} disabled={capped} placeholder={capped ? "Daily limit reached" : "Ask or log anything…"} onChange={e => { setText(e.target.value); if (!e.target.value.trim()) setDictated(false); }} onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); } }} className="max-h-32 min-h-10 w-full resize-none bg-transparent px-2 py-2 text-base outline-hidden placeholder:text-muted-foreground" />
-            <Button type="button" size="icon" variant="outline" disabled={capped || voiceCapped || voice.stage !== "idle" || sending.isPending} onClick={() => { setNotice(null); void voice.start(); }} aria-label="Record a voice note"><Mic /></Button>
+            <Button type="button" size="icon" variant="outline" disabled={capped || voiceCapped || voice.stage !== "idle" || sending.isPending || onCall} onClick={() => { setNotice(null); void voice.start(); }} aria-label="Record a voice note"><Mic /></Button>
             <Button type="submit" size="icon" variant="volt" disabled={capped || sending.isPending || voice.stage !== "idle" || !text.trim()} aria-label="Send message"><Send /></Button>
           </div>}
       {voice.stage === "transcribing" && <p role="status" className="px-2 pt-1 text-xs text-muted-foreground">Turning your voice note into text…</p>}
       {voice.stage === "recording" && <p className="px-2 text-[11px] text-muted-foreground">Say what you ate or trained. Stops by itself after 30 seconds.</p>}
       {dictated && voice.stage === "idle" && <p className="px-2 pt-1 text-[11px] text-muted-foreground">From your voice note — check it and edit before you send.</p>}
       <div className="flex items-center justify-between gap-2 px-2 pt-1 text-[11px] text-muted-foreground">
-        <p className="min-w-0">{usage.used} of {usage.limit} messages today · {voiceCapped ? "voice notes used up for today" : `${voiceUse.used} of ${voiceUse.limit} voice notes`}</p>
+        <p className="min-w-0">{usage.used} of {usage.limit} messages today · {voiceCapped ? "voice notes used up for today" : `${voiceUse.used} of ${voiceUse.limit} voice notes`} · {callLeft} of {callMinutes} call min left</p>
         <button type="button" role="switch" aria-checked={aloud.on} onClick={aloud.toggle} className={`flex shrink-0 items-center gap-1 rounded-full border px-2 py-1 font-semibold ${aloud.on ? "border-primary text-primary" : ""}`}>{aloud.on ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />} Read replies aloud</button>
       </div>
     </form>

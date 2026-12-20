@@ -11,7 +11,7 @@ import { CoachChat } from "@/components/CoachChat";
 import { VOICE_NETWORK_ERROR, voiceMessages } from "@/lib/coach-chat";
 
 const zero = { calories: 0, protein: 0, carbs: 0, fat: 0 }, none = { calories: null, protein: null, carbs: null, fat: null };
-const state = (voice = { used: 0, limit: 40 }) => ({ messages: [], today: { date: "2026-12-17", totals: zero, targets: none, remaining: none, incomplete: false }, usage: { used: 2, limit: 60 }, voice });
+const state = (voice = { used: 0, limit: 40 }) => ({ messages: [], today: { date: "2026-12-17", totals: zero, targets: none, remaining: none, incomplete: false }, usage: { used: 2, limit: 60 }, voice, live: { used: 0, limit: 900 } });
 const tracks = [{ stop: vi.fn() }];
 let recorded: Blob[] = [];
 class FakeRecorder {
