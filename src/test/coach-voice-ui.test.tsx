@@ -76,6 +76,46 @@ describe("coach chat voice notes", () => {
     expect((await screen.findByRole("alert")).textContent).toMatch(/Microphone access is off/);
     expect(api.transcribeCoachVoice).not.toHaveBeenCalled();
   });
+  it("says so when the phone has no microphone, and when the browser can't record at all", async () => {
+    mic(async () => { throw new DOMException("none", "NotFoundError"); });
+    fireEvent.click(await open());
+    expect((await screen.findByRole("alert")).textContent).toMatch(/No microphone was found/);
+    cleanup();
+    (globalThis as { MediaRecorder?: unknown }).MediaRecorder = undefined;
+    fireEvent.click(await open());
+    expect((await screen.findByRole("alert")).textContent).toMatch(/aren't supported in this browser/);
+    expect(api.transcribeCoachVoice).not.toHaveBeenCalled();
+  });
+  it("recovers when the phone cuts the recording off mid-take", async () => {
+    let made: FakeRecorder | undefined;
+    (globalThis as { MediaRecorder?: unknown }).MediaRecorder = class extends FakeRecorder { constructor() { super(); made = this; } };
+    fireEvent.click(await open());
+    await screen.findByRole("button", { name: "Stop recording" });
+    (made as unknown as { onerror: () => void }).onerror();
+    expect((await screen.findByRole("alert")).textContent).toMatch(/stopped unexpectedly/);
+    expect(screen.getByRole("button", { name: "Record a voice note" })).toBeEnabled();
+    expect(tracks[0]!.stop).toHaveBeenCalled(); expect(api.transcribeCoachVoice).not.toHaveBeenCalled();
+  });
+  it("read-aloud is off by default, plays a reply once switched on, and explains a blocked playback", async () => {
+    const play = vi.fn().mockResolvedValue(undefined);
+    (globalThis as { Audio?: unknown }).Audio = class { src = ""; onended: (() => void) | null = null; play = play; pause = vi.fn(); };
+    URL.createObjectURL = vi.fn(() => "blob:reply"); URL.revokeObjectURL = vi.fn();
+    localStorage.removeItem("coach-read-aloud");
+    const reply = (id: string) => ({ ok: true, messages: [{ id, role: "assistant", content: "Nice work.", cards: [], created_at: "2026-12-17T10:00:00Z" }], today: state().today, usage: { used: 3, limit: 60 } });
+    api.coachChat.mockResolvedValueOnce(reply("a1")).mockResolvedValueOnce(reply("a2")).mockResolvedValueOnce(reply("a3"));
+    api.speakCoachReply.mockResolvedValue({ ok: true, mime: "audio/wav", audio: btoa("RIFF") });
+    await open();
+    const say = async (t: string) => { fireEvent.change(box(), { target: { value: t } }); fireEvent.click(screen.getByRole("button", { name: "Send message" })); await waitFor(() => expect(box()).toBeEnabled()); };
+    await say("hi"); await waitFor(() => expect(api.coachChat).toHaveBeenCalledTimes(1));
+    expect(api.speakCoachReply).not.toHaveBeenCalled(); expect(play).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("switch"));
+    expect(play).toHaveBeenCalledTimes(1); // unlocked inside the tap, as iPhone requires
+    await say("again");
+    await waitFor(() => expect(api.speakCoachReply).toHaveBeenCalledWith({ data: { messageId: "a2" } }));
+    play.mockRejectedValue(new DOMException("blocked", "NotAllowedError"));
+    await say("once more");
+    expect((await screen.findByRole("alert")).textContent).toMatch(/couldn't be played out loud/);
+  });
   it("Cancel throws the recording away without sending it", async () => {
     fireEvent.click(await open());
     fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));

@@ -46,7 +46,11 @@ export function useVoiceNote(opts: { onTranscript: (text: string) => void; onErr
       if (blob.size < 1024) { opts.onError("I didn't catch that. Hold on a little longer and try again, or type your message."); setStage("idle"); return; }
       void send(blob);
     };
-    r.start(); setSeconds(0); setStage("recording");
+    // iPhone can cut the microphone mid-take (a call, Siri, switching apps): never leave the chat stuck on "Recording".
+    r.onerror = () => { r.onstop = null; release(); chunks.length = 0; setStage("idle"); opts.onError("The recording stopped unexpectedly. Tap the microphone to try again, or type your message."); };
+    stream.getTracks().forEach(t => { t.onended = () => { if (r.state === "recording") r.stop(); }; });
+    try { r.start(); } catch { r.onstop = null; release(); opts.onError("The recording couldn't start. Close other apps using the microphone and try again, or type your message."); return; }
+    setSeconds(0); setStage("recording");
     rec.current = { r, stream, timer: setInterval(() => setSeconds(s => s + 1), 1000), auto: setTimeout(() => { if (r.state === "recording") r.stop(); }, MAX_RECORD_SECONDS * 1000) };
   }
   function stop() { const c = rec.current; if (c && c.r.state === "recording") c.r.stop(); }
