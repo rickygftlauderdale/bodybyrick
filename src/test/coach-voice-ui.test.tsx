@@ -116,6 +116,18 @@ describe("coach chat voice notes", () => {
     await say("once more");
     expect((await screen.findByRole("alert")).textContent).toMatch(/couldn't be played out loud/);
   });
+  it("stops recording the moment the member leaves the app, and keeps what was said", async () => {
+    api.transcribeCoachVoice.mockResolvedValue({ ok: true, transcript: "chicken and rice", voice: { used: 1, limit: 40 } });
+    fireEvent.click(await open());
+    await screen.findByRole("button", { name: "Stop recording" });
+    Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+    Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+    await waitFor(() => expect(box().value).toBe("chicken and rice"));
+    expect(tracks[0]!.stop).toHaveBeenCalled(); // microphone released
+    expect(screen.queryByRole("button", { name: "Stop recording" })).toBeNull();
+    expect(api.coachChat).not.toHaveBeenCalled();
+  });
   it("Cancel throws the recording away without sending it", async () => {
     fireEvent.click(await open());
     fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));

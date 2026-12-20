@@ -19,6 +19,14 @@ export function useVoiceNote(opts: { onTranscript: (text: string) => void; onErr
   const rec = useRef<Recording | null>(null);
   const release = () => { const c = rec.current; if (c) { clearInterval(c.timer); clearTimeout(c.auto); c.stream.getTracks().forEach(t => t.stop()); } rec.current = null; };
   useEffect(() => () => { const c = rec.current; if (c) { c.r.onstop = null; release(); } }, []);
+  // Leaving the app (home screen, another app, locking the phone) ends the take: the microphone never stays on in the background.
+  // What was already said is kept and turned into text, so nothing is lost.
+  useEffect(() => {
+    const leave = () => { const c = rec.current; if (c && c.r.state === "recording") c.r.stop(); };
+    const hidden = () => { if (document.visibilityState === "hidden") leave(); };
+    document.addEventListener("visibilitychange", hidden); window.addEventListener("pagehide", leave);
+    return () => { document.removeEventListener("visibilitychange", hidden); window.removeEventListener("pagehide", leave); };
+  }, []);
   async function send(blob: Blob) {
     setStage("transcribing");
     try {
