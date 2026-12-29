@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
-import { ClipboardCheck, MessageSquareText, Salad } from "lucide-react";
+import { ClipboardCheck, MessageSquareText, Mic, Salad } from "lucide-react";
 import { sideWorkLogo as logo } from "@/lib/brand";
 
 function LogoMark({ className }: { className?: string }) {
@@ -11,15 +11,15 @@ import { SavedSignIn } from "@/components/SavedSignIn";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Side Work — Coaching app for workouts & check-ins" },
+      { title: "Side Work — Workouts, check-ins and a gym assistant you can talk to" },
       {
         name: "description",
-        content: "Assign workout plans, log sets from your phone, and review nutrition check-ins with your coach.",
+        content: "Follow your plan, log sets from your phone, and talk to your AI gym assistant to log meals and workouts out loud.",
       },
-      { property: "og:title", content: "Side Work — Coaching app for workouts & check-ins" },
+      { property: "og:title", content: "Side Work — Workouts, check-ins and a gym assistant you can talk to" },
       {
         property: "og:description",
-        content: "Assign workout plans, log sets from your phone, and review nutrition check-ins with your coach.",
+        content: "Follow your plan, log sets from your phone, and talk to your AI gym assistant to log meals and workouts out loud.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -56,7 +56,35 @@ function Index() {
             <Link to="/auth">Sign in</Link>
           </Button>
         </div>
-        <div className="mt-auto grid grid-cols-2 gap-3 pt-14">
+        <section aria-labelledby="assistant-heading" className="mt-12 overflow-hidden rounded-2xl border border-primary/40 bg-linear-to-br from-primary/15 via-card to-card p-5 shadow-lg">
+          <div className="flex items-center gap-3">
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
+              <Mic className="h-6 w-6" aria-hidden="true" />
+            </span>
+            <div className="flex h-8 items-center gap-1" aria-hidden="true">
+              {[10, 22, 14, 28, 18, 30, 12, 24, 16, 26, 10].map((h, i) => (
+                <span key={i} className="w-1 rounded-full bg-primary motion-safe:animate-pulse" style={{ height: h, animationDelay: `${i * 120}ms` }} />
+              ))}
+            </div>
+            <span className="ml-auto rounded-full bg-primary px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-primary-foreground">New</span>
+          </div>
+          <h2 id="assistant-heading" className="mt-4 font-display text-4xl font-extrabold uppercase leading-none">
+            Meet your <span className="text-volt">gym assistant</span>
+          </h2>
+          <p className="mt-3 text-base opacity-80">
+            A live AI coach you talk to out loud, like a phone call. Tell it what you ate or lifted and it gets the log ready. You just tap Confirm.
+          </p>
+          <div className="mt-4 space-y-2 text-sm">
+            <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-primary px-3 py-2 font-medium text-primary-foreground">“I just did three sets of squats at 185.”</p>
+            <p className="w-fit max-w-[85%] rounded-2xl rounded-bl-sm border border-ink-foreground/15 bg-background/60 px-3 py-2">“Nice work. I’ve got that ready, tap Confirm to log it.”</p>
+          </div>
+          <ul className="mt-4 flex flex-wrap gap-2 text-xs font-semibold uppercase tracking-wide">
+            {["Hands-free", "Logs food & workouts", "Knows your plan"].map((t) => (
+              <li key={t} className="rounded-full border border-primary/40 px-2.5 py-1 text-primary">{t}</li>
+            ))}
+          </ul>
+        </section>
+        <div className="mt-auto grid grid-cols-2 gap-3 pt-8">
           {features.map((f) => (
             <div key={f.title} className="rounded-xl border border-ink-foreground/15 p-4">
               <f.icon className="h-5 w-5 text-volt" />
