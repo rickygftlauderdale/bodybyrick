@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
-import { ClipboardCheck, MessageSquareText, Mic, Salad } from "lucide-react";
+import { CalendarDays, Camera, ClipboardCheck, MessageSquareText, MessagesSquare, Mic, Salad, Users } from "lucide-react";
 import { sideWorkLogo as logo } from "@/lib/brand";
 
 function LogoMark({ className }: { className?: string }) {
@@ -27,6 +27,12 @@ export const Route = createFileRoute("/")({
   }),
   component: Index,
 });
+
+const community = [
+  { icon: Camera, title: "Check-in feed", text: "Post a gym photo, get a verified check-in and cheer each other on." },
+  { icon: CalendarDays, title: "Meetups", text: "Sober get-togethers with people who work the same hours you do." },
+  { icon: MessagesSquare, title: "Talk with locals", text: "Like, comment and trade tips with members in your city." },
+];
 
 const features = [
   { icon: LogoMark, title: "Plans", text: "Reusable templates with sets, reps and coaching cues." },
@@ -81,6 +87,30 @@ function Index() {
           <ul className="mt-4 flex flex-wrap gap-2 text-xs font-semibold uppercase tracking-wide">
             {["Hands-free", "Logs food & workouts", "Knows your plan"].map((t) => (
               <li key={t} className="rounded-full border border-primary/40 px-2.5 py-1 text-primary">{t}</li>
+            ))}
+          </ul>
+        </section>
+        <section aria-labelledby="community-heading" className="mt-4 rounded-2xl border border-ink-foreground/15 bg-card p-5">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-primary">
+            <Users className="h-4 w-4" aria-hidden="true" /> Community
+          </div>
+          <h2 id="community-heading" className="mt-3 font-display text-4xl font-extrabold uppercase leading-none">
+            Find your <span className="text-volt">crew</span>
+          </h2>
+          <p className="mt-3 text-base opacity-80">
+            Built for hospitality workers. Train alongside people from your own bars and restaurants, not strangers on the internet.
+          </p>
+          <ul className="mt-4 space-y-3">
+            {community.map((c) => (
+              <li key={c.title} className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3">
+                <span className="grid h-10 w-10 place-items-center rounded-xl border border-primary/40 text-primary">
+                  <c.icon className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <div className="font-display text-lg font-bold uppercase leading-tight">{c.title}</div>
+                  <p className="text-sm opacity-70">{c.text}</p>
+                </div>
+              </li>
             ))}
           </ul>
         </section>
