@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { confirmCoachCard, COACH_CHAT_MODEL } from "@/lib/coach-chat.server";
-import { LIVE_MODEL, liveInstructions, liveOpening, openCoachCall, type CoachInput, type LiveRespond, type RespondOutput } from "@/lib/coach-live.server";
+import { LIVE_MODEL, foodCardReply, liveInstructions, liveOpening, openCoachCall, type CoachInput, type LiveRespond, type RespondOutput } from "@/lib/coach-live.server";
 import { bindLiveConnection, type LiveDeps, type LiveSocket } from "@/lib/live-relay.server";
 import { LIVE_CALL_MAX_SECONDS, type ChatMessage, type CoachCard } from "@/lib/coach-chat";
 
@@ -67,6 +67,50 @@ describe("starting a live call", () => {
   });
 });
 
+describe("keeping a call flowing", () => {
+  it("tells the voice to acknowledge at once and answer simple questions from what it was given at the start", () => {
+    const text = liveInstructions("Rosa", null, "TODAY AT CALL START (2026-12-17). Remaining: 500 calories.");
+    expect(text).toMatch(/say one acknowledgment of three to six words/);
+    expect(text).toMatch(/Never leave the member in silence/);
+    expect(text).toMatch(/WHAT YOU KNOW:\nTODAY AT CALL START \(2026-12-17\)\. Remaining: 500 calories\./);
+    // Numbers from the start of the call stop being trusted once anything changes.
+    expect(text).toMatch(/delegate for totals from then on/);
+  });
+  it("gives the voice the member's real numbers for today when the call opens", async () => {
+    const db = fakeDb({ food_diary_entries: [{ client_id: me, diary_date: "2026-12-17", meal: "lunch", food: { name: "Rice" }, amount: 1, unit: "cup", calories: 300, protein: 6, carbs: 60, fat: 1 }], food_diary_targets: [{ client_id: me, calories: 2000, protein: 150, carbs: 200, fat: 60 }] });
+    const opened = await openCoachCall({ db, userId: me, now: new Date("2026-12-17T18:00:00Z"), emit: vi.fn(), respond: vi.fn<LiveRespond>(), usdaKey: "k", usda: noUsda as never });
+    if (!opened.ok) throw new Error("call should open");
+    expect(opened.call.instructions).toMatch(/Eaten: \{"calories":300,"protein_g":6,"total_carbs_g":60,"fat_g":1\}/);
+    expect(opened.call.instructions).toMatch(/Remaining: \{"calories":1700,"protein_g":144,"total_carbs_g":140,"fat_g":59\}/);
+  });
+  it("reads a prepared food card out from the tool's own numbers without a second thinking step", async () => {
+    const db = fakeDb(), respond = proposeBar();
+    const opened = await openCoachCall({ db, userId: me, now: new Date("2026-12-17T18:00:00Z"), emit: vi.fn(), respond, usdaKey: "k", usda: noUsda as never });
+    if (!opened.ok) throw new Error("call should open");
+    const messages: CoachInput[] = [{ role: "user", content: "protein bar for lunch, 200 calories, 20 protein, 22 carbs, 7 fat" }];
+    const answer = await opened.call.answer({ messages, correlation, signal: new AbortController().signal, consumeInput: () => {} });
+    expect(respond).toHaveBeenCalledTimes(1);
+    expect(answer).toMatch(/NOT saved until they tap Confirm/);
+    expect(answer).toMatch(/200 calories, 20 g protein, 22 g total carbs, 7 g fat/);
+    // The backend's own history keeps what was said, so a follow-up continues from it.
+    expect(messages.at(-1)).toEqual({ role: "assistant", content: answer });
+  });
+  it("adds up several items and names anything that could not be matched", () => {
+    const text = foodCardReply(["log_voice_meal"], [{ status: "awaiting_member_confirmation", meal: "breakfast", date: "2026-12-17", items: [
+      { name: "Egg", portion: "2 large", calories: 140, protein_g: 12, total_carbs_g: 1, fat_g: 10 }, { name: "Banana", portion: "1 medium", calories: 105, protein_g: 1.3, total_carbs_g: 27, fat_g: 0.4, uncertain_match: true, member_said: "a banana" },
+    ], unresolved: [{ name: "mystery shake", reason: "No confident match" }] }]);
+    expect(text).toMatch(/Total: 245 calories, 13\.3 g protein, 28 g total carbs, 10\.4 g fat\./);
+    expect(text).toMatch(/closest match, not exact; they said "a banana"/);
+    expect(text).toMatch(/Not on the card, ask about these: mystery shake \(No confident match\)/);
+  });
+  it("leaves anything that is not a prepared food card to the backend model", () => {
+    expect(foodCardReply(["log_food"], [{ status: "nothing_prepared", unresolved: [] }])).toBeNull();
+    expect(foodCardReply(["log_food"], [{ error: "x" }])).toBeNull();
+    expect(foodCardReply(["get_day_summary"], [{ status: "awaiting_member_confirmation", items: [{ name: "x" }] }])).toBeNull();
+    expect(foodCardReply(["log_food", "get_day_summary"], [{ status: "awaiting_member_confirmation", items: [{ name: "x" }] }, {}])).toBeNull();
+  });
+});
+
 describe("a food proposal during a call", () => {
   it("shows a confirm card and saves nothing until the member taps Confirm", async () => {
     const db = fakeDb(), emit = vi.fn(), respond = proposeBar();
@@ -75,7 +119,7 @@ describe("a food proposal during a call", () => {
     const messages: CoachInput[] = [{ role: "user", content: "I had a protein bar for lunch, the label says 200 calories, 20 protein, 22 carbs, 7 fat" }];
     const answer = await opened.call.answer({ messages, correlation, signal: new AbortController().signal, consumeInput: () => {} });
     await opened.call.flush();
-    expect(answer).toMatch(/Tap Confirm/);
+    expect(answer).toMatch(/tap Confirm/i);
     // The backend was told this is a live call and what the tool returned was not saved.
     expect(vi.mocked(respond).mock.calls[0]?.[0].instructions).toMatch(/LIVE CALL/);
     expect(JSON.stringify(messages)).toMatch(/awaiting_member_confirmation/);

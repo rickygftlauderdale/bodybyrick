@@ -337,6 +337,17 @@ export function buildCoachPrompt(input: { name: string; profile: CoachProfile; u
   ].join("\n");
 }
 
+/** What the live voice is given when a call starts, so it can answer simple questions at once without a backend round trip. */
+export function buildVoiceSnapshot(input: { profile: CoachProfile; memories: CoachMemory[]; summary: DaySummary }): string {
+  const p = input.profile, s = input.summary, m = macrosForModel;
+  const facts = [p.goals && `Goals: ${p.goals}`, p.diet_prefs && `Diet preferences: ${p.diet_prefs}`, p.injuries && `Injuries/limits: ${p.injuries}`, p.equipment && `Equipment: ${p.equipment}`].filter(Boolean);
+  return [
+    `TODAY AT CALL START (${s.date}), carbs are total carbs. Eaten: ${JSON.stringify(m(s.totals))}. Targets: ${JSON.stringify(m(s.targets))} (null = no target set). Remaining: ${JSON.stringify(m(s.remaining))} (negative = over).${s.incomplete ? " Some entries are missing a nutrient, so that total is incomplete." : ""}`,
+    ...facts,
+    ...(input.memories.length ? [`Remembered: ${input.memories.slice(0, 25).map(x => x.content).join("; ")}`] : []),
+  ].join("\n").slice(0, 3000);
+}
+
 export type GenerateInput = { system: string; messages: { role: "user" | "assistant"; content: string }[]; tools?: CoachToolName[]; run: (name: CoachToolName, input: unknown) => Promise<unknown> };
 export type Generate = (input: GenerateInput) => Promise<{ text: string; inputTokens: number; outputTokens: number }>;
 /** Lovable AI Gateway through the Vercel AI SDK, with tool calling. Server-only. */
@@ -426,8 +437,9 @@ export async function coachTurn(deps: TurnDeps) {
     const cards = Array.isArray(m.tool_calls) ? m.tool_calls as CoachCard[] : [];
     return { role: m.role, content: [m.content, ...cards.map(c => `[card: ${cardNote(c)}]`)].filter(Boolean).join("\n") || "(no text)" };
   });
-  const system = buildCoachPrompt({ name, profile, unit, memories: (memories.data ?? []) as CoachMemory[], summary, now: deps.now });
-  return { ctx, threadId, system, past, name };
+  const remembered = (memories.data ?? []) as CoachMemory[];
+  const system = buildCoachPrompt({ name, profile, unit, memories: remembered, summary, now: deps.now });
+  return { ctx, threadId, system, past, name, snapshot: buildVoiceSnapshot({ profile, memories: remembered, summary }) };
 }
 
 export type ChatDeps = Base & { generate: Generate; usdaKey?: string | undefined; usda?: typeof usdaRequest; fetcher?: typeof fetch; aiKey?: string | undefined };

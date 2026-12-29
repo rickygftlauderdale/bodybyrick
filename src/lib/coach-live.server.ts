@@ -44,7 +44,7 @@ export async function authorizeLiveCaller(token: unknown, backend: { url?: strin
 }
 
 /** What the voice model is told. The detailed coaching rules and every tool stay in the backend request below. */
-export function liveInstructions(name: string, style: string | null): string {
+export function liveInstructions(name: string, style: string | null, snapshot = ""): string {
   return [
     `You are the Side Work AI coach on a live voice call with ${name || "a member"} of the Side Work fitness app. You are an AI assistant, not Rick, not a human coach and not a medical professional; say so if asked.`,
     `Speak naturally, warm and practical, in one to three short sentences.${style ? ` Coach them the way they asked: "${style}".` : ""} Ask one focused question when details are unclear.`,
@@ -53,20 +53,47 @@ export function liveInstructions(name: string, style: string | null): string {
     "Delegation policy:",
     "Backend tools: The app backend reads the member's food diary, targets and workouts, looks foods up in the food database, prepares food logs, workout logs and workout plans as cards on the member's screen, and saves lasting facts to memory.",
     "Delegate to the backend when: The member says what they ate or trained, asks what is left today or about their diary, workouts, targets, plans or what you remember, wants something logged, changed, deleted, planned or remembered, or corrects a request already being worked on.",
-    "Do not delegate to the backend when: Greeting, small talk, encouragement, clarifying what they mean, or repeating a still-current answer.",
-    "Wait for the backend result before stating any calories, protein, carbs, fat, diary totals or saved details. Never invent or estimate those numbers yourself.",
+    "Do not delegate to the backend when: Greeting, small talk, encouragement, clarifying what they mean, repeating a still-current answer, general training or eating advice that needs no personal records, or a question WHAT YOU KNOW below already answers. Answer those yourself straight away.",
+    "Keep the call flowing: the moment you hand something to the backend, say one acknowledgment of three to six words, such as \"Got it, one sec\" or \"Let me pull that up\", with no numbers and no claims. Then give the result as soon as it arrives. Never leave the member in silence.",
+    "State calories, protein, carbs, fat, diary totals or saved details only from WHAT YOU KNOW below or from a backend result. Never invent or estimate those numbers yourself.",
+    "WHAT YOU KNOW is from the start of this call. Once anything has been proposed, logged, changed, confirmed or deleted during the call, its totals are out of date: delegate for totals from then on.",
     "You never save anything. The backend prepares a card in the chat on the member's screen: say what the card proposes and ask them to tap Confirm on it. Never say something is logged, saved, scheduled, changed or deleted unless the backend result says it is saved.",
     "Carbs are always total carbohydrates; never give net carbs. Do not set or suggest calorie or macro targets.",
     "Health, medication, supplement and injury topics: no diagnosis, doses or medical advice; suggest a doctor or their human coach.",
     "If the member mentions self-harm or suicide, respond with care, encourage them to reach someone they trust, and point them to 988 (call or text) or 911 if they are in immediate danger. Do not continue with logging in that reply.",
+    ...(snapshot ? [`WHAT YOU KNOW:\n${snapshot}`] : []),
   ].join("\n");
 }
-const LIVE_CALL_RULE = "LIVE CALL: the member is talking to you on a live voice call. Their words arrive as rough transcripts that may be incomplete or slightly wrong: use the latest correction and ask rather than guess. Your answer is read aloud, so reply in at most 60 words of plain spoken sentences, with no lists, ids, symbols or markdown. If they describe food they ate, call log_voice_meal with their words exactly, unless they gave label numbers or a barcode (then use log_food). After a tool prepares a card, say briefly what it proposes, using only the calories, protein, total carbs and fat the tool returned, and ask them to tap Confirm on the card on their screen. It is NOT saved until an app note says it is saved. Continue from completed tool results and never prepare the same card twice.";
+const LIVE_CALL_RULE = "LIVE CALL: the member is talking to you on a live voice call. Their words arrive as rough transcripts that may be incomplete or slightly wrong: use the latest correction and ask rather than guess. Your answer is read aloud, so reply in at most 40 words of plain spoken sentences, with no lists, ids, symbols or markdown. If they describe food they ate, call log_voice_meal with their words exactly, unless they gave label numbers or a barcode (then use log_food). After a tool prepares a card, say briefly what it proposes, using only the calories, protein, total carbs and fat the tool returned, and ask them to tap Confirm on the card on their screen. It is NOT saved until an app note says it is saved. Continue from completed tool results and never prepare the same card twice.";
 export const liveOpening = (name: string) => `Start the call now. Greet ${name || "the member"} in one short sentence as their Side Work AI coach, ask one opening question such as what they ate or trained today or what they want help with, then listen.`;
 export const liveGoodbye: Record<"daily_limit" | "call_limit", string> = {
   daily_limit: "Today's live call time is now used up and this call is ending. In one short friendly sentence, tell the member that today's talk time is finished, that they can keep typing in the chat, and say goodbye.",
   call_limit: "This call has reached its time limit and is ending. In one short friendly sentence, tell the member they can start a new call or keep typing in the chat, and say goodbye.",
 };
+
+type CardItem = { name?: unknown; portion?: unknown; calories?: unknown; protein_g?: unknown; total_carbs_g?: unknown; fat_g?: unknown; member_estimate?: unknown; uncertain_match?: unknown; member_said?: unknown };
+type CardResult = { status?: unknown; date?: unknown; meal?: unknown; items?: unknown; unresolved?: unknown };
+const amount = (v: unknown) => typeof v === "number" && Number.isFinite(v) ? String(Math.round(v * 10) / 10) : "unknown";
+/**
+ * The words for the voice when a step only prepared food cards: the tool's own verified numbers, nothing added.
+ * Returns null for anything else (nothing prepared, other tools, errors), which goes back to the backend model.
+ */
+export function foodCardReply(names: string[], results: unknown[]): string | null {
+  if (!results.length || !names.every(n => n === "log_food" || n === "log_voice_meal")) return null;
+  const parts: string[] = [];
+  for (const raw of results) {
+    const r = raw as CardResult | null;
+    const items = Array.isArray(r?.items) ? r.items as CardItem[] : [];
+    if (!r || r.status !== "awaiting_member_confirmation" || !items.length) return null;
+    const lines = items.map(i => `${String(i.name ?? "item")}, ${String(i.portion ?? "")}: ${amount(i.calories)} calories, ${amount(i.protein_g)} g protein, ${amount(i.total_carbs_g)} g total carbs, ${amount(i.fat_g)} g fat${i.member_estimate ? " (the member's own estimate)" : ""}${i.uncertain_match ? ` (closest match, not exact; they said "${String(i.member_said ?? "")}", so ask them to check it)` : ""}`);
+    const sum = (k: "calories" | "protein_g" | "total_carbs_g" | "fat_g") => items.every(i => typeof i[k] === "number") ? amount(items.reduce((t, i) => t + (i[k] as number), 0)) : null;
+    const [cal, pro, carb, fat] = [sum("calories"), sum("protein_g"), sum("total_carbs_g"), sum("fat_g")];
+    const total = items.length > 1 && cal && pro && carb && fat ? ` Total: ${cal} calories, ${pro} g protein, ${carb} g total carbs, ${fat} g fat.` : "";
+    const missing = Array.isArray(r.unresolved) ? (r.unresolved as { name?: unknown; reason?: unknown }[]).map(u => `${String(u.name ?? "an item")} (${String(u.reason ?? "not matched")})`) : [];
+    parts.push(`App result: a card for ${String(r.meal ?? "this meal")} on ${String(r.date ?? "today")} is on the member's screen. It is NOT saved until they tap Confirm. ${lines.join("; ")}.${total}${missing.length ? ` Not on the card, ask about these: ${missing.join("; ")}.` : ""}`);
+  }
+  return `${parts.join(" ")} Tell the member in one or two short sentences what the card proposes, using only these numbers, and ask them to tap Confirm on it.`;
+}
 
 export type RespondInput = { instructions: string; input: CoachInput[]; signal: AbortSignal; correlation: Correlation; apiKey?: string | undefined };
 export type RespondOutput = { output: CoachOutput; tokens: number };
@@ -166,7 +193,7 @@ export async function openCoachCall(deps: OpenDeps): Promise<OpenCall> {
 
   let seeded = false;
   return { ok: true, call: {
-    instructions: liveInstructions(turn.name, ctx.profile.coaching_style), opening: liveOpening(turn.name), usage: gate.usage,
+    instructions: liveInstructions(turn.name, ctx.profile.coaching_style, turn.snapshot), opening: liveOpening(turn.name), usage: gate.usage,
     async charge(seconds) {
       let last = { allowed: true, usage: gate.usage };
       for (let left = Math.max(0, Math.round(seconds)); left > 0; left -= 60) {
@@ -206,23 +233,27 @@ export async function openCoachCall(deps: OpenDeps): Promise<OpenCall> {
             if (!text) throw new Error("The backend response had no answer");
             return text;
           }
-          for (const call of calls) {
-            signal.throwIfAborted();
-            let result: unknown = { error: "Unknown tool." };
-            if ((tools as string[]).includes(call.name)) {
-              let input: unknown;
-              try { input = JSON.parse(call.arguments); } catch { input = undefined; }
-              // Runs as the signed-in member; every write still waits for their Confirm tap on the card.
-              result = await runCoachTool(ctx, call.name as CoachToolName, input);
-            }
-            messages.push({ type: "function_call_output", call_id: call.call_id, output: JSON.stringify(result) });
-          }
-          await postCards();
+          signal.throwIfAborted();
+          // Lookups asked for together run together; results go back in the order they were asked.
+          const results = await Promise.all(calls.map(async call => {
+            if (!(tools as string[]).includes(call.name)) return { error: "Unknown tool." } as unknown;
+            let input: unknown;
+            try { input = JSON.parse(call.arguments); } catch { input = undefined; }
+            // Runs as the signed-in member; every write still waits for their Confirm tap on the card.
+            return runCoachTool(ctx, call.name as CoachToolName, input);
+          }));
+          calls.forEach((call, i) => { messages.push({ type: "function_call_output", call_id: call.call_id, output: JSON.stringify(results[i]) }); });
+          // The card is sent to the member's screen without holding up the spoken reply.
+          void postCards().catch(() => {});
+          // A prepared food card is read out straight from what the tool returned, skipping a second thinking step.
+          const spoken = foodCardReply(calls.map(c => c.name), results);
+          if (spoken) { messages.push({ role: "assistant", content: spoken }); return spoken; }
         }
         throw new Error("The backend task exceeded its step limit");
       } finally {
-        await postCards().catch(() => {});
-        if (tokens > 0) await db.rpc("add_coach_tokens", { _tokens: Math.round(tokens) }).then(() => {}, () => {});
+        // Bookkeeping never delays the answer the member is waiting to hear.
+        void postCards().catch(() => {});
+        if (tokens > 0) void db.rpc("add_coach_tokens", { _tokens: Math.round(tokens) }).then(() => {}, () => {});
       }
     },
   } };
