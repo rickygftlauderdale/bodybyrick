@@ -92,7 +92,7 @@ function PlansPage() {
     <AppShell title="Your plan">
       <TutorialWelcome role={me?.role} />
       <PaymentTestModeBanner />
-      {me?.coachingAccess && <p className="mb-4 text-sm text-primary">Your coaching access is enabled.</p>}
+      {me?.coachingAccess && <p className="mb-4 text-sm text-primary">Your workout access is enabled.</p>}
       {!me?.coachingAccess && <p className="mb-4 text-sm text-muted-foreground">Choose a plan and complete checkout to unlock your workouts. Your account and workout history are kept.</p>}
       {sub && (
         <Section title="Current plan">

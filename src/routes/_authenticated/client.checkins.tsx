@@ -42,7 +42,7 @@ function Checkins() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!me) return;
+    if (!me || me.personalCoachingAccess === false) return;
     const missing = missingAnswers(answers);
     if (missing.length) return void toast.error(`Please answer: ${missing[0]!.label}`);
     setBusy(true);
@@ -86,6 +86,7 @@ function Checkins() {
   }
 
   if (isLoading || !data) return <AppShell title="Check-in"><Loading /></AppShell>;
+  if (me?.personalCoachingAccess === false) return <AppShell title="Check-in"><Empty>Your self-guided membership has no weekly coaching check-ins. Your workouts and logging are still available.</Empty></AppShell>;
   const due = checkinDue(data.checkins[0]?.created_at ?? null, data.interval);
 
   return (

@@ -11,6 +11,8 @@ export type Me = {
   role: "coach" | "client" | null;
   linkStatus: string | null;
   coachingAccess: boolean;
+  aiCoachAccess?: boolean;
+  personalCoachingAccess?: boolean;
   trialEndsAt?: string | null;
   noCardTrialBanner?: boolean;
   unit: WeightUnit;
@@ -23,7 +25,7 @@ export const meQuery = queryOptions({
     const user = data.user;
     if (!user) return null;
     await checkClientRemovals();
-    const [{ data: roles }, { data: profile }, { data: linkStatus }, access, trialLink, verifiedSubs, exception] = await Promise.all([
+    const [{ data: roles }, { data: profile }, { data: linkStatus }, access, trialLink, verifiedSubs, exception, aiAccess, personalAccess] = await Promise.all([
       supabase.from("user_roles").select("role").eq("user_id", user.id),
       supabase.from("profiles").select("full_name, unit").eq("id", user.id).maybeSingle(),
       supabase.rpc("my_link_status"),
@@ -31,14 +33,18 @@ export const meQuery = queryOptions({
       supabase.from("coach_clients").select("trial_ends_at").eq("client_id", user.id).maybeSingle(),
       supabase.from("subscriptions").select("*").eq("user_id", user.id).eq("environment", "live"),
       supabase.from("client_billing_exceptions").select("client_id").eq("client_id", user.id).maybeSingle(),
+      supabase.rpc("has_ai_coach_access"),
+      supabase.rpc("has_personal_coaching_access"),
     ]);
+    if (aiAccess.error) throw aiAccess.error;
+    if (personalAccess.error) throw personalAccess.error;
     if (access.error) throw access.error;
     const role = roles?.some((r) => r.role === "coach")
       ? "coach"
       : roles?.some((r) => r.role === "client")
         ? "client"
         : null;
-    return { id: user.id, email: user.email ?? "", name: profile?.full_name || user.email || "", role, linkStatus: (linkStatus as string | null) ?? null, coachingAccess: access.data === true, trialEndsAt: trialLink.data?.trial_ends_at ?? null, noCardTrialBanner: !!trialLink.data?.trial_ends_at && !exception.data && !(verifiedSubs.data ?? []).some(s => verifiedSubscriptionAccess(s)), unit: unitOf(profile?.unit) };
+    return { id: user.id, email: user.email ?? "", name: profile?.full_name || user.email || "", role, linkStatus: (linkStatus as string | null) ?? null, coachingAccess: access.data === true, aiCoachAccess: aiAccess.data === true, personalCoachingAccess: personalAccess.data === true, trialEndsAt: trialLink.data?.trial_ends_at ?? null, noCardTrialBanner: !!trialLink.data?.trial_ends_at && !exception.data && !(verifiedSubs.data ?? []).some(s => verifiedSubscriptionAccess(s)), unit: unitOf(profile?.unit) };
   },
   staleTime: 60_000,
 });

@@ -6,6 +6,7 @@ import { sideWorkLogo as logo } from "@/lib/brand";
 function LogoMark({ className }: { className?: string }) {
   return <img src={logo} alt="" className={className} />;
 }
+import { PLANS } from "@/lib/billing";
 import { SavedSignIn } from "@/components/SavedSignIn";
 
 export const Route = createFileRoute("/")({
@@ -89,6 +90,14 @@ function Index() {
               <li key={t} className="rounded-full border border-primary/40 px-2.5 py-1 text-primary">{t}</li>
             ))}
           </ul>
+        </section>
+        <section aria-labelledby="membership-heading" className="mt-4 rounded-2xl border border-primary/40 bg-card p-5">
+          <h2 id="membership-heading" className="font-display text-3xl font-bold uppercase">Train your way</h2>
+          <p className="mt-2 text-sm opacity-80">Self-guided memberships. No personal coaching or weekly check-ins.</p>
+          <div className="mt-4 space-y-3">
+            {PLANS.filter(p => p.priceId === "app_workouts_monthly" || p.priceId === "app_assistant_monthly").map(p => <div key={p.priceId} className="rounded-xl border border-ink-foreground/15 p-4"><h3 className="font-display text-xl font-bold">{p.name}</h3><p className="mt-1 text-2xl font-bold text-primary">${p.price}<span className="text-sm">/month</span></p><p className="mt-2 text-sm opacity-80">{p.blurb}</p></div>)}
+          </div>
+          <Button asChild variant="volt" className="mt-4 w-full"><Link to="/auth">Sign in to choose a membership</Link></Button>
         </section>
         <section aria-labelledby="community-heading" className="mt-4 rounded-2xl border border-ink-foreground/15 bg-card p-5">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-primary">

@@ -1,5 +1,7 @@
 /** Shared billing rules (browser + server safe). */
 export const PLANS = [
+  { priceId: "app_workouts_monthly", name: "Workouts & Logging", price: 29, blurb: "Self-guided workouts and logging. No AI gym assistant, personal coaching or weekly check-ins." },
+  { priceId: "app_assistant_monthly", name: "Workouts + Gym Assistant", price: 39.99, blurb: "Self-guided workouts and logging with the AI gym assistant. No personal coaching or weekly check-ins." },
   { priceId: "workouts_monthly", name: "Workouts", price: 100, blurb: "Custom workout plans, logging and coach feedback." },
   { priceId: "workouts_nutrition_monthly", name: "Workouts + Nutrition", price: 200, blurb: "Everything in Workouts plus nutrition check-ins and guidance." },
   { priceId: "all_inclusive_monthly", name: "All Inclusive", price: 600, blurb: "Workouts, nutrition and one in-person session every week." },

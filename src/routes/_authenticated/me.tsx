@@ -41,7 +41,7 @@ function Profile() {
       <Link to="/client/coach-memory" className="flex items-center gap-3 py-4 font-semibold"><Brain className="h-5 w-5 text-primary" /> What my coach remembers<ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" /></Link>
       <Link to="/library" className="flex items-center gap-3 py-4 font-semibold"><BookOpen className="h-5 w-5 text-primary" /> Exercise library<ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" /></Link>
       {!selfTraining && <Link to="/client/plans" className="flex items-center gap-3 py-4 font-semibold"><CreditCard className="h-5 w-5 text-primary" /> Plan & billing<ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" /></Link>}
-      <Link to="/client/checkins" className="flex items-center gap-3 py-4 font-semibold"><Salad className="h-5 w-5 text-primary" /> Nutrition check-ins<ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" /></Link>
+      {me.personalCoachingAccess !== false && <Link to="/client/checkins" className="flex items-center gap-3 py-4 font-semibold"><Salad className="h-5 w-5 text-primary" /> Nutrition check-ins<ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" /></Link>}
       <Button asChild variant="ghost" className="h-auto w-full justify-start py-4"><Link to="/client/diary"><Salad className="h-5 w-5 text-primary" /> Food diary<ChevronRight className="ml-auto h-4 w-4" /></Link></Button>
       <button type="button" onClick={() => setTutorial(true)} className="flex w-full items-center gap-3 py-4 text-left font-semibold"><PlayCircle className="h-5 w-5 text-primary" /> Watch free tutorial<ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" /></button>
     </nav>}

@@ -1817,6 +1817,10 @@ export type Database = {
         Args: { _client: string; _date: string; _source: string }
         Returns: string
       }
+      current_membership_price: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       diary_can_read: { Args: { _client: string }; Returns: boolean }
       duplicate_program: { Args: { _program: string }; Returns: string }
       duplicate_program_workout: {
@@ -1828,7 +1832,15 @@ export type Database = {
         }
         Returns: string
       }
+      has_ai_coach_access: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       has_coaching_access: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      has_personal_coaching_access: {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }

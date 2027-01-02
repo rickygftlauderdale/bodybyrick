@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { PLANS, TRIAL_DAYS, billingFlag, cancellationDate, planTrialOptions, noCardTrialOptions, noCardTrialState, verifiedSubscriptionAccess, checkoutMode } from "@/lib/billing";
 
 describe("billing rules", () => {
-  it("plan prices are $100, $200, $600 per month", () => {
-    expect(PLANS.map((p) => p.price)).toEqual([100, 200, 600]);
+  it("self-guided prices are $29 and $39.99 while coached prices stay unchanged", () => {
+    expect(PLANS.map((p) => p.price)).toEqual([29, 39.99, 100, 200, 600]);
   });
   it("trial is 14 days", () => expect(TRIAL_DAYS).toBe(14));
   it("trial checkout gives a first-time client 14 days", () => {

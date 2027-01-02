@@ -302,6 +302,13 @@
       "when": 1797732544935,
       "tag": "0042_coach_live_calls",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1798855431499,
+      "tag": "0043_self_guided_memberships",
+      "breakpoints": true
     }
   ]
 }
